@@ -204,7 +204,11 @@ tr.me td{background:var(--bar);font-weight:600}
 .rey .ok{color:#0d5c2e}.rey .ko{color:#a3231b}
 .fe .feh{background:var(--g);color:#fff;margin:-18px -18px 12px;padding:12px 18px;border-radius:14px 14px 0 0;display:flex;flex-direction:column}
 .fe .feh b{font:700 24px "Barlow Condensed"}.fe .feh span{font-size:14px;opacity:.9}
-.t3 th,.t3 td{text-align:center}.t3 th:first-child,.t3 td:first-child{text-align:left}
+.t3{table-layout:fixed}.t3 th,.t3 td{text-align:center;padding:5px 4px;font-size:14px;line-height:1.2}.t3 th{font-size:12px}
+.t3 th:not(:first-child),.t3 td:not(:first-child){width:19%;border-left:1px solid var(--line)}
+.t3 td:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fgs{display:flex;gap:5px;margin:10px 0 6px}.fgs button{flex:1;min-height:36px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;padding:0 4px}
+.fgs button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}.t3 th:first-child,.t3 td:first-child{text-align:left}
 .t3 .hl{background:var(--bar);font-weight:700}.t3 tr.hl td{background:var(--bar);font-weight:700}
 .t3 .bd{white-space:nowrap}.t3 .bd .r{display:inline-grid;width:20px;height:20px;font-size:11px;margin:0 1px}
 .t3 .pp{display:inline-block;width:52px}
@@ -510,7 +514,8 @@ function statsEquipo(e,venue){ // venue: "todo" | "casa" | "fuera"
   btts:avg(r=>r.hg>0&&r.ag>0?1:0),cs:avg(r=>gc(r)===0?1:0),fts:avg(r=>gf(r)===0?1:0),g1:avg(r=>hh(r)+ch(r)),
   cf:avg(hc),cc:avg(cc),c95:avg(r=>isNaN(r.hc+r.ac)?NaN:r.hc+r.ac>9.5?1:0),kf:avg(hk),kc:avg(ck),pf:avg(hp),pc:avg(cp),
   w:avg(r=>gf(r)>gc(r)?1:0),o15:avg(r=>r.hg+r.ag>1.5?1:0),o35:avg(r=>r.hg+r.ag>3.5?1:0),tg:avg(r=>r.hg+r.ag),ct:avg(r=>r.hc+r.ac),kt:avg(r=>r.hk+r.ak)}}
-const FILAS_EQ=[["% victoria","p","w"],["Media de goles del partido","f","tg"],["Goles marcados","f","gf"],["Goles recibidos","f","gc"],["Ambos marcan","p","btts"],["Porterías a cero","p","cs"],["Partidos sin marcar","p","fts"],["Más de 1,5 goles","p","o15"],["Más de 2,5 goles","p","o25"],["Más de 3,5 goles","p","o35"],["Goles en la 1ª parte (partido)","f","g1"],["Córners a favor","f1","cf"],["Córners en contra","f1","cc"],["Córners del partido","f1","ct"],["Más de 9,5 córners","p","c95"],["Tarjetas propias","f1","kf"],["Tarjetas del rival","f1","kc"],["Tarjetas del partido","f1","kt"],["Tiros a puerta a favor","f1","pf"],["Tiros a puerta en contra","f1","pc"],["Partidos jugados","n","n"]];
+const FILAS_EQ=[["% victoria","p","w","g"],["Goles por partido","f","tg","g"],["Marcados","f","gf","g"],["Recibidos","f","gc","g"],["Ambos marcan","p","btts","g"],["Porterías a cero","p","cs","g"],["Sin marcar","p","fts","g"],["Más de 1,5","p","o15","g"],["Más de 2,5","p","o25","g"],["Más de 3,5","p","o35","g"],["Goles 1ª parte","f","g1","g"],["Córners a favor","f1","cf","c"],["Córners en contra","f1","cc","c"],["Córners total","f1","ct","c"],["Córners +9,5","p","c95","c"],["Tarjetas propias","f1","kf","k"],["Tarjetas rival","f1","kc","k"],["Tarjetas total","f1","kt","k"],["Tiros puerta favor","f1","pf","t"],["Tiros puerta contra","f1","pc","t"]];
+const GRUPOS=[["all","Todo"],["g","Goles"],["c","Córners"],["k","Tarjetas"],["t","Tiros"]];let FG="all";
 const fmtEq=(t,x)=>t==="n"?String(x):isNaN(x)?"–":t==="p"?Math.round(x*100)+" %":t==="f1"?coma(x.toFixed(1)):coma(x.toFixed(2));
 function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
  const S={todo:statsEquipo(e,"todo"),casa:statsEquipo(e,"casa"),fuera:statsEquipo(e,"fuera")};
@@ -518,10 +523,13 @@ function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
  const bad=v=>ult(v).map(r=>{const c=r.h===e,a=c?r.hg:r.ag,b=c?r.ag:r.hg,x=a>b?"G":a<b?"P":"E";return`<span class="r ${x}">${x}</span>`}).join("")||"–";
  const ppB=x=>isNaN(x)?"–":`<span class="pp ${x>=2?"fg":x>=1.2?"fy":"fr"}">${coma(x.toFixed(2))}</span>`;
  const col=[["todo","General"],["casa","Local"],["fuera","Visitante"]];
- const filas=FILAS_EQ.filter(([,,k])=>col.some(([v])=>!isNaN(S[v][k])&&S[v].n));
- return`<section class="card fe"><div class="feh"><b>${esc(e)}</b><span>${esc(NOMBRE[$("liga").value]||"")} · Posición: ${posTxt}</span></div>
+ const grupos=GRUPOS.filter(([g])=>g==="all"||FILAS_EQ.some(([,,k,gg])=>gg===g&&col.some(([v])=>S[v].n&&!isNaN(S[v][k]))));
+ const fg=grupos.some(([g])=>g===FG)?FG:"all";
+ const filas=FILAS_EQ.filter(([,,k,g])=>(fg==="all"||g===fg)&&col.some(([v])=>!isNaN(S[v][k])&&S[v].n));
+ return`<section class="card fe"><div class="feh"><b>${esc(e)}</b><span>${esc(NOMBRE[$("liga").value]||"")} · Posición: ${posTxt} · ${S.todo.n} partidos (${S.casa.n} en casa, ${S.fuera.n} fuera)</span></div>
  <table class="t3"><thead><tr><th>Forma</th><th>Últimos 5</th><th>Puntos/partido</th></tr></thead><tbody>${col.map(([v,n])=>`<tr class="${v===hl?"hl":""}"><td>${n}</td><td class="bd">${bad(v)}</td><td>${ppB(S[v].pts)}</td></tr>`).join("")}</tbody></table>
- <table class="t3" style="margin-top:12px"><thead><tr><th>Esta temporada</th>${col.map(([v,n])=>`<th class="${v===hl?"hl":""}">${n}</th>`).join("")}</tr></thead>
+ <div class="fgs">${grupos.map(([g,n])=>`<button data-fg="${g}" aria-pressed="${g===fg}">${n}</button>`).join("")}</div>
+ <table class="t3"><thead><tr><th>Temporada</th>${col.map(([v,n])=>`<th class="${v===hl?"hl":""}">${n}</th>`).join("")}</tr></thead>
  <tbody>${filas.map(([n,t,k])=>`<tr><td>${n}</td>${col.map(([v])=>`<td class="${v===hl?"hl":""}">${S[v].n?fmtEq(t,S[v][k]):"–"}</td>`).join("")}</tr>`).join("")}</tbody></table></section>`}
 
 /* ---------------- análisis ---------------- */
@@ -669,7 +677,8 @@ function pinta(){if(!ULT)return;const[,h]=ULT.T[TAB];let eqH="";if(TAB==="equipo
  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===TAB))}
 $("res").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.t){TAB=b.dataset.t;pinta();b.scrollIntoView({inline:"center",block:"nearest"})}
- if(b.dataset.v){VEN=b.dataset.v;pinta()}});
+ if(b.dataset.v){VEN=b.dataset.v;pinta()}
+ if(b.dataset.fg){FG=b.dataset.fg;const y=window.scrollY;pinta();window.scrollTo(0,y)}});
 $("go").onclick=analizar;
 /* ---------------- pantallas: inicio, liga y partido ---------------- */
 let VISTA="inicio",PREV="inicio";
