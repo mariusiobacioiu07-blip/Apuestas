@@ -279,7 +279,7 @@ function parseFix(txt,code){
  return out}
 async function cargaFixtures(forzar){
  const code=$("liga").value,arch=EXTRA(code)?"new_league_fixtures":"fixtures",k="fixall_"+arch;
- let txt="";try{const o=JSON.parse(localStorage.getItem(k)||"null");if(o&&!forzar&&Date.now()-o.ts<3*36e5)txt=o.txt}catch(e){}
+ let txt="";try{const o=JSON.parse(localStorage.getItem(k)||"null");if(o&&!forzar&&Date.now()-o.ts<20*6e4)txt=o.txt}catch(e){}
  if(!txt&&apiOK!==false){try{const r=await fetch("api/datos?f="+arch);if(r.ok){const t=decodifica(await r.arrayBuffer());if(esCalendario(t)){txt=t;try{localStorage.setItem(k,JSON.stringify({ts:Date.now(),txt}))}catch(e){}}}}catch(e){}}
  if($("liga").value!==code)return;
  if(txt)FX=parseFix(txt,code);else{try{FX=JSON.parse(localStorage.getItem("fixl_"+code)||"[]")}catch(e){FX=[]}}
