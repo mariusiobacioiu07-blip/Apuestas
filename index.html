@@ -207,6 +207,9 @@ tr.me td{background:var(--bar);font-weight:600}
 .t3{table-layout:fixed}.t3 th,.t3 td{text-align:center;padding:5px 4px;font-size:14px;line-height:1.2}.t3 th{font-size:12px}
 .t3 th:not(:first-child),.t3 td:not(:first-child){width:19%;border-left:1px solid var(--line)}
 .t3 td:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3 th.eqn{color:var(--ink);font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3.tf th:nth-child(2),.t3.tf td:nth-child(2){width:46%}.t3.tf th:nth-child(3),.t3.tf td:nth-child(3){width:24%}
+.t3.tf .bd .r{width:19px;height:19px;font-size:11px;margin:0 1px}.t3.tf .pp{width:auto;min-width:46px;padding:3px 4px}
 .fgs{display:flex;gap:5px;margin:10px 0 6px}.fgs button{flex:1;min-height:36px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;padding:0 4px}
 .fgs button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}.t3 th:first-child,.t3 td:first-child{text-align:left}
 .t3 .hl{background:var(--bar);font-weight:700}.t3 tr.hl td{background:var(--bar);font-weight:700}
@@ -527,9 +530,9 @@ function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
  const fg=grupos.some(([g])=>g===FG)?FG:"all";
  const filas=FILAS_EQ.filter(([,,k,g])=>(fg==="all"||g===fg)&&col.some(([v])=>!isNaN(S[v][k])&&S[v].n));
  return`<section class="card fe"><div class="feh"><b>${esc(e)}</b><span>${esc(NOMBRE[$("liga").value]||"")} · Posición: ${posTxt} · ${S.todo.n} partidos (${S.casa.n} en casa, ${S.fuera.n} fuera)</span></div>
- <table class="t3"><thead><tr><th>Forma</th><th>Últimos 5</th><th>Puntos/partido</th></tr></thead><tbody>${col.map(([v,n])=>`<tr class="${v===hl?"hl":""}"><td>${n}</td><td class="bd">${bad(v)}</td><td>${ppB(S[v].pts)}</td></tr>`).join("")}</tbody></table>
+ <table class="t3 tf"><thead><tr><th class="eqn">${esc(e)}</th><th>Últimos 5</th><th>Pts/partido</th></tr></thead><tbody>${col.map(([v,n])=>`<tr class="${v===hl?"hl":""}"><td>${n}</td><td class="bd">${bad(v)}</td><td>${ppB(S[v].pts)}</td></tr>`).join("")}</tbody></table>
  <div class="fgs">${grupos.map(([g,n])=>`<button data-fg="${g}" aria-pressed="${g===fg}">${n}</button>`).join("")}</div>
- <table class="t3"><thead><tr><th>Temporada</th>${col.map(([v,n])=>`<th class="${v===hl?"hl":""}">${n}</th>`).join("")}</tr></thead>
+ <table class="t3"><thead><tr><th class="eqn">${esc(e)}</th>${col.map(([v,n])=>`<th class="${v===hl?"hl":""}">${n}</th>`).join("")}</tr></thead>
  <tbody>${filas.map(([n,t,k])=>`<tr><td>${n}</td>${col.map(([v])=>`<td class="${v===hl?"hl":""}">${S[v].n?fmtEq(t,S[v][k]):"–"}</td>`).join("")}</tr>`).join("")}</tbody></table></section>`}
 
 /* ---------------- análisis ---------------- */
