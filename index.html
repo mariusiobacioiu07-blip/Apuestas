@@ -102,7 +102,8 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <div id="jBox"><p class="mute" id="jVacio">Carga los datos para ver las jornadas.</p>
 <div class="jnav" id="jNav" hidden><button id="jPrev" aria-label="Jornada anterior">‹</button><div><b id="jTit"></b><small id="jSub"></small></div><button id="jNext" aria-label="Jornada siguiente">›</button></div>
 <ul class="jl" id="jList"></ul>
-<p class="mute" id="jNota" style="margin:8px 0 0"></p></div>
+<p class="mute" id="jNota" style="margin:8px 0 0"></p>
+<button class="btn" id="rend" style="width:100%;margin-top:10px" hidden>¿Cuánto acierta? Ver aciertos de la temporada</button></div>
 <details id="aMano"><summary>Elegir equipos a mano</summary>
 <div class="two">
 <div><label class="l" for="loc">Local</label><select id="loc" disabled><option>Primero carga datos</option></select></div>
@@ -155,6 +156,7 @@ tr.me td{background:var(--bar);font-weight:600}
 .seg{display:flex;gap:6px;margin:4px 0 10px}
 .seg button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;min-height:40px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.ok{color:#1a8a4a}.ko{color:#c43b32}.ver .ok{color:#0d5c2e}.ver .ko{color:#a3231b}
 .warn{background:var(--bar);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
 </style>
 <div id="res"></div>
@@ -216,7 +218,7 @@ function leeGuardado(){try{const o=JSON.parse(localStorage.getItem(clave())||"nu
 function mezcla(nuevos){const m=new Map(P.map(r=>[r.t+r.h+r.a,r]));for(const r of nuevos)m.set(r.t+r.h+r.a,deriva(r));
  P=[...m.values()].sort((x,y)=>x.t-y.t);const smax=Math.max(...P.map(r=>r.s));P=P.filter(r=>r.s>=smax-1)}
 
-function prepara(){
+function prepara(){AJ.clear();
  sAct=P.length?Math.max(...P.map(r=>r.s)):0;
  const act=P.filter(r=>r.s===sAct);
  equipos=[...new Set(act.flatMap(r=>[r.h,r.a]))].sort((a,b)=>a.localeCompare(b,"es"));
@@ -291,7 +293,7 @@ function calculaJornadas(){
  return R}
 function pintaJornadas(reset){
  JOR=calculaJornadas();const hay=JOR.length>0;
- $("jNav").hidden=!hay;$("jVacio").hidden=hay;$("aMano").open=!hay&&equipos.length>0;
+ $("jNav").hidden=!hay;$("rend").hidden=!JOR.some(j=>j.ms.some(m=>m.ok));$("jVacio").hidden=hay;$("aMano").open=!hay&&equipos.length>0;
  if(!hay){$("jList").innerHTML="";$("jNota").textContent="";return}
  if(reset){const hoy=new Date();hoy.setHours(0,0,0,0);const lim=hoy.getTime()-864e5; // se queda 1 día tras acabar
   JI=JOR.findIndex(j=>j.fin>=lim);if(JI<0)JI=JOR.length-1}
@@ -310,6 +312,30 @@ $("jList").addEventListener("click",e=>{const b=e.target.closest("button[data-i]
  if(equipos.includes(m.h))$("loc").value=m.h;if(equipos.includes(m.a))$("vis").value=m.a;
  analiza(m.h,m.a,m.ok||m.t<Date.now()-864e5?m:null)});
 
+async function rendimiento(){
+ const res=$("res"),ALL=P,ps=[];JOR.forEach(j=>j.ms.forEach(m=>{if(m.ok)ps.push(m)}));
+ res.innerHTML=card("Calculando aciertos…","Se repite el pronóstico de cada partido jugado usando solo los datos de antes de ese partido.",`<p style="font-size:20px;font-weight:600" id="prog">0 %</p>`);
+ res.scrollIntoView({behavior:"smooth",block:"start"});
+ const cats={},cubos=[[.62,.7],[.7,.8],[.8,.93]].map(([a,b])=>({a,b,n:0,ok:0,sp:0}));let nP=0;
+ for(let i=0;i<ps.length;i++){const m=ps[i];
+  P=ALL.filter(r=>r.t<m.t);RR=ALL.find(r=>r.t===m.t&&r.h===m.h&&r.a===m.a)||null;SIL=true;CAND=[];
+  try{if(RR)analizaCore(m.h,m.a,m)}finally{SIL=false;P=ALL;RR=null}
+  const vis=new Set();let usado=false;
+  for(const[t,p,cat,o]of CAND){if(o==null||p<0.62||p>0.93||vis.has(t))continue;vis.add(t);usado=true;
+   const c=cats[cat]=cats[cat]||{n:0,ok:0,sp:0};c.n++;c.sp+=p;if(o)c.ok++;
+   const b=cubos.find(b=>p>=b.a&&p<b.b)||cubos[2];b.n++;b.sp+=p;if(o)b.ok++}
+  if(usado)nP++;
+  if(i%8===0){const g=$("prog");if(g)g.textContent=Math.round(i/ps.length*100)+" %";await new Promise(r=>setTimeout(r,0))}}
+ const filaR=(n,c)=>{const pr=c.sp/c.n,re=c.ok/c.n,dif=Math.round((re-pr)*100);return`<tr><td>${n}</td><td>${c.n}</td><td>${pct(pr)}</td><td><b>${pct(re)}</b></td><td style="color:${dif>=0?"#1a8a4a":"#c43b32"}">${dif>0?"+":""}${dif}</td></tr>`};
+ const cab2=`<thead><tr><th>Mercado</th><th>Nº</th><th>Decía</th><th>Acertó</th><th>Dif.</th></tr></thead>`;
+ const lista=Object.entries(cats).filter(([,c])=>c.n>=10).sort((a,b)=>(b[1].ok/b[1].n-b[1].sp/b[1].n)-(a[1].ok/a[1].n-a[1].sp/a[1].n));
+ res.innerHTML=card("Aciertos de la temporada",`${nP} partidos jugados, pronosticados cada uno solo con los datos de antes. Cuentan los mercados entre 62 % y 93 % (los que salen en el resumen).`,
+  `<h3 style="font-size:20px;margin:6px 0">¿Qué mercados acierta mejor?</h3><table>${cab2}<tbody>${lista.map(([n,c])=>filaR(esc(n),c)).join("")}</tbody></table>
+  <p class="sub" style="margin-top:8px">«Decía» es la probabilidad media que daba; «Acertó», cuántas veces se cumplió. Si «Acertó» queda por debajo de «Decía» (Dif. en rojo), en ese mercado el modelo es demasiado optimista: no te fíes de él. Con menos de 10 casos no se muestra.</p>
+  <h3 style="font-size:20px;margin:14px 0 6px">¿Se cumplen sus porcentajes?</h3><table>${cab2.replace("Mercado","Cuando dice")}<tbody>${cubos.filter(b=>b.n).map(b=>filaR(`${Math.round(b.a*100)}–${Math.round(b.b*100)} %`,b)).join("")}</tbody></table>
+  <p class="sub" style="margin-top:8px">Un 75 % bien calculado falla 1 de cada 4 veces: eso es normal. Lo que importa es que «Acertó» se parezca a «Decía». Y aunque acierte mucho, solo compensa apostar si la casa paga más que la cuota justa.</p>`)}
+$("rend").onclick=rendimiento;
+
 /* ---------------- matemáticas ---------------- */
 function lgamma(x){const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);x-=1;let a=c[0];const t=x+7.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
@@ -319,7 +345,9 @@ function masDe(l,m,d){let s=0;for(let k=0;k<=Math.floor(l);k++)s+=nb(k,m,d);retu
 function compara(m1,m2,d){let a=0,b=0;for(let i=0;i<60;i++){const pi=nb(i,m1,d);for(let j=0;j<60;j++){const q=pi*nb(j,m2,d);if(i>j)a+=q;else if(i===j)b+=q}}return[a,b,Math.max(0,1-a-b)]}
 
 // fuerza de ataque/defensa por equipo, corregida por la calidad del rival y por campo
-function ajustar(kh,ka){
+const AJ=new Map();
+function ajustar(kh,ka){const k=kh+"|"+P.length+"|"+(P.length?P[P.length-1].t:0);if(!AJ.has(k))AJ.set(k,ajustar0(kh,ka));return AJ.get(k)}
+function ajustar0(kh,ka){
  const R=P.filter(r=>!isNaN(r[kh])&&!isNaN(r[ka]));if(R.length<30)return null;
  const ref=P[P.length-1].t+864e5,w=R.map(r=>0.5**((ref-r.t)/864e5/VIDA));
  let sw=0,sh=0,sa=0;R.forEach((r,i)=>{sw+=w[i];sh+=w[i]*r[kh];sa+=w[i]*r[ka]});
@@ -341,17 +369,22 @@ function ajustar(kh,ka){
 
 /* ---------------- piezas de la vista ---------------- */
 const pct=p=>Math.round(p*100)+" %",cuota=p=>p>0.02?(1/p).toFixed(2):"–";
-const fila=(t,p)=>`<div class="row"><div class="t"><i style="width:${(p*100).toFixed(1)}%"></i><span>${t}</span></div><div class="p">${pct(p)}</div><div class="c">${cuota(p)}</div></div>`;
+const mk=o=>o===true?' <b class="ok">✓</b>':o===false?' <b class="ko">✗</b>':"";
+const fila=(t,p,o)=>`<div class="row"><div class="t"><i style="width:${(p*100).toFixed(1)}%"></i><span>${t}${mk(o)}</span></div><div class="p">${pct(p)}</div><div class="c">${cuota(p)}</div></div>`;
 const cab=`<div class="hd"><span>Mercado</span><span>Prob.</span><span>Cuota justa</span></div>`;
 const cabOU=`<div class="hdo"><span>Línea</span><span>Más de · cuota justa</span><span>Menos de · cuota justa</span></div>`;
-const celda=p=>`<div class="t"><i style="width:${(p*100).toFixed(1)}%"></i><span>${pct(p)}</span><span>${cuota(p)}</span></div>`;
-const filaOU=(l,p)=>`<div class="ou"><div class="ln">${coma(l)}</div>${celda(p)}${celda(1-p)}</div>`;
+const celda=(p,o)=>`<div class="t"><i style="width:${(p*100).toFixed(1)}%"></i><span>${pct(p)}${mk(o)}</span><span>${cuota(p)}</span></div>`;
+const filaOU=(l,p,o)=>`<div class="ou"><div class="ln">${coma(l)}</div>${celda(p,o)}${celda(1-p,o==null?null:!o)}</div>`;
 const lineas=(m,n=2)=>{const b=Math.round(m),o=[];for(let k=-n;k<n+1;k++){const l=b+k+0.5;if(l>0)o.push(l)}return o};
 const dstr=t=>{const d=new Date(t);return f2(d.getDate())+"/"+f2(d.getMonth()+1)+"/"+String(d.getFullYear()).slice(2)};
 const card=(t,sub,body)=>`<section class="card"><h3>${t}</h3>${sub?`<p class="sub">${sub}</p>`:""}${body}</section>`;
-let CAND=[]; // mercados para el resumen
-const add=(t,p)=>{CAND.push([t,p]);return fila(esc(t),p)};
-function bloqueOU(nombre,m,d,n=2){return cabOU+lineas(m,n).map(l=>{const p=masDe(l,m,d);if(Math.abs(l-m)<=1.2)CAND.push([`Más de ${coma(l)} ${nombre}`,p],[`Menos de ${coma(l)} ${nombre}`,1-p]);return filaOU(l,p)}).join("")}
+let CAND=[],CAT="",RR=null,SIL=false; // mercados, categoría, partido real (si ya se jugó), modo silencioso
+const evalua=ev=>{if(!RR||!ev)return null;const o=ev(RR);return o===null||o===undefined?null:!!o};
+const add=(t,p,ev)=>{const o=evalua(ev);CAND.push([t,p,CAT,o]);return fila(esc(t),p,o)};
+const sinNaN=(...v)=>v.some(x=>x===undefined||isNaN(x));
+function bloqueOU(nombre,m,d,n=2,val,soloCerca=1.2){return cabOU+lineas(m,n).map(l=>{const p=masDe(l,m,d);
+ const o=evalua(val&&(r=>{const v=val(r);return isNaN(v)?null:v>l}));
+ if(Math.abs(l-m)<=soloCerca)CAND.push([`Más de ${coma(l)} ${nombre}`,p,CAT,o],[`Menos de ${coma(l)} ${nombre}`,1-p,CAT,o==null?null:!o]);return filaOU(l,p,o)}).join("")}
 
 function clasificacion(){const T={};
  for(const r of P.filter(r=>r.s===sAct)){for(const e of[r.h,r.a])T[e]=T[e]||{e,pj:0,g:0,em:0,p:0,pt:0,gf:0,gc:0};
@@ -373,10 +406,10 @@ function statsEquipo(e,venue){ // venue: "todo" | "casa" | "fuera"
 /* ---------------- análisis ---------------- */
 let TAB="resumen",VEN="todo",ULT=null;
 function analizar(){analiza($("loc").value,$("vis").value,null)}
-function analiza(H,A,pasado){const ALL=P;if(pasado)P=P.filter(r=>r.t<pasado.t);try{analizaCore(H,A,pasado)}finally{if(ULT)ULT.P=P;P=ALL}}
+function analiza(H,A,pasado){const ALL=P;RR=pasado&&pasado.ok?ALL.find(r=>r.t===pasado.t&&r.h===H&&r.a===A)||null:null;if(pasado)P=P.filter(r=>r.t<pasado.t);try{analizaCore(H,A,pasado)}finally{if(ULT)ULT.P=P;P=ALL;RR=null}}
 function analizaCore(H,A,pasado){
  const res=$("res");CAND=[];
- if(H===A){res.innerHTML=`<div class="card">Elige dos equipos distintos.</div>`;return}
+ if(H===A){if(SIL)return;res.innerHTML=`<div class="card">Elige dos equipos distintos.</div>`;return}
  const C=clasificacion(),pos=e=>C.pos[e]?C.pos[e]+"º":"–",eH=esc(H),eA=esc(A);
  const h2h=P.filter(r=>(r.h===H&&r.a===A)||(r.h===A&&r.a===H)).slice(-6);
  const wH=h2h.length/(h2h.length+12);
@@ -385,7 +418,7 @@ function analizaCore(H,A,pasado){
   if(hv.length){const w=hv.length/(hv.length+12);let x=0,y=0;hv.forEach(r=>{if(r.h===H){x+=r[kh];y+=r[ka]}else{x+=r[ka];y+=r[kh]}});l=(1-w)*l+w*x/hv.length;v=(1-w)*v+w*y/hv.length}
   return[l,v]};
  const mg=ajustar("hg","ag");
- if(!mg){res.innerHTML=`<div class="card">Hacen falta al menos 30 partidos jugados. Carga también la temporada anterior.</div>`;return}
+ if(!mg){if(SIL)return;res.innerHTML=`<div class="card">Hacen falta al menos 30 partidos jugados. Carga también la temporada anterior.</div>`;return}
  const[lh,la]=esper(mg,"hg","ag");
  const m1=ajustar("hh","ha"),m2=ajustar("h2","a2");
  // reparto de goles entre las dos partes (si hay datos), manteniendo el total
@@ -405,32 +438,36 @@ function analizaCore(H,A,pasado){
 
  /* --- GOLES --- */
  let g=card("Resultado final",`Marcadores más probables: ${sc.slice(0,5).map(([p,t])=>`${t} (${pct(p)})`).join(" · ")}`,
-  cab+add(`Gana ${H}`,F.a)+add("Empate",F.b)+add(`Gana ${A}`,F.c)+add(`${H} o empate (1X)`,F.a+F.b)+add(`${A} o empate (X2)`,F.b+F.c)+add(`Gana cualquiera (12)`,F.a+F.c)+add("Ambos marcan: sí",F.bt)+add("Ambos marcan: no",1-F.bt));
- g+=card("Goles totales",`Esperados: ${(lh+la).toFixed(2)}`,bloqueOU("goles",lh+la,1,2));
+  cab+(CAT="Resultado (1X2 y doble oportunidad)",add(`Gana ${H}`,F.a,r=>r.hg>r.ag)+add("Empate",F.b,r=>r.hg===r.ag)+add(`Gana ${A}`,F.c,r=>r.hg<r.ag)+add(`${H} o empate (1X)`,F.a+F.b,r=>r.hg>=r.ag)+add(`${A} o empate (X2)`,F.b+F.c,r=>r.hg<=r.ag)+add(`Gana cualquiera (12)`,F.a+F.c,r=>r.hg!==r.ag))
+  +(CAT="Ambos marcan",add("Ambos marcan: sí",F.bt,r=>r.hg>0&&r.ag>0)+add("Ambos marcan: no",1-F.bt,r=>!(r.hg>0&&r.ag>0))));
+ g+=card("Goles totales",`Esperados: ${(lh+la).toFixed(2)}`,(CAT="Goles totales",bloqueOU("goles",lh+la,1,2,r=>r.hg+r.ag)));
  g+=card("Goles de cada equipo",`Esperados: ${eH} ${lh.toFixed(2)} · ${eA} ${la.toFixed(2)}`,
-  cab+[[H,lh],[A,la]].map(([e,m])=>[0.5,1.5,2.5].map(l=>add(`${e} marca más de ${coma(l)}`,masDe(l,m,1))).join("")).join("")
-  +add(`${H} deja la portería a cero`,pois(0,la))+add(`${A} deja la portería a cero`,pois(0,lh)));
+  cab+(CAT="Goles de cada equipo",[[H,lh,"hg"],[A,la,"ag"]].map(([e,m,k])=>[0.5,1.5,2.5].map(l=>add(`${e} marca más de ${coma(l)}`,masDe(l,m,1),r=>r[k]>l)).join("")).join("")
+  +add(`${H} deja la portería a cero`,pois(0,la),r=>r.ag===0)+add(`${A} deja la portería a cero`,pois(0,lh),r=>r.hg===0)));
  const tieneHT=!!(m1&&m2);
  g+=card("1ª parte",tieneHT?`Goles esperados: ${(L1[0]+L1[1]).toFixed(2)}`:"Esta liga no trae goles al descanso: se usa el reparto típico (45 % en la 1ª parte).",
-  cab+add(`1ª parte: gana ${H}`,R1.a)+add("1ª parte: empate",R1.b)+add(`1ª parte: gana ${A}`,R1.c)+add("1ª parte: ambos marcan",R1.bt)+cabOU.replace("Línea","Goles")+lineas(L1[0]+L1[1],1).map(l=>{const p=masDe(l,L1[0]+L1[1],1);if(l>0.5)CAND.push([`1ª parte: más de ${coma(l)} goles`,p],[`1ª parte: menos de ${coma(l)} goles`,1-p]);return filaOU(l,p)}).join(""));
+  (CAT="Goles por partes",cab+add(`1ª parte: gana ${H}`,R1.a,r=>sinNaN(r.hh,r.ha)?null:r.hh>r.ha)+add("1ª parte: empate",R1.b,r=>sinNaN(r.hh,r.ha)?null:r.hh===r.ha)+add(`1ª parte: gana ${A}`,R1.c,r=>sinNaN(r.hh,r.ha)?null:r.hh<r.ha)+add("1ª parte: ambos marcan",R1.bt,r=>sinNaN(r.hh,r.ha)?null:r.hh>0&&r.ha>0)+bloqueOU("goles en la 1ª parte",L1[0]+L1[1],1,1,r=>r.hh+r.ha,Math.max(0,L1[0]+L1[1]-0.6))));
  g+=card("2ª parte",tieneHT?`Goles esperados: ${(L2[0]+L2[1]).toFixed(2)}`:"",
-  cab+add(`2ª parte: gana ${H}`,R2.a)+add("2ª parte: empate",R2.b)+add(`2ª parte: gana ${A}`,R2.c)+add("2ª parte: ambos marcan",R2.bt)+cabOU.replace("Línea","Goles")+lineas(L2[0]+L2[1],1).map(l=>{const p=masDe(l,L2[0]+L2[1],1);if(l>0.5)CAND.push([`2ª parte: más de ${coma(l)} goles`,p],[`2ª parte: menos de ${coma(l)} goles`,1-p]);return filaOU(l,p)}).join(""));
- g+=card("Parte con más goles","",cab+add("Más goles en la 1ª parte",mas1)+add("Las dos partes igual",igu)+add("Más goles en la 2ª parte",mas2));
- g+=card("Descanso / final","Quién gana al descanso y quién al final.",cab+Object.entries(HF).sort((a,b)=>b[1]-a[1]).map(([k,p])=>{const[x,y]=k.split("/");return add(`${nm[x]} / ${nm[y]}`,p)}).join(""));
+  (CAT="Goles por partes",cab+add(`2ª parte: gana ${H}`,R2.a,r=>sinNaN(r.h2,r.a2)?null:r.h2>r.a2)+add("2ª parte: empate",R2.b,r=>sinNaN(r.h2,r.a2)?null:r.h2===r.a2)+add(`2ª parte: gana ${A}`,R2.c,r=>sinNaN(r.h2,r.a2)?null:r.h2<r.a2)+add("2ª parte: ambos marcan",R2.bt,r=>sinNaN(r.h2,r.a2)?null:r.h2>0&&r.a2>0)+bloqueOU("goles en la 2ª parte",L2[0]+L2[1],1,1,r=>r.h2+r.a2,Math.max(0,L2[0]+L2[1]-0.6))));
+ const g1=r=>r.hh+r.ha,g2=r=>r.h2+r.a2,okH=r=>!sinNaN(r.hh,r.ha);
+ g+=card("Parte con más goles","",cab+add("Más goles en la 1ª parte",mas1,r=>okH(r)?g1(r)>g2(r):null)+add("Las dos partes igual",igu,r=>okH(r)?g1(r)===g2(r):null)+add("Más goles en la 2ª parte",mas2,r=>okH(r)?g1(r)<g2(r):null));
+ CAT="Descanso / final";
+ g+=card("Descanso / final","Quién gana al descanso y quién al final.",cab+Object.entries(HF).sort((a,b)=>b[1]-a[1]).map(([k,p])=>{const[x,y]=k.split("/");return add(`${nm[x]} / ${nm[y]}`,p,r=>okH(r)?r_(r.hh,r.ha)===x&&r_(r.hg,r.ag)===y:null)}).join(""));
 
  /* --- CÓRNERS, TARJETAS, TIROS, FALTAS --- */
  const sinDatos=q=>card(q,"","<p class='sub' style='margin:0'>Esta liga no trae este dato en la fuente gratuita.</p>");
  const bloqueStat=(titulo,nombre,kh,ka,extra)=>{const m=ajustar(kh,ka);if(!m)return sinDatos(titulo);
   const[x,y]=esper(m,kh,ka),[w1,e,w2]=compara(x,y,m.dEq);
-  let h=card(`${titulo}: total del partido`,`Esperados: ${eH} ${x.toFixed(1)} + ${eA} ${y.toFixed(1)} = <b>${(x+y).toFixed(1)}</b>`,bloqueOU(nombre,x+y,m.disp,2));
-  h+=card(`${titulo} de cada equipo`,"",[[H,x],[A,y]].map(([eq,mm])=>`<p style="margin:10px 0 2px"><b>${esc(eq)}</b> <span class="dim">esperados ${mm.toFixed(1)}</span></p>`+bloqueOU(`${nombre} ${eq}`,mm,m.dEq,1)).join(""));
-  h+=card(`¿Quién tendrá más ${nombre}?`,"",cab+add(`Más ${nombre}: ${H}`,w1)+add(`Mismos ${nombre}`,e)+add(`Más ${nombre}: ${A}`,w2));
+  let h=card(`${titulo}: total del partido`,`Esperados: ${eH} ${x.toFixed(1)} + ${eA} ${y.toFixed(1)} = <b>${(x+y).toFixed(1)}</b>`,(CAT=titulo,bloqueOU(nombre,x+y,m.disp,2,r=>r[kh]+r[ka])));
+  h+=card(`${titulo} de cada equipo`,"",[[H,x],[A,y]].map(([eq,mm])=>`<p style="margin:10px 0 2px"><b>${esc(eq)}</b> <span class="dim">esperados ${mm.toFixed(1)}</span></p>`+bloqueOU(`${nombre} ${eq}`,mm,m.dEq,1,r=>r[eq===H?kh:ka])).join(""));
+  h+=card(`¿Quién tendrá más ${nombre}?`,"",cab+add(`Más ${nombre}: ${H}`,w1,r=>sinNaN(r[kh],r[ka])?null:r[kh]>r[ka])+add(`Mismos ${nombre}`,e,r=>sinNaN(r[kh],r[ka])?null:r[kh]===r[ka])+add(`Más ${nombre}: ${A}`,w2,r=>sinNaN(r[kh],r[ka])?null:r[kh]<r[ka]));
   return h+(extra||"")};
  const avisoPartes=`<div class="warn">La fuente gratuita no separa córners ni tarjetas por partes (1ª/2ª). Esos datos solo los tienen servicios de pago.</div>`;
  const co=(ajustar("hc","ac")?avisoPartes:"")+bloqueStat("Córners","córners","hc","ac");
  const ta=bloqueStat("Tarjetas","tarjetas","hk","ak")+`<p class="mute">Tarjetas = amarillas + rojas. El árbitro influye mucho y la fuente no lo trae en la mayoría de ligas: tómalo con más cautela que los goles.</p>`;
  const ti=bloqueStat("Tiros a puerta","tiros a puerta","ph","pa")+bloqueStat("Tiros totales","tiros","th","ta")+bloqueStat("Faltas","faltas","hf","af");
 
+ if(SIL)return;
  /* --- EQUIPOS --- */
  const filasEq=()=>{const a=statsEquipo(H,VEN==="todo"?"todo":"casa"),b=statsEquipo(A,VEN==="todo"?"todo":"fuera");
   const f=(x,d=2)=>isNaN(x)?"–":x.toFixed(d),p=x=>isNaN(x)?"–":Math.round(x*100)+" %";
@@ -449,17 +486,18 @@ function analizaCore(H,A,pasado){
 
  /* --- RESUMEN (reglas fijas) --- */
  const vis=new Set(),top=CAND.filter(([t,p])=>p>=0.62&&p<=0.93&&!vis.has(t)&&vis.add(t)).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ const evs=top.filter(x=>x[3]!=null),ac=evs.filter(x=>x[3]).length;
  const fav=F.a>F.c?[H,F.a]:[A,F.c];
  const frase=Math.max(F.a,F.c)<0.42?"Partido igualado: ningún equipo tiene ventaja clara.":`Favorito: ${fav[0]} (${pct(fav[1])}).`;
  const resumen=`<div class="ver"><h3>Lo que dicen los datos</h3><p style="margin:0 0 8px;font-size:16px"><b>${esc(frase)}</b> Marcador más probable: ${sc[0][1]} (${pct(sc[0][0])}).</p>
-  ${top.length?`<ul>${top.map(([t,p])=>`<li>${esc(t)}: <b>${pct(p)}</b> <span style="opacity:.75">(cuota justa ${cuota(p)})</span></li>`).join("")}</ul>`:"<p>Ningún mercado pasa del 62 %: partido difícil de predecir.</p>"}
+  ${evs.length?`<p style="margin:0 0 8px;font-size:18px"><b>Acertó ${ac} de ${evs.length}</b></p>`:""}${top.length?`<ul>${top.map(([t,p,,o])=>`<li>${esc(t)}: <b>${pct(p)}</b> <span style="opacity:.75">(cuota justa ${cuota(p)})</span>${mk(o)}</li>`).join("")}</ul>`:"<p>Ningún mercado pasa del 62 %: partido difícil de predecir.</p>"}
   <p>Los mercados más probables de todas las pestañas (entre 62 % y 93 %; lo que pasa del 93 % paga tan poco que no se muestra).</p></div>`
   +card("Cómo se calcula","",`<p class="sub" style="margin:0">Para cada equipo se mide cuánto marca, cuántos córners saca, cuántas tarjetas ve y cuántos tiros hace, <b>corrigiendo por la calidad de cada rival</b> y por si jugó en casa o fuera. Los partidos recientes pesan más (uno de hace 5 meses pesa la mitad). Con eso se calculan los valores esperados del partido, se mezclan con el cara a cara y se pasan a probabilidades con fórmulas estadísticas (Poisson para goles; binomial negativa para córners, tarjetas y tiros, que varían más). Sin IA: mismos datos, mismo resultado.</p>`);
 
  const T={resumen:["Resumen",resumen],goles:["Goles",g],corners:["Córners",co],tarjetas:["Tarjetas",ta],tiros:["Tiros y faltas",ti],equipos:["Equipos",null],tabla:["Clasificación",tabla]};
  ULT={T,eq};
  const dP=pasado?new Date(pasado.t):null;
- const aviso=pasado?`<div class="warn" style="margin-top:14px">${pasado.ok?`Partido jugado el ${f2(dP.getDate())}/${f2(dP.getMonth()+1)}. Resultado real: <b>${pasado.hg}-${pasado.ag}</b>.`:"Partido ya jugado, aún sin resultado en los datos."} El pronóstico usa solo los partidos anteriores a ese día, para que veas si habría acertado.</div>`:"";
+ const aviso=pasado?`<div class="warn" style="margin-top:14px">${pasado.ok?`Partido jugado el ${f2(dP.getDate())}/${f2(dP.getMonth()+1)}. Resultado real: <b>${pasado.hg}-${pasado.ag}</b>.`:"Partido ya jugado, aún sin resultado en los datos."} El pronóstico usa solo los partidos anteriores a ese día. <b class="ok">✓</b> acertado · <b class="ko">✗</b> fallado.</div>`:"";
  res.innerHTML=aviso+`<div class="vs"><div><b>${eH}</b><small>${pos(H)} · local</small></div><div class="xg">${lh.toFixed(1)} – ${la.toFixed(1)}</div><div><b>${eA}</b><small>${pos(A)} · visitante</small></div></div>
  <p class="mute" style="text-align:center;margin:6px 0 0">Goles esperados según los datos</p>
  <div class="tabs" role="tablist">${Object.entries(T).map(([k,[n]])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${n}</button>`).join("")}</div><div id="panel"></div>`;
