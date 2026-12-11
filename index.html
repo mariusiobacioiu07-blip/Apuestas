@@ -166,6 +166,12 @@ tr.me td{background:var(--bar);font-weight:600}
 .t5c{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;font-size:14px}
 .cq{width:90px;min-height:40px;margin-left:6px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .vd{font-weight:600}
+.rey{background:var(--y);color:#111;border-radius:12px;padding:14px 16px;margin:4px 0 14px}
+.rey.no{background:var(--bar);color:var(--ink)}
+.rk{font:700 15px "Barlow Condensed";letter-spacing:.02em;opacity:.8}
+.rt{font:700 26px/1.1 "Barlow Condensed";margin:2px 0 6px}
+.rd{font-size:15px;margin-top:3px}.rp{font-size:13px;margin:8px 0 0;opacity:.85}.rh{font-size:14px;margin:6px 0 0}
+.rey .ok{color:#0d5c2e}.rey .ko{color:#a3231b}
 .warn{background:var(--bar);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
 </style>
 <div id="res"></div>
@@ -338,7 +344,7 @@ function condiciones(H,A){ // con los datos disponibles en ese momento (P)
 function backtest(){ // repite cada partido jugado de la temporada con solo los datos anteriores
  const clave=$("liga").value+"|"+P.length+"|"+(P.length?P[P.length-1].t:0);
  if(BT&&BT.clave===clave)return BT;
- const ALL=P,picks=[],bins={};let nP=0;
+ const ALL=P,picks=[],bins={},REY={n:0,ok:0,sp:0};let nP=0;
  for(const m of ALL.filter(r=>r.s===sAct)){P=ALL.filter(r=>r.t<m.t);if(P.length<30){P=ALL;continue}
   const cs=[...new Set(condiciones(m.h,m.a).map(c=>c.k))];
   RR=m;SIL=true;CAND=[];
@@ -347,8 +353,10 @@ function backtest(){ // repite cada partido jugado de la temporada con solo los 
   for(const[t,p,cat,o]of CAND){if(o==null||vis.has(t))continue;vis.add(t);
    const k=cat+"|"+Math.min(9,Math.floor(p*10)),b=bins[k]=bins[k]||{n:0,sp:0,ok:0};b.n++;b.sp+=p;if(o)b.ok++;
    if(p>=0.62&&p<=0.93){picks.push({cat,p,o,cs});us=true}}
-  if(us)nP++}
- BT={clave,picks,bins,nP};return BT}
+  if(us)nP++;
+  let rey=null;for(const[t,p,cat,o]of CAND){if(o==null||p<.66||p>.82)continue;if(!rey||p>rey.p)rey={p,o}}
+  if(rey){REY.n++;REY.sp+=rey.p;if(rey.o)REY.ok++}}
+ BT={clave,picks,bins,nP,rey:REY};return BT}
 function cal(p,cat){ // corrige la probabilidad con lo que acertó el modelo en ese mercado y franja
  if(SIL||PAS||!BT)return p;const b=BT.bins[cat+"|"+Math.min(9,Math.floor(p*10))];if(!b||b.n<15)return p;
  const w=b.n/(b.n+40);return Math.min(.99,Math.max(.01,p+((b.ok-b.sp)/b.n)*w))}
@@ -537,8 +545,18 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const pen=c=>{const f=FI[c];if(!f||f.n<15)return .05;return f.et[0]==="no fiarse"?1:f.et[0]==="algo optimista"?.03:0};
  const fams={};for(const c of CAND){const[t,p,cat]=c;if(p<.55||p>.9||pen(cat)>=1)continue;const k=cat+"|"+t.replace(/\d+,\d/,"#"),sc=p-pen(cat);if(!fams[k]||fams[k].sc<sc)fams[k]={c,sc}}
  const t5=Object.values(fams).sort((a,b)=>b.sc-a.sc).slice(0,5);
+ const rango=(p,cat)=>{const mg=FI[cat]&&FI[cat].n>=15&&FI[cat].et[0]==="fiable"?.03:.06;return[1/Math.min(.99,p+mg),1/Math.max(.05,p-mg)]};
+ const fiable=c=>!Object.keys(FI).length||(FI[c]&&FI[c].n>=15&&FI[c].dif>=-3);
+ let rey=null;for(const{c,sc}of Object.values(fams)){const[t,p,cat,o,id]=c,mo=ODDS&&id?ODDS[id]:null,val=!!(mo&&p*mo-1>=.05);
+  if(!val&&(p<.66||p>.82||!fiable(cat)))continue;const s2=sc+(val?.1:0);if(!rey||s2>rey.s2)rey={c,s2,mo,val}}
+ const hist=BT&&BT.rey&&BT.rey.n>=10?`<p class="rh">Esta temporada la apuesta rey acertó <b>${BT.rey.ok} de ${BT.rey.n}</b> (${pct(BT.rey.ok/BT.rey.n)}; decía de media ${pct(BT.rey.sp/BT.rey.n)}).</p>`:"";
+ const reyHTML=rey?(()=>{const[t,p,cat,o]=rey.c,[lo,hi]=rango(p,cat);return`<div class="rey"><div class="rk">La apuesta rey</div><div class="rt">${esc(t)}${mk(o)}</div>
+  <div class="rd">Probabilidad <b>${pct(p)}</b> · cuota justa <b>entre ${lo.toFixed(2)} y ${hi.toFixed(2)}</b> ${et(cat)}</div>
+  <div class="rd">Si tu casa paga <b>más de ${hi.toFixed(2)}</b>, tiene valor. Si paga menos de ${lo.toFixed(2)}, no la cojas.${rey.mo?` Cuota media del mercado: <b>${rey.mo.toFixed(2)}</b>${rey.val?" (tiene valor)":""}.`:""}</div>
+  <p class="rp">${rey.val?"Elegida porque la cuota del mercado está por encima de lo que vale según los datos.":"Es la más fiable de las que pagan al menos 1,22 (probabilidad entre 66 y 82 %), en un tipo de mercado que ha acertado bien en esta liga."}</p>${hist}</div>`})()
+  :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ninguna apuesta combina fiabilidad y una cuota que merezca la pena. Mejor no forzar.</p>${hist}</div>`;
  const top5=t5.length?card("Top 5 apuestas del modelo",pasado?"Las 5 que habría recomendado antes del partido, con su resultado.":"De más a menos fiable según los datos y lo que ha acertado esta temporada. Escribe la cuota de tu casa y te digo si compensa.",
-  `<ol class="t5">${t5.map(({c:[t,p,cat,o,id]})=>{const mg=FI[cat]&&FI[cat].n>=15&&FI[cat].et[0]==="fiable"?.03:.06,lo=1/Math.min(.99,p+mg),hi=1/Math.max(.05,p-mg),min=hi,mo=ODDS&&id?ODDS[id]:null,ev=mo?p*mo-1:null;
+  reyHTML+`<ol class="t5">${t5.map(({c:[t,p,cat,o,id]})=>{const[lo,hi]=rango(p,cat),min=hi,mo=ODDS&&id?ODDS[id]:null,ev=mo?p*mo-1:null;
    return`<li><div class="t5h"><b>${esc(t)}</b> ${et(cat)}${mk(o)}</div>
    <div class="t5d">Probabilidad ${pct(p)} · cuota justa <b>entre ${lo.toFixed(2)} y ${hi.toFixed(2)}</b></div>
    <div class="t5d">Si tu casa paga <b>más de ${hi.toFixed(2)}</b>, tiene valor. Si paga menos de ${lo.toFixed(2)}, no la cojas.</div>
