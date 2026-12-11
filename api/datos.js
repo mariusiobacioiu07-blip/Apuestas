@@ -2,7 +2,7 @@
 // (el navegador no puede pedirlos directamente a otra web).
 module.exports = async (req, res) => {
   const f = String((req.query && req.query.f) || "");
-  if (!/^(new\/[A-Z]{3}|mmz4281\/\d{4}\/[A-Z]{1,2}\d)$/.test(f)) {
+  if (!/^(new\/[A-Z]{3}|mmz4281\/\d{4}\/[A-Z]{1,2}\d|fixtures|new_league_fixtures)$/.test(f)) {
     res.status(400).send("Parámetro no válido");
     return;
   }
@@ -19,4 +19,3 @@ module.exports = async (req, res) => {
     res.status(502).send("");
   }
 };
-
