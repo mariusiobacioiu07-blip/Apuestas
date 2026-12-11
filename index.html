@@ -91,7 +91,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <p class="mute" id="hoyNota" style="margin:10px 0 0"></p>
 </section>
 
-<section class="card">
+<section class="card" id="ligaCard" hidden>
 <div class="step"><span class="num">1</span><h2>Elige la liga</h2></div>
 <select id="liga" aria-label="Liga"></select>
 <div id="estado" class="mute">Sin datos cargados para esta liga.</div>
@@ -111,7 +111,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <p class="mute" style="margin-bottom:0">Fuente: football-data.co.uk.</p>
 </section>
 
-<section class="card">
+<section class="card" id="partCard" hidden>
 <div class="step"><span class="num">2</span><h2>Elige el partido</h2></div>
 <style>
 .jnav{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;text-align:center;margin-bottom:6px}
@@ -212,9 +212,20 @@ tr.me td{background:var(--bar);font-weight:600}
 .hb{background:var(--bar);border-radius:10px;padding:8px;text-align:center}.hb b{display:block;font:700 24px "Barlow Condensed"}.hb span{font-size:13px;color:var(--mute);line-height:1.2;display:block}
 .warn{background:var(--bar);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
 </style>
+<div id="detalle" hidden>
+<button class="volver" id="volver">‹ Volver</button>
 <div id="res"></div>
 <p class="mute" style="margin:20px 0 40px">Cómo leerlo: la «cuota justa» es la que corresponde a esa probabilidad. Una apuesta solo compensa si tu casa paga claramente más (ej. justa 1,80 y la casa 2,05). Que algo sea probable no significa que compense.</p>
+</div>
 </main>
+<style>
+body{padding-bottom:78px}
+.volver{margin-top:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;padding:0 16px;cursor:pointer}
+nav.bn{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-top:1px solid var(--line);padding:6px max(4vw,10px) calc(6px + env(safe-area-inset-bottom))}
+nav.bn button{background:none;border:0;color:var(--mute);font-weight:700;font-size:16px;min-height:50px;cursor:pointer;border-radius:10px}
+nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
+</style>
+<nav class="bn"><button data-ir="inicio">Partidos</button><button data-ir="liga">Ligas y estadísticas</button></nav>
 
 <script>
 {
@@ -409,7 +420,7 @@ function avisos(H,A){const cs=condiciones(H,A);if(!cs.length)return"";
   else{const da=(a.ok-a.sp)/a.n*100,db=b.n?(b.ok-b.sp)/b.n*100:0;
    m=`En partidos con ${CONDN[c.k]}, esta temporada acertó un ${pct(a.ok/a.n)} cuando decía ${pct(a.sp/a.n)} (${a.n} casos): `+(da<db-4?"<b>falla más de lo normal</b>.":"no falla más de lo normal.")}
   return`<li><b>Ojo:</b> ${esc(c.txt)}. ${m}</li>`}).join("")}
-function rendimiento(){
+function rendimiento(){irDetalle();
  const res=$("res");backtest();const F=fiab(),cubos=[[.62,.7],[.7,.8],[.8,.93]].map(([a,b])=>({a,b,n:0,ok:0,sp:0}));
  for(const x of BT.picks){const b=cubos.find(b=>x.p>=b.a&&x.p<b.b)||cubos[2];b.n++;b.sp+=x.p;if(x.o)b.ok++}
  const filaR=(n,c,et)=>{const dif=Math.round((c.ok-c.sp)/c.n*100);return`<tr><td>${n}${et?` <span class="tg ${et[1]}">${et[0]}</span>`:""}</td><td>${c.n}</td><td>${pct(c.sp/c.n)}</td><td><b>${pct(c.ok/c.n)}</b></td><td style="color:${dif>=0?"#1a8a4a":"#c43b32"}">${dif>0?"+":""}${dif}</td></tr>`};
@@ -420,15 +431,15 @@ function rendimiento(){
   <p class="sub" style="margin-top:8px">«Decía» es la probabilidad media que daba; «Acertó», cuántas veces se cumplió. Dif. en rojo = el modelo era demasiado optimista en ese mercado. Con menos de 10 casos no se muestra.</p>
   <h3 style="font-size:20px;margin:14px 0 6px">¿Se cumplen sus porcentajes?</h3><table>${cab2.replace("Mercado","Cuando dice")}<tbody>${cubos.filter(b=>b.n).map(b=>filaR(`${Math.round(b.a*100)}–${Math.round(b.b*100)} %`,b)).join("")}</tbody></table>
   <p class="sub" style="margin-top:8px">Un 75 % bien calculado falla 1 de cada 4 veces: es normal. Lo que importa es que «Acertó» se parezca a «Decía». Estos datos son los que usa la app para corregir sus porcentajes en los próximos partidos.</p>`);
- res.scrollIntoView({behavior:"smooth",block:"start"})}
+ window.scrollTo(0,0)}
 $("rend").onclick=rendimiento;
 let RK={k:"btts",v:"todo"};
-function ranking(){const res=$("res"),[n,t]=(FILAS_EQ.find(f=>f[2]===RK.k)||[]),lista=equipos.map(e=>({e,s:statsEquipo(e,RK.v)})).filter(x=>x.s.n&&!isNaN(x.s[RK.k])).sort((a,b)=>b.s[RK.k]-a.s[RK.k]);
+function ranking(){irDetalle();const res=$("res"),[n,t]=(FILAS_EQ.find(f=>f[2]===RK.k)||[]),lista=equipos.map(e=>({e,s:statsEquipo(e,RK.v)})).filter(x=>x.s.n&&!isNaN(x.s[RK.k])).sort((a,b)=>b.s[RK.k]-a.s[RK.k]);
  res.innerHTML=card(`Estadísticas: ${esc(NOMBRE[$("liga").value]||"")}`,"Ranking de los equipos esta temporada.",
  `<div class="two"><div><label class="l" for="rkS">Dato</label><select id="rkS">${FILAS_EQ.filter(f=>f[2]!=="n").map(([n,,k])=>`<option value="${k}"${k===RK.k?" selected":""}>${n}</option>`).join("")}</select></div>
  <div><label class="l" for="rkV">Partidos</label><select id="rkV"><option value="todo"${RK.v==="todo"?" selected":""}>General</option><option value="casa"${RK.v==="casa"?" selected":""}>En casa</option><option value="fuera"${RK.v==="fuera"?" selected":""}>Fuera</option></select></div></div>
  <table style="margin-top:10px"><thead><tr><th>Equipo</th><th>PJ</th><th>${esc(n||"")}</th></tr></thead><tbody>${lista.map((x,i)=>`<tr><td>${i+1}. ${esc(x.e)}</td><td>${x.s.n}</td><td><b>${fmtEq(t,x.s[RK.k])}</b></td></tr>`).join("")}</tbody></table>`);
- res.scrollIntoView({behavior:"smooth",block:"start"})}
+ window.scrollTo(0,0)}
 $("rankBtn").onclick=ranking;
 $("res").addEventListener("change",e=>{if(e.target.id==="rkS"){RK.k=e.target.value;ranking()}if(e.target.id==="rkV"){RK.v=e.target.value;ranking()}});
 
@@ -517,7 +528,7 @@ function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
 let TAB="resumen",VEN="todo",ULT=null;
 let ODDS=null;
 function analizar(){const H=$("loc").value,A=$("vis").value,f=FX.find(m=>m.h===H&&m.a===A&&m.t>=Date.now()-864e5);ODDS=f&&f.od?f.od:null;analiza(H,A,null)}
-function analiza(H,A,pasado){try{backtest()}catch(e){BT=null}const ALL=P;RR=pasado&&pasado.ok?ALL.find(r=>r.t===pasado.t&&r.h===H&&r.a===A)||null:null;if(pasado)P=P.filter(r=>r.t<pasado.t);try{analizaCore(H,A,pasado)}finally{if(ULT)ULT.P=P;P=ALL;RR=null}}
+function analiza(H,A,pasado){irDetalle();try{backtest()}catch(e){BT=null}const ALL=P;RR=pasado&&pasado.ok?ALL.find(r=>r.t===pasado.t&&r.h===H&&r.a===A)||null:null;if(pasado)P=P.filter(r=>r.t<pasado.t);try{analizaCore(H,A,pasado)}finally{if(ULT)ULT.P=P;P=ALL;RR=null}}
 function analizaCore(H,A,pasado){PAS=!!pasado;
  const res=$("res");CAND=[];
  if(H===A){if(SIL)return;res.innerHTML=`<div class="card">Elige dos equipos distintos.</div>`;return}
@@ -652,7 +663,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  res.innerHTML=aviso+`<div class="vs"><div><b>${eH}</b><small>${pos(H)} · local</small></div><div class="xg">${lh.toFixed(1)} – ${la.toFixed(1)}</div><div><b>${eA}</b><small>${pos(A)} · visitante</small></div></div>
  <p class="mute" style="text-align:center;margin:6px 0 0">Goles esperados según los datos</p>
  <div class="tabs" role="tablist">${Object.entries(T).map(([k,[n]])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${n}</button>`).join("")}</div><div id="panel"></div>`;
- pinta();res.scrollIntoView({behavior:"smooth",block:"start"})}
+ pinta();window.scrollTo(0,0)}
 
 function pinta(){if(!ULT)return;const[,h]=ULT.T[TAB];let eqH="";if(TAB==="equipos"){const ALL=P;P=ULT.P||P;try{eqH=ULT.eq()}finally{P=ALL}}$("panel").innerHTML=TAB==="equipos"?eqH:h;
  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===TAB))}
@@ -660,6 +671,17 @@ $("res").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(b.dataset.t){TAB=b.dataset.t;pinta();b.scrollIntoView({inline:"center",block:"nearest"})}
  if(b.dataset.v){VEN=b.dataset.v;pinta()}});
 $("go").onclick=analizar;
+/* ---------------- pantallas: inicio, liga y partido ---------------- */
+let VISTA="inicio",PREV="inicio";
+function vista(v){if(!["inicio","liga","partido"].includes(v))v="inicio";
+ if(v!=="partido"&&VISTA!=="partido")PREV=v;VISTA=v;
+ $("hoyCard").hidden=v!=="inicio";$("ligaCard").hidden=v!=="liga";$("partCard").hidden=v!=="liga";$("detalle").hidden=v!=="partido";
+ document.querySelectorAll("nav.bn button").forEach(b=>b.toggleAttribute("aria-current",false)||(b.dataset.ir===(v==="partido"?PREV:v)&&b.setAttribute("aria-current","page")));
+ window.scrollTo(0,0)}
+function irDetalle(){if(VISTA!=="partido"){PREV=VISTA;if(location.hash!=="#partido")location.hash="partido";else vista("partido")}}
+window.addEventListener("hashchange",()=>vista(location.hash.slice(1)));
+document.querySelector("nav.bn").addEventListener("click",e=>{const b=e.target.closest("button[data-ir]");if(b)location.hash=b.dataset.ir});
+$("volver").onclick=()=>{location.hash=PREV||"inicio"};
 
 /* ---------------- partidos del día de todas las ligas ---------------- */
 const CACHE={},CALC={},NOMBRE=Object.fromEntries(LIGAS),PAIS_A=Object.fromEntries(Object.entries(PAIS).map(([k,v])=>[v,k]));
@@ -751,7 +773,7 @@ async function cargaHoy(forzar){
  const codes=[...new Set(TODOS.map(m=>m.code))];let i=0;
  const w=async()=>{while(i<codes.length){const c=codes[i++];await cargaLiga(c);pintaHoy()}};
  await Promise.all([w(),w(),w()])}
-async function abrirPartido(m){
+async function abrirPartido(m){irDetalle();
  $("liga").value=m.code;try{localStorage.setItem("fut_liga",m.code)}catch(e){}
  pintaLinks();P=leeGuardado().rows;FX=[];$("res").innerHTML=`<div class="card">Cargando ${esc(m.h)} – ${esc(m.a)}…</div>`;prepara();
  await descargaAuto(false);await cargaFixtures(false);
@@ -772,7 +794,7 @@ $("res").addEventListener("input",e=>{const q=e.target.closest(".cq");if(!q)retu
  else if(v>=1/p){o.textContent="≈ Casi justa: margen demasiado pequeño";o.className="vd"}
  else{o.textContent=`✗ No compensa: paga menos de lo que vale (${Math.round(ev*100)} %)`;o.className="vd ko"}});
 
-pintaLinks();P=leeGuardado().rows;prepara();pintaJornadas(true);descargaAuto(false).then(()=>cargaFixtures(false));cargaHoy(false);
+vista(location.hash.slice(1)==="partido"?"inicio":location.hash.slice(1));if(location.hash==="#partido")history.replaceState(null,"","#inicio");pintaLinks();P=leeGuardado().rows;prepara();pintaJornadas(true);descargaAuto(false).then(()=>cargaFixtures(false));cargaHoy(false);
 try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!location.hostname.endsWith("claude.ai")&&!location.hostname.includes("claudeusercontent"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
 </script>
