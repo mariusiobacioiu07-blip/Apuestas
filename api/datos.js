@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
     if (!r.ok) { res.status(r.status === 404 ? 404 : 502).send(""); return; }
     const buf = Buffer.from(await r.arrayBuffer());
     res.setHeader("Content-Type", "text/csv; charset=windows-1252");
-    res.setHeader("Cache-Control", "s-maxage=10800, stale-while-revalidate=86400");
+    res.setHeader("Cache-Control", f.indexOf("fixtures") >= 0 ? "s-maxage=1200" : "s-maxage=10800, stale-while-revalidate=86400");
     res.status(200).send(buf);
   } catch (e) {
     res.status(502).send("");
