@@ -211,7 +211,7 @@ tr.me td{background:var(--bar);font-weight:600}
 .t3.tf th:nth-child(2),.t3.tf td:nth-child(2){width:46%}.t3.tf th:nth-child(3),.t3.tf td:nth-child(3){width:24%}
 .t3.tf .bd .r{width:19px;height:19px;font-size:11px;margin:0 1px}.t3.tf .pp{width:auto;min-width:46px;padding:3px 4px}
 .fgs{display:flex;gap:5px;margin:10px 0 6px}.fgs button{flex:1;min-height:36px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;padding:0 4px}
-.fgs button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}.t3 th:first-child,.t3 td:first-child{text-align:left}
+.rgs{margin-bottom:0}.fgs button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}.t3 th:first-child,.t3 td:first-child{text-align:left}
 .t3 .hl{background:var(--bar);font-weight:700}.t3 tr.hl td{background:var(--bar);font-weight:700}
 .t3 .bd{white-space:nowrap}.t3 .bd .r{display:inline-grid;width:20px;height:20px;font-size:11px;margin:0 1px}
 .t3 .pp{display:inline-block;width:52px}
@@ -442,7 +442,8 @@ function rendimiento(){irDetalle();
  window.scrollTo(0,0)}
 $("rend").onclick=rendimiento;
 let RK={k:"btts",v:"todo"};
-function ranking(){irDetalle();const res=$("res"),[n,t]=(FILAS_EQ.find(f=>f[2]===RK.k)||[]),lista=equipos.map(e=>({e,s:statsEquipo(e,RK.v)})).filter(x=>x.s.n&&!isNaN(x.s[RK.k])).sort((a,b)=>b.s[RK.k]-a.s[RK.k]);
+function ranking(){irDetalle();RANK_TODO=true;try{ranking_()}finally{RANK_TODO=false}}
+function ranking_(){const res=$("res"),[n,t]=(FILAS_EQ.find(f=>f[2]===RK.k)||[]),lista=equipos.map(e=>({e,s:statsEquipo(e,RK.v)})).filter(x=>x.s.n&&!isNaN(x.s[RK.k])).sort((a,b)=>b.s[RK.k]-a.s[RK.k]);
  res.innerHTML=card(`Estadísticas: ${esc(NOMBRE[$("liga").value]||"")}`,"Ranking de los equipos esta temporada.",
  `<div class="two"><div><label class="l" for="rkS">Dato</label><select id="rkS">${FILAS_EQ.filter(f=>f[2]!=="n").map(([n,,k])=>`<option value="${k}"${k===RK.k?" selected":""}>${n}</option>`).join("")}</select></div>
  <div><label class="l" for="rkV">Partidos</label><select id="rkV"><option value="todo"${RK.v==="todo"?" selected":""}>General</option><option value="casa"${RK.v==="casa"?" selected":""}>En casa</option><option value="fuera"${RK.v==="fuera"?" selected":""}>Fuera</option></select></div></div>
@@ -514,7 +515,8 @@ function clasificacion(){const T={};
  const L=Object.values(T).sort((x,y)=>y.pt-x.pt||(y.gf-y.gc)-(x.gf-x.gc)||y.gf-x.gf);const pos={};L.forEach((t,i)=>pos[t.e]=i+1);return{pos,L}}
 
 function statsEquipo(e,venue){ // venue: "todo" | "casa" | "fuera"
- const R=P.filter(r=>r.s===sAct&&((venue!=="fuera"&&r.h===e)||(venue!=="casa"&&r.a===e)));
+ let R=P.filter(r=>r.s===sAct&&((venue!=="fuera"&&r.h===e)||(venue!=="casa"&&r.a===e)));
+ if(RG!=="temp"&&!RANK_TODO)R=R.slice(-(+RG));
  const v=(r,k)=>r.h===e?r["h"+k]:r["a"+k],o=(r,k)=>r.h===e?r["a"+k]:r["h"+k];
  const avg=f=>{const x=R.map(f).filter(z=>!isNaN(z));return x.length?x.reduce((a,b)=>a+b,0)/x.length:NaN};
  const gf=r=>r.h===e?r.hg:r.ag,gc=r=>r.h===e?r.ag:r.hg;
@@ -525,7 +527,7 @@ function statsEquipo(e,venue){ // venue: "todo" | "casa" | "fuera"
   cf:avg(hc),cc:avg(cc),c95:avg(r=>isNaN(r.hc+r.ac)?NaN:r.hc+r.ac>9.5?1:0),kf:avg(hk),kc:avg(ck),pf:avg(hp),pc:avg(cp),
   w:avg(r=>gf(r)>gc(r)?1:0),o15:avg(r=>r.hg+r.ag>1.5?1:0),o35:avg(r=>r.hg+r.ag>3.5?1:0),tg:avg(r=>r.hg+r.ag),ct:avg(r=>r.hc+r.ac),kt:avg(r=>r.hk+r.ak)}}
 const FILAS_EQ=[["% victoria","p","w","g"],["Goles por partido","f","tg","g"],["Marcados","f","gf","g"],["Recibidos","f","gc","g"],["Ambos marcan","p","btts","g"],["Porterías a cero","p","cs","g"],["Sin marcar","p","fts","g"],["Más de 1,5","p","o15","g"],["Más de 2,5","p","o25","g"],["Más de 3,5","p","o35","g"],["Goles 1ª parte","f","g1","g"],["Córners a favor","f1","cf","c"],["Córners en contra","f1","cc","c"],["Córners total","f1","ct","c"],["Córners +9,5","p","c95","c"],["Tarjetas propias","f1","kf","k"],["Tarjetas rival","f1","kc","k"],["Tarjetas total","f1","kt","k"],["Tiros puerta favor","f1","pf","t"],["Tiros puerta contra","f1","pc","t"]];
-const GRUPOS=[["all","Todo"],["g","Goles"],["c","Córners"],["k","Tarjetas"],["t","Tiros"]];let FG="all";
+const GRUPOS=[["all","Todo"],["g","Goles"],["c","Córners"],["k","Tarjetas"],["t","Tiros"]];let FG="all",RG="temp",RANK_TODO=false;
 const fmtEq=(t,x)=>t==="n"?String(x):isNaN(x)?"–":t==="p"?Math.round(x*100)+" %":t==="f1"?coma(x.toFixed(1)):coma(x.toFixed(2));
 function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
  const S={todo:statsEquipo(e,"todo"),casa:statsEquipo(e,"casa"),fuera:statsEquipo(e,"fuera")};
@@ -538,8 +540,9 @@ function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
  const filas=FILAS_EQ.filter(([,,k,g])=>(fg==="all"||g===fg)&&col.some(([v])=>!isNaN(S[v][k])&&S[v].n));
  return`<section class="card fe"><div class="feh"><b>${esc(e)}</b><span>${esc(NOMBRE[$("liga").value]||"")} · Posición: ${posTxt} · ${S.todo.n} partidos (${S.casa.n} en casa, ${S.fuera.n} fuera)</span></div>
  <table class="t3 tf"><thead><tr><th class="eqn">${esc(e)}</th><th>Últimos 5</th><th>Pts/partido</th></tr></thead><tbody>${col.map(([v,n])=>`<tr class="${v===hl?"hl":""}"><td>${n}</td><td class="bd">${bad(v)}</td><td>${ppB(S[v].pts)}</td></tr>`).join("")}</tbody></table>
+ <div class="fgs rgs">${[["temp","Temporada"],["10","Últimos 10"],["5","Últimos 5"]].map(([k,n])=>`<button data-rg="${k}" aria-pressed="${k===RG}">${n}</button>`).join("")}</div>
  <div class="fgs">${grupos.map(([g,n])=>`<button data-fg="${g}" aria-pressed="${g===fg}">${n}</button>`).join("")}</div>
- <table class="t3"><thead><tr><th class="eqn">${esc(e)}</th>${col.map(([v,n])=>`<th class="${v===hl?"hl":""}">${n}</th>`).join("")}</tr></thead>
+ <table class="t3"><thead><tr><th class="eqn">${esc(e)}${RG==="temp"?"":` · últ. ${RG}`}</th>${col.map(([v,n])=>`<th class="${v===hl?"hl":""}">${n}</th>`).join("")}</tr></thead>
  <tbody>${filas.map(([n,t,k])=>`<tr><td>${n}</td>${col.map(([v])=>`<td class="${v===hl?"hl":""}">${S[v].n?fmtEq(t,S[v][k]):"–"}</td>`).join("")}</tr>`).join("")}</tbody></table></section>`}
 
 /* ---------------- análisis ---------------- */
@@ -693,6 +696,7 @@ function pinta(){if(!ULT)return;const[,h]=ULT.T[TAB];let eqH="";if(TAB==="equipo
 $("res").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.t){TAB=b.dataset.t;pinta();b.scrollIntoView({inline:"center",block:"nearest"})}
  if(b.dataset.v){VEN=b.dataset.v;pinta()}
+ if(b.dataset.rg){RG=b.dataset.rg;const y=window.scrollY;pinta();window.scrollTo(0,y)}
  if(b.dataset.fg){FG=b.dataset.fg;const y=window.scrollY;pinta();window.scrollTo(0,y)}});
 $("go").onclick=analizar;
 /* ---------------- pantallas: inicio, liga y partido ---------------- */
