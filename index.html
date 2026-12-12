@@ -244,6 +244,19 @@ const LIGAS=[
  ["B1","Bélgica · Pro League"],["T1","Turquía · Süper Lig"],["G1","Grecia · Super League"],["SC0","Escocia · Premiership"],["SC1","Escocia · Championship"],
  ["DNK","Dinamarca · Superliga"],["NOR","Noruega · Eliteserien"],["SWE","Suecia · Allsvenskan"],["AUT","Austria · Bundesliga"],["SWZ","Suiza · Super League"],["POL","Polonia · Ekstraklasa"],["ROU","Rumanía · Liga I"],["RUS","Rusia · Premier Liga"],["FIN","Finlandia · Veikkausliiga"],["IRL","Irlanda · Premier Division"]];
 const EXTRA=c=>c.length===3&&!/\d/.test(c); // ligas con archivo único y datos básicos
+// Filtro manual por liga de bet365 España. Cada lista admite los códigos de LIGAS.
+// La lista de faltas queda vacía hasta disponer de sus ligas. Remates es otro mercado.
+const MERCADOS_ES={
+ tarjetas:new Set(["SP1","E0","I1","D1","F1","E1","SC0","G1"]),
+ corners:new Set([
+  "SP1","SP2","E0","E1","E2","E3","I1","D1","D2","F1","F2",
+  "N1","P1","B1","T1","G1","SC0","NOR","AUT","SWZ","POL","ROU"
+ ]),
+ faltas:new Set([])
+};
+function mercadosLiga(c){
+ return {corners:MERCADOS_ES.corners.has(c),tarjetas:MERCADOS_ES.tarjetas.has(c),faltas:MERCADOS_ES.faltas.has(c)};
+}
 const CAMPOS=["t","s","h","a","hg","ag","hh","ha","th","ta","ph","pa","hc","ac","hf","af","hy","ay","hr","ar","tm"];
 const VIDA=150,K=6;
 const $=id=>document.getElementById(id);
@@ -255,7 +268,7 @@ let P=[],equipos=[],sAct=0,apiOK=null;
 function temporadas(){const d=new Date();let a=d.getFullYear()%100;if(d.getMonth()<6)a=(a+99)%100;return[f2(a)+f2((a+1)%100),f2((a+99)%100)+f2(a)]}
 function urlsLiga(c){return EXTRA(c)?[`new/${c}`]:temporadas().map(t=>`mmz4281/${t}/${c}`)}
 
-$("liga").innerHTML=`<optgroup label="Con córners, tarjetas, tiros y mitades">${LIGAS.filter(l=>!EXTRA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Solo resultados (goles)">${LIGAS.filter(l=>EXTRA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup>`;
+$("liga").innerHTML=`<optgroup label="Con estadísticas de partido">${LIGAS.filter(l=>!EXTRA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Solo resultados (goles)">${LIGAS.filter(l=>EXTRA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup>`;
 try{const l=localStorage.getItem("fut_liga");if(l&&LIGAS.some(x=>x[0]===l))$("liga").value=l}catch(e){}
 
 function pintaLinks(){const c=$("liga").value,[t1,t0]=temporadas();
@@ -459,9 +472,12 @@ function rendimiento(){irDetalle();
 $("rend").onclick=rendimiento;
 let RK={k:"btts",v:"todo"};
 function ranking(){irDetalle();RANK_TODO=true;try{ranking_()}finally{RANK_TODO=false}}
-function ranking_(){const res=$("res"),[n,t]=(FILAS_EQ.find(f=>f[2]===RK.k)||[]),lista=equipos.map(e=>({e,s:statsEquipo(e,RK.v)})).filter(x=>x.s.n&&!isNaN(x.s[RK.k])).sort((a,b)=>b.s[RK.k]-a.s[RK.k]);
+function ranking_(){
+ const filas=filasLiga($("liga").value);
+ if(!filas.some(f=>f[2]===RK.k))RK.k="btts";
+ const res=$("res"),[n,t]=(filas.find(f=>f[2]===RK.k)||[]),lista=equipos.map(e=>({e,s:statsEquipo(e,RK.v)})).filter(x=>x.s.n&&!isNaN(x.s[RK.k])).sort((a,b)=>b.s[RK.k]-a.s[RK.k]);
  res.innerHTML=card(`Estadísticas: ${esc(NOMBRE[$("liga").value]||"")}`,"Ranking de los equipos esta temporada.",
- `<div class="two"><div><label class="l" for="rkS">Dato</label><select id="rkS">${FILAS_EQ.filter(f=>f[2]!=="n").map(([n,,k])=>`<option value="${k}"${k===RK.k?" selected":""}>${n}</option>`).join("")}</select></div>
+ `<div class="two"><div><label class="l" for="rkS">Dato</label><select id="rkS">${filas.filter(f=>f[2]!=="n").map(([n,,k])=>`<option value="${k}"${k===RK.k?" selected":""}>${n}</option>`).join("")}</select></div>
  <div><label class="l" for="rkV">Partidos</label><select id="rkV"><option value="todo"${RK.v==="todo"?" selected":""}>General</option><option value="casa"${RK.v==="casa"?" selected":""}>En casa</option><option value="fuera"${RK.v==="fuera"?" selected":""}>Fuera</option></select></div></div>
  <table style="margin-top:10px"><thead><tr><th>Equipo</th><th>PJ</th><th>${esc(n||"")}</th></tr></thead><tbody>${lista.map((x,i)=>`<tr><td>${i+1}. ${esc(x.e)}</td><td>${x.s.n}</td><td><b>${fmtEq(t,x.s[RK.k])}</b></td></tr>`).join("")}</tbody></table>`);
  window.scrollTo(0,0)}
@@ -543,6 +559,10 @@ function statsEquipo(e,venue){ // venue: "todo" | "casa" | "fuera"
   cf:avg(hc),cc:avg(cc),c95:avg(r=>isNaN(r.hc+r.ac)?NaN:r.hc+r.ac>9.5?1:0),kf:avg(hk),kc:avg(ck),pf:avg(hp),pc:avg(cp),
   w:avg(r=>gf(r)>gc(r)?1:0),o15:avg(r=>r.hg+r.ag>1.5?1:0),o35:avg(r=>r.hg+r.ag>3.5?1:0),tg:avg(r=>r.hg+r.ag),ct:avg(r=>r.hc+r.ac),kt:avg(r=>r.hk+r.ak)}}
 const FILAS_EQ=[["% victoria","p","w","g"],["Goles por partido","f","tg","g"],["Marcados","f","gf","g"],["Recibidos","f","gc","g"],["Ambos marcan","p","btts","g"],["Porterías a cero","p","cs","g"],["Sin marcar","p","fts","g"],["Más de 1,5","p","o15","g"],["Más de 2,5","p","o25","g"],["Más de 3,5","p","o35","g"],["Goles 1ª parte","f","g1","g"],["Córners a favor","f1","cf","c"],["Córners en contra","f1","cc","c"],["Córners total","f1","ct","c"],["Córners +9,5","p","c95","c"],["Tarjetas propias","f1","kf","k"],["Tarjetas rival","f1","kc","k"],["Tarjetas total","f1","kt","k"],["Tiros puerta favor","f1","pf","t"],["Tiros puerta contra","f1","pc","t"]];
+function filasLiga(c){
+ const m=mercadosLiga(c);
+ return FILAS_EQ.filter(([,,,g])=>g==="c"?m.corners:g==="k"?m.tarjetas:true);
+}
 const GRUPOS=[["all","Todo"],["g","Goles"],["c","Córners"],["k","Tarjetas"],["t","Tiros"]];let FG="all",RG="temp",RANK_TODO=false;
 const fmtEq=(t,x)=>t==="n"?String(x):isNaN(x)?"–":t==="p"?Math.round(x*100)+" %":t==="f1"?coma(x.toFixed(1)):coma(x.toFixed(2));
 function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
@@ -551,9 +571,10 @@ function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
  const bad=v=>ult(v).map(r=>{const c=r.h===e,a=c?r.hg:r.ag,b=c?r.ag:r.hg,x=a>b?"G":a<b?"P":"E";return`<span class="r ${x}">${x}</span>`}).join("")||"–";
  const ppB=x=>isNaN(x)?"–":`<span class="pp ${x>=2?"fg":x>=1.2?"fy":"fr"}">${coma(x.toFixed(2))}</span>`;
  const col=[["todo","General"],["casa","Local"],["fuera","Visitante"]];
- const grupos=GRUPOS.filter(([g])=>g==="all"||FILAS_EQ.some(([,,k,gg])=>gg===g&&col.some(([v])=>S[v].n&&!isNaN(S[v][k]))));
+ const disponibles=filasLiga($("liga").value);
+ const grupos=GRUPOS.filter(([g])=>g==="all"||disponibles.some(([,,k,gg])=>gg===g&&col.some(([v])=>S[v].n&&!isNaN(S[v][k]))));
  const fg=grupos.some(([g])=>g===FG)?FG:"all";
- const filas=FILAS_EQ.filter(([,,k,g])=>(fg==="all"||g===fg)&&col.some(([v])=>!isNaN(S[v][k])&&S[v].n));
+ const filas=disponibles.filter(([,,k,g])=>(fg==="all"||g===fg)&&col.some(([v])=>!isNaN(S[v][k])&&S[v].n));
  return`<section class="card fe"><div class="feh"><b>${esc(e)}</b><span>${esc(NOMBRE[$("liga").value]||"")} · Posición: ${posTxt} · ${S.todo.n} partidos (${S.casa.n} en casa, ${S.fuera.n} fuera)</span></div>
  <table class="t3 tf"><thead><tr><th class="eqn">${esc(e)}</th><th>Últimos 5</th><th>Pts/partido</th></tr></thead><tbody>${col.map(([v,n])=>`<tr class="${v===hl?"hl":""}"><td>${n}</td><td class="bd">${bad(v)}</td><td>${ppB(S[v].pts)}</td></tr>`).join("")}</tbody></table>
  <div class="fgs rgs">${[["temp","Temporada"],["10","Últimos 10"],["5","Últimos 5"]].map(([k,n])=>`<button data-rg="${k}" aria-pressed="${k===RG}">${n}</button>`).join("")}</div>
@@ -623,10 +644,14 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   h+=card(`${titulo} de cada equipo`,"",[[H,x],[A,y]].map(([eq,mm])=>`<p style="margin:10px 0 2px"><b>${esc(eq)}</b> <span class="dim">esperados ${mm.toFixed(1)}</span></p>`+bloqueOU(`${nombre} ${eq}`,mm,m.dEq,1,r=>r[eq===H?kh:ka])).join(""));
   h+=card(`¿Quién tendrá más ${nombre}?`,"",cab+add(`Más ${nombre}: ${H}`,w1,r=>sinNaN(r[kh],r[ka])?null:r[kh]>r[ka])+add(`Mismos ${nombre}`,e,r=>sinNaN(r[kh],r[ka])?null:r[kh]===r[ka])+add(`Más ${nombre}: ${A}`,w2,r=>sinNaN(r[kh],r[ka])?null:r[kh]<r[ka]));
   return h+(extra||"")};
- const avisoPartes=`<div class="warn">La fuente gratuita no separa córners ni tarjetas por partes (1ª/2ª). Esos datos solo los tienen servicios de pago.</div>`;
- const co=(ajustar("hc","ac")?avisoPartes:"")+bloqueStat("Córners","córners","hc","ac");
- const ta=bloqueStat("Tarjetas","tarjetas","hk","ak")+`<p class="mute">Tarjetas = amarillas + rojas. El árbitro influye mucho y la fuente no lo trae en la mayoría de ligas: tómalo con más cautela que los goles.</p>`;
- const ti=bloqueStat("Tiros a puerta","tiros a puerta","ph","pa")+bloqueStat("Tiros totales","tiros","th","ta")+bloqueStat("Faltas","faltas","hf","af");
+ // Filtrar ANTES de formar CAND. La ficha y la prueba histórica usan este mismo bloque.
+ const mercados=mercadosLiga($("liga").value);
+ const co=mercados.corners&&ajustar("hc","ac")
+  ?`<div class="warn">La fuente no separa los córners por mitades.</div>`+bloqueStat("Córners","córners","hc","ac"):"";
+ const ta=mercados.tarjetas&&ajustar("hk","ak")
+  ?bloqueStat("Tarjetas","tarjetas","hk","ak")+`<p class="mute">Tarjetas = amarillas + rojas. El árbitro influye mucho y la fuente no lo trae en la mayoría de ligas: tómalo con más cautela que los goles.</p>`:"";
+ const ti=bloqueStat("Tiros a puerta","tiros a puerta","ph","pa")+bloqueStat("Tiros totales","tiros","th","ta");
+ const fa=mercados.faltas&&ajustar("hf","af")?bloqueStat("Faltas","faltas","hf","af"):"";
 
  /* --- EQUIPOS --- */
  const filasEq=()=>{const a=statsEquipo(H,VEN==="todo"?"todo":"casa"),b=statsEquipo(A,VEN==="todo"?"todo":"fuera");
@@ -635,7 +660,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   return`<table><thead><tr><th>Media por partido</th><th>${eH}</th><th>${eA}</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table>`};
  const forma=e=>{const R=P.filter(r=>r.h===e||r.a===e).slice(-6).reverse();
   return`<ul class="lst">${R.map(r=>{const c=r.h===e,gf=c?r.hg:r.ag,gc=c?r.ag:r.hg,riv=c?r.a:r.h,x=gf>gc?"G":gf<gc?"P":"E";
-  return`<li><span class="r ${x}">${x}</span><span>${c?"Casa":"Fuera"} vs ${esc(riv)} <span class="dim">(${pos(riv)}) ${dstr(r.t)}${isNaN(r.hc)?"":` · córners ${c?r.hc:r.ac}-${c?r.ac:r.hc}`}${isNaN(r.hk)?"":` · tarjetas ${c?r.hk:r.ak}-${c?r.ak:r.hk}`}</span></span><span class="sc">${gf}-${gc}</span></li>`}).join("")}</ul>`};
+  return`<li><span class="r ${x}">${x}</span><span>${c?"Casa":"Fuera"} vs ${esc(riv)} <span class="dim">(${pos(riv)}) ${dstr(r.t)}${!mercados.corners||isNaN(r.hc)?"":` · córners ${c?r.hc:r.ac}-${c?r.ac:r.hc}`}${!mercados.tarjetas||isNaN(r.hk)?"":` · tarjetas ${c?r.hk:r.ak}-${c?r.ak:r.hk}`}</span></span><span class="sc">${gf}-${gc}</span></li>`}).join("")}</ul>`};
  const hA=P.filter(r=>(r.h===H&&r.a===A)||(r.h===A&&r.a===H)),hn=hA.length;
  const hp=f=>hn?Math.round(hA.filter(f).length/hn*100)+" %":"–",gH=r=>r.h===H?r.hg:r.ag,gA=r=>r.h===H?r.ag:r.hg;
  const caja=(v,t,sub)=>`<div class="hb"><b>${v}</b><span>${t}</span>${sub?`<small>${sub}</small>`:""}</div>`;
@@ -644,7 +669,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   ${caja(hp(r=>r.hg>0&&r.ag>0),"ambos marcan")}${caja(hp(r=>gA(r)===0),`portería a cero ${eH}`)}${caja(hp(r=>gH(r)===0),`portería a cero ${eA}`)}</div>`:"";
  const eq=()=>fichaEquipo(H,"casa",pos(H))+fichaEquipo(A,"fuera",pos(A))
   +card("Cara a cara",hn?`${hn} partidos entre ellos en los datos cargados (esta temporada y la anterior). Pesan un ${pct(wH)} en el cálculo: pocos partidos dicen poco.`:"No se han enfrentado en los datos cargados (esta temporada y la anterior).",
-   h2hBox+`<ul class="lst">${h2h.slice().reverse().map(r=>`<li><span class="dim">${dstr(r.t)}</span><span>${esc(r.h)} – ${esc(r.a)}${isNaN(r.hc)?"":` <span class="dim">· córners ${r.hc}-${r.ac}</span>`}</span><span class="sc">${r.hg}-${r.ag}</span></li>`).join("")}</ul>`)
+   h2hBox+`<ul class="lst">${h2h.slice().reverse().map(r=>`<li><span class="dim">${dstr(r.t)}</span><span>${esc(r.h)} – ${esc(r.a)}${!mercados.corners||isNaN(r.hc)?"":` <span class="dim">· córners ${r.hc}-${r.ac}</span>`}</span><span class="sc">${r.hg}-${r.ag}</span></li>`).join("")}</ul>`)
   +card("Forma reciente","Entre paréntesis, la posición actual del rival.",`<div class="grid2"><div><p style="margin:8px 0 4px"><b>${eH}</b> <span class="dim">${pos(H)}</span></p>${forma(H)}</div><div><p style="margin:8px 0 4px"><b>${eA}</b> <span class="dim">${pos(A)}</span></p>${forma(A)}</div></div>`);
 
  /* --- TABLA --- */
@@ -698,9 +723,12 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   ${evs.length?`<p style="margin:0 0 8px;font-size:18px"><b>Acertó ${ac} de ${evs.length}</b></p>`:""}${top.length?`<ul>${top.map(([t,p,c,o])=>`<li>${esc(t)}: <b>${pct(p)}</b> <span style="opacity:.75">(cuota justa ${cuota(p)})</span> ${et(c)}${mk(o)}</li>`).join("")}</ul>`:"<p>Ningún mercado pasa del 62 %: partido difícil de predecir.</p>"}
   <p>Los mercados más probables de todas las pestañas (entre 62 % y 93 %; lo que pasa del 93 % paga tan poco que no se muestra). ${""?"":BT&&BT.nP?`Todas las probabilidades salen del mismo cálculo, así que son coherentes entre sí (el 1X2 suma 100 %).`:""}</p></div>`
   +(Object.keys(FI).length&&!pasado?card("Fiabilidad en esta liga","Mide al modelo, no a los equipos: lo que acertó esta temporada en cada tipo de mercado, en todos los partidos de la liga, cuando daba entre 62 % y 93 %.",`<ul class="lst">${Object.entries(FI).sort((a,b)=>b[1].dif-a[1].dif).map(([c,v])=>`<li><span>${et(c)}</span><span>${esc(c)}</span><span class="dim" style="text-align:right">decía ${pct(v.sp/v.n)} · acertó ${pct(v.ok/v.n)}<br>${v.n} casos</span></li>`).join("")}</ul>`):"")
-  +card("Cómo se calcula","",`<p class="sub" style="margin:0">Para cada equipo se mide cuánto marca, cuántos córners saca, cuántas tarjetas ve y cuántos tiros hace, <b>corrigiendo por la calidad de cada rival</b> y por si jugó en casa o fuera. Los partidos recientes pesan más (uno de hace 5 meses pesa la mitad). Con eso se calculan los valores esperados del partido, se mezclan con el cara a cara y se pasan a probabilidades con fórmulas estadísticas (Poisson para goles; binomial negativa para córners, tarjetas y tiros, que varían más). Sin IA: mismos datos, mismo resultado.</p>`);
+  +card("Cómo se calcula","",`<p class="sub" style="margin:0">Para cada equipo se estiman los goles y las demás estadísticas disponibles, <b>corrigiendo por la calidad de cada rival</b> y por si jugó en casa o fuera. Los partidos recientes pesan más (uno de hace 5 meses pesa la mitad). Con eso se calculan los valores esperados del partido, se mezclan con el cara a cara y se pasan a probabilidades con la distribución de Poisson para los goles y la binomial negativa cuando hay mayor dispersión. El filtro por liga limita los mercados que se muestran. La oferta puede variar según el partido. El cálculo funciona sin IA.</p>`);
 
- const T={resumen:["Resumen",resumen],goles:["Goles",g],corners:["Córners",co],tarjetas:["Tarjetas",ta],tiros:["Tiros y faltas",ti],equipos:["Equipos",null],tabla:["Clasificación",tabla]};
+ const T={resumen:["Resumen",resumen],goles:["Goles",g],corners:["Córners",co],tarjetas:["Tarjetas",ta],tiros:[fa?"Tiros y faltas":"Tiros",ti+fa],equipos:["Equipos",null],tabla:["Clasificación",tabla]};
+ if(!co)delete T.corners;
+ if(!ta)delete T.tarjetas;
+ if(!T[TAB])TAB="resumen";
  ULT={T,eq};
  const dP=pasado?new Date(pasado.t):null;
  const aviso=pasado?`<div class="warn" style="margin-top:14px">${pasado.ok?`Partido jugado el ${f2(dP.getDate())}/${f2(dP.getMonth()+1)}. Resultado real: <b>${pasado.hg}-${pasado.ag}</b>.`:"Partido ya jugado, aún sin resultado en los datos."} El pronóstico usa solo los partidos anteriores a ese día. <b class="ok">✓</b> acertado · <b class="ko">✗</b> fallado.</div>`:"";
@@ -770,7 +798,9 @@ function calcPartido(c,m){const k=c+"|"+m.h+"|"+m.a+"|"+m.t;if(k in CALC)return 
    for(let i=0;i<9;i++)for(let j=0;j<9;j++){const q=pois(i,lh)*pois(j,la);s+=q;if(i>j)p1+=q;else if(i===j)px+=q;else p2+=q;if(i&&j)bt+=q;if(i+j>1)o15+=q;if(i+j>2)o25+=q}
    out={lh,la,p1:p1/s,px:px/s,p2:p2/s,btts:bt/s,o15:o15/s,o25:o25/s};
    const ex=(kh,ka)=>{const q=ajustar(kh,ka);return q&&(m.h in q.att)?esperP(q,m.h,m.a,kh,ka):null};
-   out.cor=ex("hc","ac");out.tar=ex("hk","ak")}
+   const mercados=mercadosLiga(c);
+   out.cor=mercados.corners?ex("hc","ac"):null;
+   out.tar=mercados.tarjetas?ex("hk","ak"):null}
   const act=rows.filter(r=>r.s===sAct),pts=(r,e)=>{const cc=r.h===e,a=cc?r.hg:r.ag,b=cc?r.ag:r.hg;return a>b?3:a===b?1:0};
   const ppp=(R,e)=>R.length?R.reduce((x,r)=>x+pts(r,e),0)/R.length:null;
   out=out||{};out.ppH=ppp(act.filter(r=>r.h===m.h),m.h);out.ppA=ppp(act.filter(r=>r.a===m.a),m.a);
@@ -779,6 +809,7 @@ function calcPartido(c,m){const k=c+"|"+m.h+"|"+m.a+"|"+m.t;if(k in CALC)return 
  return CALC[k]=out}
 function dato(s,m){const od=m.od||{},n2=x=>x?x.toFixed(2):"–";
  if(DATO==="cuotas")return od["1"]?`Cuotas <b>${n2(od["1"])}</b> · <b>${n2(od.X)}</b> · <b>${n2(od["2"])}</b>`:"Sin cuotas en la fuente";
+ if((DATO==="tar"&&!MERCADOS_ES.tarjetas.has(m.code))||(DATO==="cor"&&!MERCADOS_ES.corners.has(m.code)))return "Mercado fuera del filtro de esta liga";
  if(!s||s.lh==null)return CACHE[m.code]?"Sin datos suficientes de algún equipo":"Cargando datos…";
  const v=(p,q)=>q?` · mercado ${q.toFixed(2)}${p*q>=1.05?' <b class="ok">valor</b>':""}`:"";
  if(DATO==="prob")return`Modelo <b>${pct(s.p1)}</b> · <b>${pct(s.px)}</b> · <b>${pct(s.p2)}</b>`;
