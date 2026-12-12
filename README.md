@@ -1,12 +1,18 @@
-# Pronósticos de fútbol · v23
+# Pronósticos de fútbol · v24
 
 ## Instalar en el mismo proyecto de Vercel
 
 1. Descomprime y actualiza el proyecto existente con todo el contenido, incluida la carpeta api. Conserva el mismo dominio. Despliega la nueva versión una vez.
-2. En la app abre Ajustes, pega una clave nueva de PitchAPI y pulsa Verificar y guardar. Revoca cualquier clave que hayas compartido. Puedes sustituirla o eliminarla desde Ajustes. No hace falta configurar variables en Vercel. Si ya hay una clave del servidor se usa como alternativa cuando no hay clave local.
+2. En la app abre Ajustes, pega una clave nueva de PitchAPI y pulsa Guardar clave. Comprueba que aparece «Guardada en este dispositivo». La conexión se prueba después. Si el proveedor no responde, puedes tocar Probar conexión sin volver a pegar la clave. Revoca cualquier clave que hayas compartido. Puedes sustituirla o eliminarla desde Ajustes. No hace falta configurar variables en Vercel. Si ya hay una clave del servidor se usa como alternativa cuando no hay clave local.
 3. La clave queda en el almacenamiento local sin cifrar de este navegador. Se envía en una cabecera al servidor de tu app para consultar PitchAPI. Usa HTTPS y un dispositivo personal. Borrarla de la app no revoca la clave en PitchAPI. Sin clave, se mantienen los CSV.
 
+Si el menú aún pone «Verificar y guardar», la app sigue usando la versión anterior. Comprueba el despliegue y vuelve a abrir la dirección de producción. No borres los datos del sitio si quieres conservar las previas. En la portada aparece v24.
+
+Una clave guardada puede ser inválida o no tener acceso a determinados datos. Si aparece un error, revisa el aviso. 401 indica que se ha rechazado el acceso, 403 que falta permiso, 429 que hay un límite de consultas y 502 o 504 que ha fallado la comunicación con el proveedor. En caso de 404 o 405 comprueba que api/pitch.js esté desplegado junto a la web. No compartas la clave al pedir ayuda.
+
 ## Diseño móvil
+
+En Ajustes puedes cambiar la paleta entre Suave y Noche y elegir Mini, Compacto o Normal. Se inicia con Suave y Compacto. Desliza la franja de fechas o usa las flechas para ver otros días disponibles y toca la fecha que quieras consultar.
 
 En Partidos, toca Vista y orden para cambiar el dato y la ordenación. En Ligas y estadísticas puedes navegar por jornada, ver el ranking o consultar el balance. En la ficha toca la Apuesta rey o cada fila del Top 5 para ver más datos. Vista compacta oculta los menús para hacer una captura del apartado abierto. Pulsa Salir para recuperar los controles.
 

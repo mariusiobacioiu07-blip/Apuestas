@@ -2,10 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pronósticos de fútbol</title>
 <meta name="claude:search" content="App de pronósticos de fútbol sin IA para el móvil. Elige liga europea, local y visitante, y calcula con fórmulas fijas sobre resultados reales probabilidades de 1X2, ambos marcan, goles por partes, córners, tarjetas, tiros y faltas, con estadísticas de equipo, forma, cara a cara y clasificación. Diseño limpio tipo marcador sobre verde césped, con pestañas.">
-<meta name="theme-color" content="#0a1020">
+<meta name="theme-color" content="#eef0ed">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -47,7 +47,7 @@ header h1{font-size:clamp(32px,8vw,46px)}
 header p{margin:6px 0 0;opacity:.9;max-width:60ch}
 .tag{display:inline-block;background:var(--y);color:#111;font-weight:600;font-size:13px;padding:2px 9px;border-radius:99px;margin-top:10px}
 </style>
-<header><div class="wrap"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5M12 15.5V20M2 9h3v6H2M22 9h-3v6h3"/></svg><h1>Pronósticos</h1><span>FÚTBOL</span></div></header>
+<header><div class="wrap"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5M12 15.5V20M2 9h3v6H2M22 9h-3v6h3"/></svg><h1>Pronósticos</h1><span>v24</span><button id="hoyAct">Actualizar</button></div></header>
 <style>
 .step{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font:700 18px "Barlow Condensed"}
@@ -88,8 +88,8 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 .pd{grid-column:1/-1;font-size:14px;color:var(--mute)}.pd b{color:var(--ink)}
 </style>
 <section class="card" id="hoyCard">
-<div class="hoyh"><h2>Partidos</h2><button id="hoyAct">Actualizar</button></div>
-<div id="dias"></div><details id="filtros"><summary><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.4"/><circle cx="15.5" cy="12" r="2.4"/><circle cx="9.5" cy="18" r="2.4"/></svg> Vista y orden <b id="elegido"></b></summary>
+
+<div id="franja24"><button id="antes24" aria-label="Mostrar fechas anteriores">‹</button><div id="dias" role="group" aria-label="Fechas de partidos"></div><button id="despues24" aria-label="Mostrar fechas posteriores">›</button></div><details id="filtros"><summary><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.4"/><circle cx="15.5" cy="12" r="2.4"/><circle cx="9.5" cy="18" r="2.4"/></svg> Vista y orden <b id="elegido"></b></summary>
 <div class="two"><div><label class="l" for="dato">Dato en cada partido</label><select id="dato"></select></div>
 <div><label class="l" for="forma">Forma (puntos/partido)</label><select id="forma"><option value="sede">Local en casa · visitante fuera</option><option value="general">General</option><option value="u5">Últimos 5</option><option value="u10">Últimos 10</option></select></div></div>
 <label class="l" for="orden" style="margin-top:8px">Ordenar</label><select id="orden"><option value="liga">Por liga</option><option value="prob">Predicciones: de más a menos probable</option></select>
@@ -109,7 +109,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · v23</p>
+</ol><p class="mute">Football-Data y PitchAPI · v24</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -240,10 +240,11 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 </style>
 <nav class="bn" aria-label="Navegación principal"><button data-ir="inicio"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5M12 15.5V20M2 9h3v6H2M22 9h-3v6h3"/></svg>Partidos</button><button data-ir="liga"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10h5v10M9 20V4h6v16M15 20v-7h5v7M2 20h20"/></svg>Ligas y estadísticas</button><button id="ajustes"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.4"/><circle cx="15.5" cy="12" r="2.4"/><circle cx="9.5" cy="18" r="2.4"/></svg>Ajustes</button></nav>
 <dialog id="preferencias" aria-labelledby="prefTitulo"><div class="fila23"><h2 id="prefTitulo">Ajustes</h2><button id="cerrar23" aria-label="Cerrar" autofocus>×</button></div>
+<section class="apariencia"><h3>Pantalla</h3><div class="grupo24"><span>Color</span><div><button data-elige="tono" value="suave">Suave</button><button data-elige="tono" value="noche">Noche</button></div></div><div class="grupo24"><span>Tamaño</span><div><button data-elige="tam" value="mini">Mini</button><button data-elige="tam" value="compacto">Compacto</button><button data-elige="tam" value="normal">Normal</button></div></div></section>
 <form id="form23" autocomplete="off"><h3>PitchAPI</h3><div id="activo23"></div>
 <label for="clave23">Clave de acceso</label><div class="fila23"><input id="clave23" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off"><button type="button" id="revela">Mostrar</button></div>
-<p>Se guarda en este navegador y se envía al servidor de tu app para consultar PitchAPI. Úsala solo en tu dispositivo personal.</p>
-<button id="guardar23">Verificar y guardar</button><div id="estado23" role="status"></div><button hidden id="quitar23" type="button">Eliminar clave local</button></form></dialog>
+<p>La clave se guarda en este navegador y pasa por tu servidor para consultar PitchAPI. Usa un dispositivo personal.</p>
+<div class="acciones24"><button type="submit" id="guardar23">Guardar clave</button><button type="button" id="probar24" hidden>Probar conexión</button></div><div id="estado23" role="status"></div><button hidden id="quitar23" type="button">Eliminar clave local</button></form></dialog>
 <style>:root{color-scheme:dark;--bg:#0a1020;--card:#141e31;--ink:#f3f6ff;--mute:#a9bad3;--line:#26354d;--g:#284975;--g2:#60efd1;--y:#a5f4dc;--bar:#20324c;--accent:#65eed0}
 body{font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;padding-bottom:calc(68px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
 h1,h2,h3,.rt,.rk,.xg,.vs b,.hb b,.pc,.jl .rs,.jnav b,.fe .feh b,.ou .ln,.step h2,.hoyh h2{font-family:inherit;letter-spacing:-.025em}
@@ -286,6 +287,61 @@ dialog{background:var(--card);color:var(--ink);border:1px solid #354763;padding:
 .lst li:has(>.tg){grid-template-columns:minmax(0,1fr) auto;gap:4px}.lst li>.tg{grid-column:1/-1;justify-self:start;white-space:normal}.lst li .dim{font-size:12px;white-space:normal}.lst li{overflow-wrap:anywhere}
 table td .tg{white-space:normal;font-size:11px}.card:has(.balance23) p.mute{margin-bottom:0}
 [hidden]{display:none!important}
+</style>
+<style>
+/* V24 · una escala común para todos los apartados */
+:root{color-scheme:light;--bg:#eef0ed;--card:#fafbf8;--ink:#293838;--mute:#596967;--line:#dce2df;--g:#386658;--g2:#226452;--accent:var(--g2);--bar:#e7ece9;--soft:#deebe4;--neg:#914c48;--rose:#f4e7e4;--gold:#805d29;--sand:#f5eddc;--hero:#dcece3;--y:#427464;--track:#d2e6df;--size:13px;--pad:5px;--edge:9px;--n:1;--safe:max(7px,env(safe-area-inset-bottom,0px))}
+:root[data-tono=noche]{color-scheme:dark;--bg:#252a30;--card:#30363d;--ink:#e0e3e3;--mute:#b4bdc1;--line:#434b51;--g:#386458;--g2:#a9d6c6;--bar:#3c444b;--soft:#394f4c;--neg:#edb3ad;--rose:#503e40;--gold:#e6c490;--sand:#4a433a;--hero:#3b534f;--y:#abcebd;--track:#435b57}
+:root[data-tam=mini]{--size:12px;--pad:3px;--edge:6px;--n:.93}
+:root[data-tam=normal]{--size:14.5px;--pad:8px;--edge:12px;--n:1.09}
+body{font:400 var(--size)/1.32 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) calc(54px + var(--safe)) env(safe-area-inset-left,0px);-webkit-font-smoothing:antialiased}
+.wrap{padding:0 var(--edge)}button,summary,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,.btn,.seg button,.fgs button,.jl .eq,.lst li,.ver p,.ver li,.ojo,table,.t3 td,.p,.pc,.ou .ln,.info22 li,.info22 .m22,.t5d,.t5c,.rey .rd,.rey .rp,.rey .rh,.jl .rs,.sc,.t span,.warn{font-size:var(--size)}
+body :is(b,strong,h1,h2,h3),.btn,.p,.sc,.pc,.jl .rs,.ou .ln,.jl .eq,.jnav b,.step h2,.hoyh h2{font-weight:550}
+button,summary,.btn,.ph,.pa,.info22 summary,.precio,th,#estado,.lgh,.t5h b,.rotulo,.t5 strong,.fgs button,.seg button,.tabs button,.rey .rk,.r,.pp,.tg,.dim,.ritmo,.info22 .nota22 span,.card:has(table) b{font-weight:500}
+.card,.ver,.ojo,.info22 .datos23[open]{margin:7px 0;border-radius:10px;padding:calc(var(--pad) + 4px);border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.card h3,.step h2,.rotulo,.ver h3,.jnav b,.fe .feh b,.hb b,.card h3[style],.ver p[style]{font-size:calc(var(--size) + 2px)!important;font-weight:550;letter-spacing:-.02em;color:var(--ink)}
+.sub,.dim,.mute,.jl .dt,.minuto,label.l,#estado,.hdo,.hd,th,.t3 th,.t3 th.eqn,.tg,.c,.fe .feh span,.hb span,.ou .t span:last-child,.jnav small,.lst li .dim,.info22 .nota22,.precio,.t5 .precio,.rotulo small{font-size:max(11px,calc(var(--size) - 1.5px));color:var(--mute)}
+header{padding:0;background:transparent;color:var(--ink)}header .wrap{gap:7px;min-height:42px}
+header .wrap svg{width:24px;height:24px}header h1{font-size:calc(var(--size) + 4px);font-weight:550}header span{font-size:11px;letter-spacing:0;font-weight:400;margin:1px 0 0;color:var(--mute)}
+#hoyAct{margin-left:auto;background:none;border:0;padding:0 3px;min-height:37px;font-size:12px;font-weight:500;color:var(--g2)}
+body:has(#ligaCard:not([hidden])) #hoyAct{display:none}
+#franja24{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;background:var(--card);border-radius:10px;border:1px solid var(--line)}
+#franja24>button{padding:0;border:0;color:var(--g2);background:none;font-size:22px;font-weight:400}
+#dias{margin:0;gap:0;position:relative;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y pinch-zoom;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;min-height:45px}
+#dias::-webkit-scrollbar{display:none}
+#dias button{padding:4px 1px 3px;min-width:55px;flex:0 0 20%;border-radius:0;border:0;border-bottom:2px solid transparent;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;color:var(--mute);background:transparent;font-size:12px;font-weight:450}
+#dias button small{font-size:11px;font-weight:400}#dias button[aria-pressed=true]{color:var(--g2);border-color:var(--g2);background:var(--soft);font-weight:600}
+#filtros{padding:0 3px;background:transparent}#filtros summary,#elegido{font-size:max(11px,calc(var(--size) - 1px));font-weight:450;min-height:34px;align-content:center}#filtros summary{gap:5px;color:var(--mute)}#filtros svg{width:16px}
+.lg{border-radius:9px;margin:0 0 9px;background:var(--card);border-color:var(--line)}
+.lgh{background:var(--bar);color:var(--ink);font-size:var(--size);letter-spacing:.005em;padding:5px var(--edge);font-weight:550}.lgn{font-size:11px;font-weight:450;color:var(--mute);background:none;padding:0}
+.pt{padding:var(--pad) 5px;gap:2px 5px;min-height:calc(34px + 2 * var(--pad));font-size:var(--size);grid-template-columns:minmax(0,1fr) 31px 47px 31px minmax(0,1fr)}
+.ph,.pa{letter-spacing:-.01em;font-weight:450}.pc,.pd b{color:var(--ink);font-weight:550}.pend24{font-size:11px;font-weight:450;color:var(--mute)}
+.pp,.t3.tf .pp{padding:2px 1px;font-weight:450;font-size:max(10.5px,calc(var(--size) - 2px));border-radius:4px;color:var(--mute);background:var(--bar)}
+.pd{font-size:max(11px,calc(var(--size) - 1.5px));line-height:1.2}.pd b{margin:0 2px}.pp.fg,.r.G,.tgb,.t3.tf .pp.fg{background:var(--soft);color:var(--g2)}.pp.fr,.r.P,.tgx,.t3.tf .pp.fr{background:var(--rose);color:var(--neg)}.pp.fy,.tgm,.t3.tf .pp.fy{background:var(--sand);color:var(--gold)}.r.E{color:var(--mute);background:var(--bar)}
+@media(hover:none){.pt:hover,.jl button:hover{background:none}.pt:active,.jl button:active{background:var(--soft)}}
+nav.bn{padding:2px max(calc((100vw - 800px)/2),6px) var(--safe);background:var(--card);border-top:1px solid var(--line)}
+nav.bn button{min-height:44px;font-size:11px;font-weight:450;gap:2px;padding:0 2px}nav.bn button[aria-current=page]{font-weight:550;color:var(--g2)}nav.bn svg{width:19px;height:19px}
+#ligaCard .btn,#rend,.volver,#captura23,.acciones .btn{font-size:calc(var(--size) - .5px);min-height:35px;font-weight:500}
+#partCard #rend,.btn.main{background:var(--soft);color:var(--g2)}
+.jnav,.seg,.fgs{background:var(--bar);padding:3px;border-radius:8px}.jnav button,.fila23 button,.grupo24 button,.acciones24 button{background:var(--card);color:var(--ink);border:1px solid var(--line);min-height:34px;border-radius:7px;font-size:12px;font-weight:450}
+.jnav button{font-size:20px}.jl button{padding:var(--pad) 3px;min-height:41px}.jl .eq{font-size:var(--size);font-weight:450}.jl .sel button,tr.me td,.t3 .hl,.t3 tr.hl td{background:var(--soft);color:var(--g2);font-weight:550}
+.fgs button,.seg button{font-size:calc(var(--size) - 1px);min-height:32px}.seg button[aria-pressed=true],.fgs button[aria-pressed=true]{background:var(--card);color:var(--g2);font-weight:550;border-radius:6px}
+.atras{gap:4px}.info22.card{padding-bottom:3px;background:none;border:0}.info22 h3{font-size:var(--size);color:var(--g2)}.info22 summary{font-size:calc(var(--size) - 1px);padding:1px 0;min-height:29px;font-weight:450}.info22 .nota22{color:var(--mute)}
+.vs,.fe .feh{background:var(--bar);color:var(--ink);padding:8px 5px;border:0;border-radius:9px}.vs b{font-size:calc(var(--size) + 1.5px);font-weight:550}.vs small{color:var(--mute);opacity:1}.xg{font-size:calc(var(--size) + 5px);font-weight:550;color:var(--g2)}.vs+p.mute{margin:3px 0!important}
+.tabs{gap:3px;padding:3px 0 5px}.tabs button{background:var(--card);color:var(--mute);font-size:max(11px,calc(var(--size) - 1px));font-weight:450;min-height:31px;border-radius:7px;padding:0 5px}
+.tabs button[aria-selected=true]{background:var(--soft);color:var(--g2);font-weight:600}
+.rey,.rey.no{background:var(--hero);color:var(--ink);border-radius:10px;padding:calc(var(--pad) + 3px) 11px}.rey .rk{font-size:10px;color:var(--g2);letter-spacing:.08em}.rey .rt{font-size:calc(var(--size) + 3px);font-weight:550}.rey strong{font-size:calc(var(--size) + 8px);color:var(--g2);font-weight:550}.rey .precio{color:var(--ink)}
+.rotulo{margin:8px 1px 4px}.t5{padding:0 9px;border-radius:10px}.t5 summary{padding:var(--pad) 0 var(--pad) 19px;min-height:calc(33px + var(--pad) * 2);row-gap:2px}.t5 summary:before{font-size:11px}.t5h{font-size:var(--size)}.t5 strong{font-size:calc(var(--size) + 2px)}.t5c{background:var(--bar)}
+.t{background:var(--bar);font-size:var(--size);padding:4px 6px}.t i{background:var(--track)}.p,.ou .t span:last-child{color:var(--ink)}.fe .feh{margin:0 0 6px;padding:6px 9px}.row,.ou{padding:3px 0}.lst li{padding:var(--pad) 0;font-size:var(--size)}.hd,.hdo{font-size:11px}
+th,td,.t3 td,.t3 th,.m22 td,.m22 th{padding:var(--pad) 3px}.t3 td{font-size:var(--size)}tbody tr:nth-child(even){background:color-mix(in srgb,var(--bar) 40%,transparent)}
+.balance23>div{background:var(--soft);border:0;border-radius:9px;padding:8px;font-size:calc(var(--size) - 1px)}.ok,.ver .ok,.rey .ok{color:var(--g2)}.ko,.rey .ko,.ver .ko{color:var(--neg)}.ojo{background:var(--sand);color:var(--gold)}
+dialog{padding:15px;width:min(93%,420px);border-radius:16px;max-height:88dvh;border:1px solid var(--line);font-size:13px}dialog::backdrop{background:#222e334f;backdrop-filter:blur(3px)}
+#prefTitulo{font-size:18px}#cerrar23{font-size:18px}#form23,.apariencia{margin-top:11px;border-top:1px solid var(--line);padding-top:12px}#form23 h3,.apariencia h3{font-size:14px;margin:0 0 7px}.grupo24{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}.grupo24 div,.acciones24{display:flex;gap:4px}.grupo24 button{padding:0 9px}.grupo24 [aria-pressed=true]{color:var(--g2);background:var(--soft);border-color:var(--g2)}
+#activo23{font-size:12px;margin:0 0 10px}#clave23{background:var(--bg);min-height:39px}#form23 p{font-size:12px;margin:8px 0 10px}#guardar23,#probar24{min-height:40px;flex:1;padding:0 6px;font-size:13px}#guardar23{color:#f4f7f4;background:var(--g);font-weight:500}#quitar23{min-height:35px;font-size:12px;color:var(--neg)}#estado23{font-size:12px;color:var(--ink)}
+@media(max-width:355px){.pt{column-gap:3px;grid-template-columns:1fr 30px 42px 30px 1fr}.grupo24 button{padding:0 6px}#dias button{flex-basis:25%}.t5h{font-size:min(13px,var(--size))}.tabs button{font-size:11.5px}}
+@media(min-width:650px){#dias button{flex-basis:11.11%}}
+
 </style>
 <script>
 {
@@ -503,7 +559,7 @@ function avisos(H,A){const cs=condiciones(H,A);if(!cs.length)return"";
 function rendimiento(){irDetalle();
  const res=$("res");backtest();const F=fiab(),cubos=[[.62,.7],[.7,.8],[.8,.93]].map(([a,b])=>({a,b,n:0,ok:0,sp:0}));
  for(const x of BT.picks){const b=cubos.find(b=>x.p>=b.a&&x.p<b.b)||cubos[2];b.n++;b.sp+=x.p;if(x.o)b.ok++}
- const filaR=(n,c,et)=>{const dif=Math.round((c.ok-c.sp)/c.n*100);return`<tr><td>${n}${et?` <span class="tg ${et[1]}">${et[0]}</span>`:""}</td><td>${c.n}</td><td>${pct(c.sp/c.n)}</td><td><b>${pct(c.ok/c.n)}</b></td><td style="color:${dif>=0?"#66e6bc":"#ff94a0"}">${dif>0?"+":""}${dif}</td></tr>`};
+ const filaR=(n,c,et)=>{const dif=Math.round((c.ok-c.sp)/c.n*100);return`<tr><td>${n}${et?` <span class="tg ${et[1]}">${et[0]}</span>`:""}</td><td>${c.n}</td><td>${pct(c.sp/c.n)}</td><td><b>${pct(c.ok/c.n)}</b></td><td style="color:${dif>=0?"var(--g2)":"var(--neg)"}">${dif>0?"+":""}${dif}</td></tr>`};
  const cab2=`<thead><tr><th>Mercado</th><th>Nº</th><th>Decía</th><th>Acertó</th><th>Dif.</th></tr></thead>`;
  const lista=Object.entries(F).filter(([,c])=>c.n>=10).sort((a,b)=>b[1].dif-a[1].dif);
  res.innerHTML=card("Simulación histórica de la temporada",`${BT.nP} partidos jugados, pronosticados cada uno solo con los datos de antes. Cuentan los mercados entre 62 % y 93 % (los que salen en el resumen).`,
@@ -825,7 +881,7 @@ $("go").onclick=iniciarManual;
 let VISTA="inicio",PREV="inicio";
 function vista(v){document.body.classList.remove("captura");$("captura23").textContent="Vista compacta";$("captura23").setAttribute("aria-pressed",false);if(!["inicio","liga","partido"].includes(v))v="inicio";
  if(v!=="partido"&&VISTA!=="partido")PREV=v;VISTA=v;
- if(v!=="partido"){seleccion=null;pintado++;if(v==="liga")temporadaPitch($("liga").value)}
+ if(v==="inicio")requestAnimationFrame(()=>{if(!cinta.dataset.manual)pintaHoy()});if(v!=="partido"){seleccion=null;pintado++;if(v==="liga")temporadaPitch($("liga").value)}
  $("hoyCard").hidden=v!=="inicio";$("ligaCard").hidden=v!=="liga";$("partCard").hidden=v!=="liga";$("detalle").hidden=v!=="partido";
  document.querySelectorAll("nav.bn button").forEach(b=>b.toggleAttribute("aria-current",false)||(b.dataset.ir===(v==="partido"?PREV:v)&&b.setAttribute("aria-current","page")));
  window.scrollTo(0,0)}
@@ -904,6 +960,44 @@ function fpp(c,e,lado){const rows=CACHE[c];if(!rows||!rows.length)return null;co
  if(!R.length)return null;return R.reduce((x,r)=>{const cc=r.h===e,a=cc?r.hg:r.ag,b=cc?r.ag:r.hg;return x+(a>b?3:a===b?1:0)},0)/R.length}
 function valOrden(s,m){const od=m.od||{};if(DATO==="cuotas")return od["1"]&&od["2"]?1/Math.min(od["1"],od["2"]):-1;if(!s||s.lh==null)return-1;
  if(DATO==="prob")return Math.max(s.p1,s.p2);if(DATO==="xg")return s.lh+s.la;if(DATO==="cor")return s.cor?s.cor[0]+s.cor[1]:-1;if(DATO==="tar")return s.tar?s.tar[0]+s.tar[1]:-1;return s[DATO]}
+function fechas24(dias,H0){
+ const box=$("dias"),fmt=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long"});
+ const current=box.querySelector('[aria-pressed="true"]');
+ const auto=box.dataset.manual!=="1";
+ const id=dias.join(",")+"-"+H0;
+ if(box.dataset.lista!==id){
+  const first=[...box.children].find(x=>x.offsetLeft+x.offsetWidth>box.scrollLeft);
+  const previous=first?first.offsetLeft-box.scrollLeft:0;
+  const keys=new Set(dias.map(String));
+  for(const x of [...box.children])if(!keys.has(x.dataset.d))x.remove();
+  dias.forEach((t,i)=>{
+   const d=new Date(t),prev=new Date(H0),next=new Date(H0);
+   prev.setDate(prev.getDate()-1);next.setDate(next.getDate()+1);
+   const name=t===H0?"Hoy":t===prev.getTime()?"Ayer":t===next.getTime()?"Mañana":DIAS[d.getDay()];
+   let b=box.querySelector('[data-d="'+t+'"]');
+   if(!b){b=document.createElement("button");b.dataset.d=t;box.insertBefore(b,box.children[i]||null)}
+   b.setAttribute("aria-label",name+" · "+fmt.format(d));
+   b.innerHTML='<span>'+name+'</span><small>'+f2(d.getDate())+'/'+f2(d.getMonth()+1)+'</small>';
+  });
+  box.dataset.lista=id;
+  if(!auto&&first?.isConnected)box.scrollLeft=first.offsetLeft-previous;
+ }
+ for(const b of box.children)if((b.getAttribute("aria-pressed")==="true")!==(Number(b.dataset.d)===DIA)||!b.hasAttribute("aria-pressed"))b.setAttribute("aria-pressed",Number(b.dataset.d)===DIA);
+ const active=box.querySelector('[aria-pressed="true"]');
+ if(!active||!box.clientWidth)return;
+ const left=active.offsetLeft-box.scrollLeft;
+ if(auto&&(current!==active||left<0||left+active.offsetWidth>box.clientWidth||!box.dataset.inicial)){
+  box.scrollLeft=active.offsetLeft-(box.clientWidth-active.offsetWidth)/2;
+  box.dataset.inicial="1";
+ }
+}
+const cinta=$("dias");
+for(const event of ["pointerdown","touchstart","wheel","keydown"])cinta.addEventListener(event,()=>{cinta.dataset.manual="1"},{passive:true});
+function mover24(delta){
+ cinta.dataset.manual="1";cinta.scrollBy({left:delta*Math.max(55,cinta.clientWidth*.68),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})
+}
+$("antes24").onclick=()=>mover24(-1);
+$("despues24").onclick=()=>mover24(1);
 function pintaHoy(){ $("elegido").textContent=$("dato").selectedOptions[0]?.textContent||"";
  const hoy=new Date();hoy.setHours(0,0,0,0);const H0=hoy.getTime(),dia=864e5;
  // partidos de los últimos 7 días, sacados de los resultados de cada liga
@@ -911,11 +1005,9 @@ function pintaHoy(){ $("elegido").textContent=$("dato").selectedOptions[0]?.text
  for(const c in CACHE)for(const r of CACHE[c]||[])if(r.t>=H0-7*dia&&r.t<H0+dia&&!ya.has(c+"|"+r.h+"|"+r.a+"|"+r.t))pas.push({code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{}});
  LISTA=[...TODOS,...pas];
  const dias=[...new Set(LISTA.map(m=>m.t))].filter(t=>t>=H0-7*dia).sort((a,b)=>a-b);
- if(!dias.length){$("dias").innerHTML="";$("hoyList").innerHTML="";$("hoyNota").textContent="Sin partidos disponibles. "+estadoPitch+"";return}
+ if(!dias.length){$("dias").innerHTML="";delete $("dias").dataset.lista;$("hoyList").innerHTML="";$("hoyNota").textContent="Sin partidos disponibles. "+estadoPitch+"";return}
  if(!DIA||!dias.includes(DIA))DIA=dias.includes(H0)?H0:(dias.find(t=>t>=H0)||dias[dias.length-1]);
- $("dias").innerHTML=dias.map(t=>{const d=new Date(t),n=t===H0?"Hoy":Math.abs(t-H0-dia)<36e5*2?"Mañana":Math.abs(t-H0+dia)<36e5*2?"Ayer":`${DIAS[d.getDay()]} ${f2(d.getDate())}/${f2(d.getMonth()+1)}`;return`<button data-d="${t}" aria-pressed="${t===DIA}">${n}</button>`}).join("");
- const diasUI=$("dias"),activo=diasUI.querySelector('[aria-pressed=true]');
- if(activo&&diasUI.clientWidth){diasUI.dataset.dia=DIA;diasUI.scrollLeft=activo.offsetLeft-diasUI.offsetLeft-diasUI.clientWidth/2+activo.clientWidth/2}
+ fechas24(dias,H0);
  const fila=(c,m,s,lig)=>`<button class="pt" data-k="${LISTA.indexOf(m)}"><span class="ph">${esc(m.h)}</span>${pp(fpp(c,m.h,"h"))}<span class="pc">${s&&s.real?s.real:textoVivo(m)}</span>${pp(fpp(c,m.a,"a"))}<span class="pa">${esc(m.a)}</span><span class="pd">${lig?`<span class="dim">${esc(NOMBRE[c])}</span> · `:""}${dato(s,m)}</span></button>`;
  const ms=LISTA.filter(m=>m.t===DIA),pp=x=>x==null?`<span class="pp">–</span>`:`<span class="pp ${x>=2?"fg":x>=1.2?"fy":"fr"}">${x.toFixed(2)}</span>`;
  $("hoyList").innerHTML=LIGAS.map(l=>l[0]).filter(c=>ms.some(m=>m.code===c)).map(c=>{const L=ms.filter(m=>m.code===c).sort((a,b)=>(a.tm||"").localeCompare(b.tm||""));
@@ -924,7 +1016,7 @@ function pintaHoy(){ $("elegido").textContent=$("dato").selectedOptions[0]?.text
  if(ORD==="prob"){const L=ms.map(m=>({m,s:calcPartido(m.code,m)})).map(x=>({...x,v:valOrden(x.s,x.m)})).sort((a,b)=>b.v-a.v);
   $("hoyList").innerHTML=`<div class="lg"><div class="lgh"><span>Todas las ligas · de más a menos</span><span class="lgn">${L.length}</span></div>${L.map(({m,s})=>fila(m.code,m,s,true)).join("")}</div>`}
  $("hoyNota").textContent="Los números de colores son los puntos por partido (forma) según lo que elijas arriba. Toca un partido para ver el análisis completo, con la apuesta rey y el Top 5. Previa automática en este dispositivo al abrir la ficha antes del inicio. "+(estadoPitch||"El directo puede llegar con retraso.")+""}
-$("dias").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){DIA=+b.dataset.d;pintaHoy()}});
+$("dias").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){DIA=+b.dataset.d;pintaHoy();const x=b.offsetLeft-cinta.scrollLeft;if(x<0||x+b.offsetWidth>cinta.clientWidth)cinta.scrollLeft+=x<0?x:x+b.offsetWidth-cinta.clientWidth}});
 $("dato").onchange=()=>{DATO=$("dato").value;try{localStorage.setItem("fut_dato",DATO)}catch(e){}pintaHoy()};
 $("forma").value=FORMA;$("orden").value=ORD;
 $("forma").onchange=()=>{FORMA=$("forma").value;try{localStorage.setItem("fut_forma",FORMA)}catch(e){}pintaHoy()};
@@ -1014,31 +1106,32 @@ function cupo(live){
  q.n++;q.ls.push(t);escribe('uso22',q);return true;
 }
 async function api22(op,id,ttl){
- if(!id)return null;
+ if(!id)return null;await claveLista;const ver=generacion;
  const k=op+"/"+id;
- if(pedidos.has(k))return pedidos.get(k);
+ const pk=ver+":"+k;if(pedidos.has(pk))return pedidos.get(pk);
  const job=(async()=>{
   let x=cacheAPI.get(k);
   if(!x&&op!=="live")x=await disco("datos","get",k);
   if(x)cacheAPI.set(k,x);
   const now=Date.now();
   if(x&&now-x.at<ttl)return x.data;
-  if(document.hidden||bloqueo>now||(esperas.get(k)||0)>now||!cupo(op==="live"))return x?.data||null;
+  if(ver!==generacion||verifica||document.hidden||bloqueo>now||(esperas.get(k)||0)>now||!cupo(op==="live"))return x?.data||null;
   try{
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
    let r,o;
    try{r=await fetch("api/pitch?op="+op+"&id="+encodeURIComponent(id),{...opcionesPitch(claveLocal()),signal:ctrl.signal,cache:"no-store"});o=await r.json()}finally{clearTimeout(timer)}
+   if(ver!==generacion)return null;
    if(!r.ok||!o?.data){
-    if(r.status===503||r.status===401){estadoPitch="Configura PitchAPI en Ajustes. Se usa Football-Data.";bloqueo=now+15*MIN}
+    if(r.status===503||r.status===401){estadoPitch=claveLocal()?diagnostico24(r.status,o?.error):"Configura PitchAPI en Ajustes. Se usa Football-Data.";bloqueo=now+15*MIN}
     if(r.status===429){estadoPitch="PitchAPI en pausa por límite de consultas.";bloqueo=now+Math.max(60,+r.headers.get("Retry-After")||60)*1000}
     esperas.set(k,now+(r.status===404?15*MIN:MIN));return x?.data||null;
    }
    estadoPitch="";cacheAPI.set(k,o);
    if(op!=="live")disco("datos","put",k,o);
    return o.data;
-  }catch{estadoPitch="Sin conexión con PitchAPI. Últimos datos disponibles.";esperas.set(k,now+MIN);return x?.data||null}
+  }catch{if(ver!==generacion)return null;estadoPitch="Sin conexión con PitchAPI. Últimos datos disponibles.";esperas.set(k,now+MIN);return x?.data||null}
  })();
- pedidos.set(k,job);try{return await job}finally{pedidos.delete(k)}
+ pedidos.set(pk,job);try{return await job}finally{pedidos.delete(pk)}
 }
 function invalida(c){
  for(const k of Object.keys(CALC))if(k.startsWith(c+"|"))delete CALC[k];
@@ -1232,7 +1325,7 @@ function textoVivo(m){
  if(m.ok)return m.hg+"-"+m.ag;
  if(v?.live&&entero(v.hg)&&entero(v.ag))return v.hg+"-"+v.ag+'<small class="minuto">'+esc(clock?.display||clock?.period||"En juego")+(v.stale||Date.now()-Date.parse(v.stamp)>120000?" · retraso":"")+'</small>';
  if(m.status==="postponed")return "Aplazado";
- if(instante(m)<=Date.now()&&(m.kick||m.tm))return "Pend.";
+ if(instante(m)<=Date.now()&&(m.kick||m.tm))return '<span class="pend24" title="Resultado pendiente" aria-label="Resultado pendiente">Pend.</span>';
  return esc(horaES(m.tm)||"–");
 }
 function guardarFinal(m,info){
@@ -1515,48 +1608,117 @@ async function historico22(m,version){
  await Promise.all([w(),w()]);if(version===pintado){fusion(c);listado();pintaDirecto()}
 }
 
-function claveLocal(){try{return localStorage.getItem('pitch23')||''}catch{return ''}}
+function claveLocal(){return claveActual}
 function opcionesPitch(key){
- return key?{method:"POST",headers:{Authorization:"Bearer "+key},redirect:"error"}:{redirect:"error"}
+ return key?{method:"POST",headers:{"X-Pitch-Key":key},redirect:"error",body:""}:{redirect:"error"}
 }
 const dialogo=$('preferencias'),campo=$('clave23'),estado23=$('estado23');
+let claveActual="",verifica=null,generacion=0,mensaje24="";
+try{claveActual=localStorage.getItem('pitch23')||""}catch{}
+const claveLista=listaClave();
+async function listaClave(){
+ await listo;
+ if(!claveActual)claveActual=await disco("datos","get","local-key24")||"";
+}
 function preparar23(){
  campo.value='';campo.type='password';$('revela').textContent='Mostrar';
- const hay=!!claveLocal();
- $('quitar23').hidden=!hay;
- $('activo23').textContent=hay?'Clave guardada en este dispositivo':'Sin clave local';
- campo.placeholder=hay?'Pega una clave para sustituirla':'Pega tu clave de PitchAPI';
- estado23.textContent='';
+ const hay=!!claveActual;
+ $('quitar23').hidden=$('probar24').hidden=!hay;
+ $('activo23').textContent=hay?'Guardada en este dispositivo':'Sin clave local';
+ campo.placeholder=hay?'Pega otra clave para cambiarla':'Pega la clave de PitchAPI';
+ estado23.textContent=mensaje24;
 }
-$('ajustes').onclick=()=>{preparar23();dialogo.showModal()};
+$('ajustes').onclick=async()=>{await claveLista;preparar23();dialogo.showModal()};
 $('cerrar23').onclick=()=>dialogo.close();
-dialogo.onclose=()=>{campo.value='';campo.type='password';verifica?.abort()};
-let verifica;
+dialogo.onclose=()=>{campo.value='';campo.type='password'};
 $('revela').onclick=()=>{campo.type=campo.type==='password'?'text':'password';$('revela').textContent=campo.type==='text'?'Ocultar':'Mostrar'};
-function aplicar23(key){
- try{if(key)localStorage.setItem("pitch23",key);else localStorage.removeItem("pitch23")}
- catch{estado23.textContent="El navegador no permite guardar cambios.";return}
- preparar23();estado23.textContent=key?'Clave verificada y guardada.':'Clave eliminada de este dispositivo.';
+function aviso24(msg){estado23.textContent=mensaje24=msg}
+function diagnostico24(status,code){
+ if(code==="MISSING_HEADER"||code==="NO_KEY")return "La clave no llegó al servidor. Actualiza también api/pitch.js.";
+ if(code==="FORMAT")return "PitchAPI devolvió datos en un formato inesperado.";
+ if(status===401)return "Clave rechazada por PitchAPI (401). Revisa la clave.";
+ if(status===403)return "Acceso denegado (403). Comprueba los permisos del plan.";
+ if(status===429)return "Límite de consultas (429). Prueba más tarde.";
+ if(status===404||status===405)return "Falta la ruta de PitchAPI ("+status+"). Revisa la carpeta api del despliegue.";
+ if(status===504)return "La consulta tardó demasiado (504).";
+ if(status===502||status===503)return "Servicio no disponible ("+status+"). Vuelve a probar en unos minutos.";
+ if(status===200)return "La ruta respondió sin el calendario. Revisa el despliegue de api/pitch.js.";
+ return "No se pudo consultar el calendario (HTTP "+status+").";
+}
+function reactivar24(){
  bloqueo=0;estadoPitch='';esperas.clear();siguienteAgenda=0;vistos.clear();pulso();
  if(seleccion?.ok)completar(seleccion,true);
 }
-$('quitar23').onclick=()=>aplicar23('');
-$('form23').onsubmit=async e=>{
- e.preventDefault();
- const key=campo.value.trim();
- if(!/^pk_live_[A-Za-z0-9_-]{10,180}$/.test(key)){estado23.textContent='Revisa que hayas pegado la clave completa.';return}
+async function comprobar24(){
+ const key=claveActual;if(!key)return;
+ verifica?.abort();
  const ctrl=verifica=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
- const busy=v=>{for(const n of [campo,$("guardar23"),$("quitar23")])n.disabled=v};
- busy(true);estado23.textContent='Comprobando la clave…';
+ $('probar24').disabled=true;aviso24("Comprobando conexión…");
  try{
-  const r=await fetch('api/pitch?op=day&id='+diaES(Date.now()),{...opcionesPitch(key),cache:'no-store',signal:ctrl.signal});
-  if(!dialogo.open)return;
-  if(r.ok&&Array.isArray((await r.json()).data))aplicar23(key);
-  else estado23.textContent=r.status===401?'PitchAPI ha rechazado la clave.':r.status===429?'Límite de consultas. Prueba en un minuto.':'No se pudo verificar. Se mantiene la configuración anterior.';
- }catch{estado23.textContent='No se pudo conectar. Inténtalo de nuevo.'}
- finally{clearTimeout(timer);busy(false)}
+  const day=diaES(Date.now());
+  const r=await fetch('api/pitch?op=day&id='+day,{...opcionesPitch(key),cache:'no-store',signal:ctrl.signal});
+  const obj=await r.json().catch(()=>null);
+  if(ctrl!==verifica)return;
+  if(r.ok&&Array.isArray(obj?.data)){
+   aviso24("Conexión correcta con PitchAPI.");
+   const k="day/"+day;
+   cacheAPI.set(k,obj);disco("datos","put",k,obj);
+   reactivar24();
+  }else{
+   aviso24(diagnostico24(r.status,obj?.error));
+   estadoPitch=mensaje24;
+   bloqueo=Date.now()+(r.status===429?Math.max(60,Number(r.headers.get("Retry-After"))||0)*1000:MIN);
+   siguienteAgenda=bloqueo;
+  }
+ }catch{
+  if(ctrl===verifica){aviso24(ctrl.signal.aborted?"Tiempo de espera agotado. La clave sigue guardada.":"Sin conexión con el servidor. La clave sigue guardada.");siguienteAgenda=Date.now()+MIN}
+ }finally{
+  clearTimeout(timer);
+  if(ctrl===verifica){verifica=null;$("probar24").disabled=false}
+ }
+}
+async function aplicar23(key){
+ await claveLista;
+ const form=$('form23');if(form.dataset.busy)return;
+ form.dataset.busy='1';$('guardar23').disabled=$('quitar23').disabled=true;
+ try{
+  let local=false;
+  try{
+   if(key)localStorage.setItem("pitch23",key);else localStorage.removeItem("pitch23");
+   local=(localStorage.getItem("pitch23")||'')===key;
+  }catch{}
+  // Si el almacenamiento de los CSV se llenó, usar IndexedDB en su lugar.
+  if(!local&&key){
+   if(!await disco("datos","put","local-key24",key)||await disco("datos","get","local-key24")!==key)throw Error();
+   try{localStorage.removeItem('pitch23')}catch{}
+  }else{
+   if(idb&&await disco("datos","get","local-key24")&&!await disco("datos","delete","local-key24"))throw Error();
+   if(!local&&!idb)throw Error();
+  }
+  verifica?.abort();verifica=null;$('probar24').disabled=false;
+  claveActual=key;generacion++;mensaje24="";preparar23();
+  if(key){comprobar24()}else{aviso24("Clave local eliminada.");reactivar24()}
+ }catch{aviso24("No se pudo cambiar la clave en este navegador. Comprueba el espacio disponible.")}
+ finally{delete form.dataset.busy;$('guardar23').disabled=$('quitar23').disabled=false}
+}
+$('probar24').onclick=comprobar24;
+$('quitar23').onclick=()=>aplicar23('');
+$('form23').onsubmit=e=>{
+ e.preventDefault();
+ const key=campo.value.trim().replace(/^["']|["']$/g,"").replace(/[\s\u200B-\u200D\uFEFF]/g,"");
+ if(!/^pk_live_[A-Za-z0-9_-]{10,180}$/.test(key)){estado23.textContent='Pega la clave completa de PitchAPI que empieza por pk_live_.';return}
+ aplicar23(key);
 };
-
+function aspecto24(k,v){
+ document.documentElement.dataset[k]=v;
+ document.querySelectorAll('[data-elige="'+k+'"]').forEach(b=>b.setAttribute("aria-pressed",b.value===v));
+ if(k==="tono")document.querySelector('meta[name=theme-color]').content=v==='noche'?'#252a30':'#eef0ed';
+}
+for(const [k,d] of [['tono','suave'],['tam','compacto']])aspecto24(k,lectura('vista24'+k)||d);
+dialogo.addEventListener("click",e=>{
+ const b=e.target.closest("[data-elige]");if(!b)return;
+ const k=b.dataset.elige;aspecto24(k,b.value);escribe("vista24"+k,b.value)
+});
 $("captura23").onclick=()=>{
  const on=document.body.classList.toggle("captura");
  $("captura23").textContent=on?"Salir":"Vista compacta";
