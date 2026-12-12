@@ -3,6 +3,7 @@ const memory=new Map(),pending=new Map(),minute=[];
 let day="",used=0,wait=0;
 const leagues=new Set("l_0ErfuF l_3kyHLd l_4WFCIZ l_4DWyTT l_0ahLw8 l_1W6idJ l_0ALvwF l_0jy5yE l_1Isor4 l_3hvsne l_3FJFUl l_0275VP l_4H43wr l_4QexZg l_2L6d1F l_0S1uaf l_3xwVF2 l_1LMdEO l_49Zmno l_0uqFK8 l_1XsMdH l_3zsMpo l_4d6Bwl l_214sqK l_0kSJLz l_2Mh0jT l_3Ci5Cg l_1eJSA7".split(" "));
 // Solo competiciones nacionales de primera división y MLS. IDs resueltos por país y nombre.
+const pacifico={JPN:["Japan|JP|JPN","J. League|J1 League|J. League Division 1|J1"],AUS:["Australia|AU|AUS","A-League|A-League Men|A-League Men Australia"]};
 const america={
  MEX:["Mexico|MX|MEX","Liga MX"],ARG:["Argentina|AR|ARG","Liga Profesional"],
  USA:["United States|USA|US|United States of America","MLS|Major League Soccer"],
@@ -16,7 +17,7 @@ function catalog28(data){
  const rows=Array.isArray(data)?data:data.leagues;
  if(!Array.isArray(rows))throw Error();
  const out={};
- for(const [code,[countries,names]] of Object.entries(america)){
+ for(const [code,[countries,names]] of Object.entries({...america,...pacifico})){
   const matches=rows.filter(x=>countries.split("|").map(normal28).includes(normal28(x.country?.name||x.country_name||x.country?.code||x.country||x.country_code))&&
    names.split("|").map(normal28).includes(normal28(x.name))&&/^l_[a-zA-Z0-9_-]+$/.test(x.id));
   if(matches.length===1)out[code]=matches[0].id;
@@ -35,7 +36,8 @@ async function catalogFor(key){
  return pending.get(id);
 }
 function ruta(op,id){
- if(op==="catalog"&&id==="america")return ["leagues",86400];
+ if(op==="catalog"&&["america","ligas30"].includes(id))return ["leagues",86400];
+ if(op==="pacifico"&&Object.hasOwn(pacifico,id))return ["pacifico/"+id,1800];
  if(op==="america"&&Object.hasOwn(america,id))return ["america/"+id,1800];
  if(op==="day"&&/^\d{4}-\d\d-\d\d$/.test(id)&&Math.abs(Date.parse(id)-Date.now())<10*86400000)return ['date/'+id+'?status=all',120];
  if(op==="league"&&leagues.has(id))return ['leagues/'+id+'/matches?status=all',1800];
@@ -44,7 +46,7 @@ function ruta(op,id){
  if(Object.hasOwn(limits,op))return ['matches/'+id+'/'+op,limits[op]];
 }
 const team=t=>({id:t?.id,name:t?.name});
-const row=x=>({id:x.id,l:x.league?.id,h:team(x.home_team),a:team(x.away_team),utc:x.time_utc,status:x.status,hg:x.score_home,ag:x.score_away});
+const row=x=>({id:x.id,l:x.league?.id,season:x.league?.season??x.season,h:team(x.home_team),a:team(x.away_team),utc:x.time_utc,status:x.status,hg:x.score_home,ag:x.score_away});
 const line=t=>t?{formation:t.formation,confirmed:t.confirmed===true,names:(t.starters||[]).map(x=>x.name).filter(Boolean)}:null;
 const events=l=>(l||[]).map(x=>({type:x.event_type||x.type,min:x.minute,add:x.minute_added??x.added,period:x.period,team:x.team_id,name:x.player?.name||x.player_in?.name,out:x.player_out?.name,detail:x.detail,own:x.is_own_goal}));
 function stats(items){
@@ -68,7 +70,7 @@ function compact(op,d){
  events:events(d.events),lineups:[line(d.lineups?.home),line(d.lineups?.away)]};
 }
 async function load(path,op,key){
- if(op==="america"){
+ if(op==="america"||op==="pacifico"){
   const id=(await catalogFor(key)).data[path.split("/")[1]];
   if(!id)throw 404;
   return load("leagues/"+id+"/matches?status=all","league",key);
