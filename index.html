@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · v30</p>
+</ol><p class="mute">Football-Data y PitchAPI · v31</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -908,7 +908,7 @@ function fechaTitulo25(t){
   el.dataset.lista=box.dataset.lista;
  }
  el.value=String(t);
- el.onchange=()=>{DIA=Number(el.value);delete box.dataset.manual;delete box.dataset.inicial;pintaHoy()};
+ el.onchange=()=>{delete box.dataset.manual;delete box.dataset.inicial;elegir31(Number(el.value))};
 }
 function centrar25(){
  const b=document.querySelector('.tabs [aria-selected="true"]');
@@ -1238,6 +1238,35 @@ function fpp(c,e,lado){const rows=CACHE[c];if(!rows||!rows.length)return null;co
  if(!R.length)return null;return R.reduce((x,r)=>{const cc=r.h===e,a=cc?r.hg:r.ag,b=cc?r.ag:r.hg;return x+(a>b?3:a===b?1:0)},0)/R.length}
 function valOrden(s,m){const od=m.od||{};if(DATO==="cuotas")return od["1"]&&od["2"]?1/Math.min(od["1"],od["2"]):-1;if(!s||s.lh==null)return-1;
  if(DATO==="prob")return Math.max(s.p1,s.p2);if(DATO==="xg")return s.lh+s.la;if(DATO==="cor")return s.cor?s.cor[0]+s.cor[1]:-1;if(DATO==="tar")return s.tar?s.tar[0]+s.tar[1]:-1;return s[DATO]}
+// Días civiles, incluso durante los cambios de hora.
+const HISTORIAL31=31;
+function desplaza31(t,n){
+ const d=new Date(t);d.setDate(d.getDate()+n);return d.getTime()
+}
+function fechas31(hoy,partidos){
+ const fechas=Array.from({length:HISTORIAL31+1},(_,i)=>desplaza31(hoy,i-HISTORIAL31));
+ return fechas.concat([...new Set(partidos.map(m=>m.t).filter(t=>t>hoy))].sort((a,b)=>a-b))
+}
+const pendientes31=new Set(),fallos31=new Set();
+function elegir31(t){
+ DIA=t;pintaHoy();window.scrollTo(0,0);
+ if(t<=desplaza31(diaLocal(Date.now()),-7))consultar31(t)
+}
+async function consultar31(t){
+ if(pendientes31.has(t))return;
+ pendientes31.add(t);fallos31.delete(t);
+ if(DIA===t)pintaHoy();
+ try{
+  // La madrugada en España puede pertenecer aún al día UTC anterior.
+  const bloques=await Promise.all([t,desplaza31(t,-1)].map(d=>api22("day",isoLocal(d),DAY)));
+  if(bloques.some(b=>!Array.isArray(b)))fallos31.add(t);
+  const filas=bloques.filter(Array.isArray).flat();
+  incorporar(filas);
+  const ligas=new Set(filas.map(x=>CODES[x.l]).filter(Boolean));
+  for(const c of ligas)if(ligaFD[c]){fusion(c);revisar(c)}
+ }catch{fallos31.add(t)}
+ finally{pendientes31.delete(t);listado()}
+}
 function fechas24(dias,H0){
  const box=$("dias"),fmt=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long"});
  const current=box.querySelector('[aria-pressed="true"]');
@@ -1277,24 +1306,32 @@ function mover24(delta){
 $("antes24").onclick=()=>mover24(-1);
 $("despues24").onclick=()=>mover24(1);
 function pintaHoy(){ $("elegido").textContent=$("dato").selectedOptions[0]?.textContent||"";
- const hoy=new Date();hoy.setHours(0,0,0,0);const H0=hoy.getTime(),dia=864e5;
- // partidos de los últimos 7 días, sacados de los resultados de cada liga
- const ya=new Set(TODOS.map(m=>m.code+"|"+m.h+"|"+m.a+"|"+m.t)),pas=[];
- for(const c in CACHE)for(const r of CACHE[c]||[])if(r.t>=H0-7*dia&&r.t<H0+dia&&!ya.has(c+"|"+r.h+"|"+r.a+"|"+r.t))pas.push({code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{}});
- LISTA=[...TODOS,...pas];
- const dias=[...new Set(LISTA.map(m=>m.t))].filter(t=>t>=H0-7*dia).sort((a,b)=>a-b);
- if(!dias.length){$("dias").innerHTML="";delete $("dias").dataset.lista;$("hoyList").innerHTML="";$("hoyNota").textContent="Sin partidos disponibles. "+estadoPitch+"";return}
- if(!DIA||!dias.includes(DIA))DIA=dias.includes(H0)?H0:(dias.find(t=>t>=H0)||dias[dias.length-1]);
+ const H0=diaLocal(Date.now()),dias=fechas31(H0,TODOS);
+ if(!dias.includes(DIA))DIA=H0;
  fechas24(dias,H0);fechaTitulo25(DIA);
+ // Solo la fecha elegida necesita filas, cálculos e índices de navegación.
+ LISTA=TODOS.filter(m=>m.t===DIA);
+ const ya=new Set(LISTA.map(m=>firma(m.code,m)));
+ if(DIA<=H0)for(const c in CACHE)for(const r of CACHE[c]||[]){
+  if(r.t!==DIA)continue;
+  const k=firma(c,r);if(ya.has(k))continue;
+  ya.add(k);LISTA.push({code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{},ok:true,hg:r.hg,ag:r.ag});
+ }
+ const aviso31=pendientes31.has(DIA)?"Consultando los partidos de esta fecha…":fallos31.has(DIA)?"No se pudo completar la consulta. "+(estadoPitch||"Toca Actualizar para reintentar."):"";
+ if(!LISTA.length){
+  $("hoyList").innerHTML="";
+  $("hoyNota").textContent=aviso31||("Sin partidos disponibles para esta fecha. "+estadoPitch);
+  return
+ }
  const fila=(c,m,s,lig)=>`<button class="pt" data-k="${LISTA.indexOf(m)}"><span class="ph">${esc(m.h)}</span>${pp(fpp(c,m.h,"h"))}<span class="pc">${s&&s.real?s.real:textoVivo(m)}</span>${pp(fpp(c,m.a,"a"))}<span class="pa">${esc(m.a)}</span><span class="pd">${lig?`<span class="dim">${esc(NOMBRE[c])}</span> · `:""}${dato(s,m)}</span></button>`;
- const ms=LISTA.filter(m=>m.t===DIA),pp=x=>x==null?`<span class="pp">–</span>`:`<span class="pp ${x>=2?"fg":x>=1.2?"fy":"fr"}">${x.toFixed(2)}</span>`;
+ const ms=LISTA,pp=x=>x==null?`<span class="pp">–</span>`:`<span class="pp ${x>=2?"fg":x>=1.2?"fy":"fr"}">${x.toFixed(2)}</span>`;
  $("hoyList").innerHTML=orden29.filter(c=>ms.some(m=>m.code===c)).map(c=>{const L=ms.filter(m=>m.code===c).sort((a,b)=>(a.tm||"").localeCompare(b.tm||""));
   return`<div class="lg"><div class="lgh"><span>${pais25(c)}${esc(NOMBRE[c])}</span><span class="lgn">${L.length}</span></div><div class="ley25"><span>Local</span><span>Forma</span><span></span><span>Forma</span><span>Visitante</span></div>${L.map(m=>{const s=calcPartido(c,m);
    return fila(c,m,s)}).join("")}</div>`}).join("");
  if(ORD==="prob"){const L=ms.map(m=>({m,s:calcPartido(m.code,m)})).map(x=>({...x,v:valOrden(x.s,x.m)})).sort((a,b)=>b.v-a.v);
   $("hoyList").innerHTML=`<div class="lg"><div class="lgh"><span>Todas las ligas · de más a menos</span><span class="lgn">${L.length}</span></div>${L.map(({m,s})=>fila(m.code,m,s,true)).join("")}</div>`}
- $("hoyNota").textContent="Los números de colores son los puntos por partido (forma) según lo que elijas arriba. Toca un partido para ver el análisis completo, con la apuesta rey y el Top 5. Previa automática en este dispositivo al abrir la ficha antes del inicio. "+(estadoPitch||"El directo puede llegar con retraso.")+""}
-$("dias").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){DIA=+b.dataset.d;pintaHoy();const x=b.offsetLeft-cinta.scrollLeft;if(x<0||x+b.offsetWidth>cinta.clientWidth)cinta.scrollLeft+=x<0?x:x+b.offsetWidth-cinta.clientWidth}});
+ $("hoyNota").textContent=aviso31||"Los números de colores son los puntos por partido (forma) según lo que elijas arriba. Toca un partido para ver el análisis completo, con la apuesta rey y el Top 5. Previa automática en este dispositivo al abrir la ficha antes del inicio. "+(estadoPitch||"El directo puede llegar con retraso.")+""}
+$("dias").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){elegir31(+b.dataset.d);const x=b.offsetLeft-cinta.scrollLeft;if(x<0||x+b.offsetWidth>cinta.clientWidth)cinta.scrollLeft+=x<0?x:x+b.offsetWidth-cinta.clientWidth}});
 $("dato").onchange=()=>{DATO=$("dato").value;try{localStorage.setItem("fut_dato",DATO)}catch(e){}pintaHoy()};
 $("forma").value=FORMA;$("orden").value=ORD;
 $("forma").onchange=()=>{FORMA=$("forma").value;try{localStorage.setItem("fut_forma",FORMA)}catch(e){}pintaHoy()};
@@ -1530,7 +1567,8 @@ function fusion(c){
 }
 function listado(){
  const now=diaLocal(Date.now());
- TODOS=Object.values(porLiga).flatMap(l=>l.fx).filter(m=>m.t>=now-7*DAY&&m.t<now+7*DAY);
+ const desde=desplaza31(now,-HISTORIAL31),hasta=desplaza31(now,7);
+ TODOS=Object.values(porLiga).flatMap(l=>l.fx).filter(m=>m.t>=desde&&m.t<hasta);
  pintaHoy();
 }
 function enriquece(c,m){
@@ -1551,9 +1589,10 @@ async function agenda(force=false){
  siguienteAgenda=Date.now()+30*MIN;
  const ids=await api22("catalog","ligas30",DAY);
  for(const [c,id] of Object.entries(ids||{}))if(catalogo30[c]){CODES[id]=c;LID[c]=id}
- const now=Date.now(),a=[0,1,-1,2,-2,-3,-4,-5,-6,-7];
+ const now=diaLocal(Date.now()),a=[0,1,-1,2,-2,-3,-4,-5,-6,-7];
+ if(DIA!=null&&DIA<=desplaza31(now,-7))consultar31(DIA);
  const work=async()=>{while(a.length&&!document.hidden){
-  const j=a.shift(),l=await api22("day",diaES(now+j*DAY),j<=-2?12*3600e3:30*MIN);
+  const j=a.shift(),l=await api22("day",isoLocal(desplaza31(now,j)),j<=-2?12*3600e3:30*MIN);
   if(!l)continue;
   incorporar(l);
   for(const c of new Set(l.map(x=>CODES[x.l]).filter(Boolean)))if(ligaFD[c]){fusion(c);revisar(c)}
@@ -2111,7 +2150,7 @@ panel29.onclose=()=>termina29(true);
 const archivoListo=iniciaArchivo();
 vista(location.hash.slice(1)==="partido"?"inicio":location.hash.slice(1));
 if(location.hash==="#partido")history.replaceState(null,"","#inicio");
-pintaLinks();P=leeGuardado().rows;prepara();pintaJornadas(true);
+pintaLinks();P=leeGuardado().rows;prepara();pintaJornadas(true);pintaHoy();
 inicio22().catch(()=>{$("hoyNota").textContent="No se ha podido actualizar. Prueba de nuevo con Actualizar."});
 setInterval(pulso,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){pulso();if(seleccion?.ok)completar(seleccion,true)}});
