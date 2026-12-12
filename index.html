@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · v29</p>
+</ol><p class="mute">Football-Data y PitchAPI · v30</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -529,18 +529,28 @@ body:has(#ordenLigas29[open]){overflow:hidden}
 #ordenLigas29 #guardar29{background:#075ce0;color:white}
 #ordenLigas29 #reset29{background:transparent;color:var(--mute)}
 @media(max-height:440px){#ordenLigas29[open]{padding:7px;gap:4px}#ordenLigas29 h2{font-size:16px}}
+/* Resultados ya resueltos. La forma distingue aciertos y fallos sin depender del color. */
+svg.marca30{display:inline-block;width:18px;height:18px;vertical-align:middle;margin:-2px 1px 0 5px;border-radius:50%;box-shadow:0 0 0 1px #08244452;flex:none}
+svg.marca30.acierto30{background:#00ee78;color:#002e19;box-shadow:0 0 0 1px #008642}
+svg.marca30.fallo30{background:#ed0033;color:#fff}
+.t5h .marca30{width:20px;height:20px}
+.rey .rt .marca30{width:22px;height:22px}
+.rey svg.marca30,:root[data-tono=noche] svg.marca30{box-shadow:0 0 0 1.5px #fff,0 1px 4px #04132766}
+.ou svg.marca30,.row svg.marca30{width:15px;height:15px;margin-left:3px}
 </style>
 <script>
 {
 /* ---------------- configuración ---------------- */
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
-const soloPitch28=c=>!!AM28[c]&&!["MEX","ARG","USA","BRA"].includes(c);
+const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
+const catalogo30={...AM28,...AP30};
+const soloPitch28=c=>!!catalogo30[c]&&!["MEX","ARG","USA","BRA"].includes(c);
 const LIGAS=[
  ["SP1","España · LaLiga"],["SP2","España · Segunda"],["E0","Inglaterra · Premier League"],["E1","Inglaterra · Championship"],["E2","Inglaterra · League One"],["E3","Inglaterra · League Two"],
  ["I1","Italia · Serie A"],["I2","Italia · Serie B"],["D1","Alemania · Bundesliga"],["D2","Alemania · 2. Bundesliga"],
  ["F1","Francia · Ligue 1"],["F2","Francia · Ligue 2"],["N1","Holanda · Eredivisie"],["P1","Portugal · Liga"],
  ["B1","Bélgica · Pro League"],["T1","Turquía · Süper Lig"],["G1","Grecia · Super League"],["SC0","Escocia · Premiership"],["SC1","Escocia · Championship"],
- ["DNK","Dinamarca · Superliga"],["NOR","Noruega · Eliteserien"],["SWE","Suecia · Allsvenskan"],["AUT","Austria · Bundesliga"],["SWZ","Suiza · Super League"],["POL","Polonia · Ekstraklasa"],["ROU","Rumanía · Liga I"],["RUS","Rusia · Premier Liga"],["FIN","Finlandia · Veikkausliiga"],["IRL","Irlanda · Premier Division"],...Object.entries(AM28)];
+ ["DNK","Dinamarca · Superliga"],["NOR","Noruega · Eliteserien"],["SWE","Suecia · Allsvenskan"],["AUT","Austria · Bundesliga"],["SWZ","Suiza · Super League"],["POL","Polonia · Ekstraklasa"],["ROU","Rumanía · Liga I"],["RUS","Rusia · Premier Liga"],["FIN","Finlandia · Veikkausliiga"],["IRL","Irlanda · Premier Division"],...Object.entries(catalogo30)];
 const EXTRA=c=>c.length===3&&!/\d/.test(c); // ligas con archivo único y datos básicos
 // Filtro manual por liga de bet365 España. Cada lista admite los códigos de LIGAS.
 // La lista de faltas queda vacía hasta disponer de sus ligas. Remates es otro mercado.
@@ -566,7 +576,7 @@ let P=[],equipos=[],sAct=0,apiOK=null;
 function temporadas(){const d=new Date();let a=d.getFullYear()%100;if(d.getMonth()<6)a=(a+99)%100;return[f2(a)+f2((a+1)%100),f2((a+99)%100)+f2(a)]}
 function urlsLiga(c){return soloPitch28(c)?[]:EXTRA(c)?[`new/${c}`]:temporadas().map(t=>`mmz4281/${t}/${c}`)}
 
-$("liga").innerHTML=`<optgroup label="Con estadísticas de partido">${LIGAS.filter(l=>!EXTRA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Solo resultados (goles)">${LIGAS.filter(l=>EXTRA(l[0])&&!AM28[l[0]]).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="América · Primera división">${Object.entries(AM28).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup>`;
+$("liga").innerHTML=`<optgroup label="Con estadísticas de partido">${LIGAS.filter(l=>!EXTRA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Solo resultados (goles)">${LIGAS.filter(l=>EXTRA(l[0])&&!catalogo30[l[0]]).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="América · Primera división">${Object.entries(AM28).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Asia y Oceanía · Primera división">${Object.entries(AP30).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup>`;
 try{const l=localStorage.getItem("fut_liga");if(l&&LIGAS.some(x=>x[0]===l))$("liga").value=l}catch(e){}
 
 function pintaLinks(){const c=$("liga").value,[t1,t0]=temporadas();
@@ -812,7 +822,11 @@ const lamb=(m,H,A)=>[m.mh*(m.aH[H]??m.att[H]??1)*(m.dA[A]??m.def[A]??1),m.ma*(m.
 
 /* ---------------- piezas de la vista ---------------- */
 const alza=x=>(Math.ceil(x*100-1e-9)/100).toFixed(2),pct=p=>Math.round(p*100)+" %",cuota=p=>p>0.02?(1/p).toFixed(2):"–";
-const mk=o=>o===true?' <b class="ok">✓</b>':o===false?' <b class="ko">✗</b>':"";
+function mk(o){
+ if(o!==true&&o!==false)return "";
+ const label=o?"Acierto":"Fallo",trazo=o?"M4.5 12.5 9.5 17.5 19.5 6.5":"M6 6 18 18 M18 6 6 18";
+ return `<svg class="marca30 ${o?"acierto30":"fallo30"}" role="img" aria-label="${label}" width="18" height="18" viewBox="0 0 24 24" focusable="false"><path d="${trazo}" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+}
 const fila=(t,p,o)=>`<div class="row"><div class="t"><i style="width:${(p*100).toFixed(1)}%"></i><span>${t}${mk(o)}</span></div><div class="p ${colorP25(p)}">${pct(p)}</div><div class="c">${cuota(p)}</div></div>`;
 const cab=`<div class="hd"><span>Mercado</span><span>Prob.</span><span>Cuota justa</span></div>`;
 const cabOU=`<div class="hdo"><span>Línea</span><span>Más de · cuota justa</span><span>Menos de · cuota justa</span></div>`;
@@ -874,7 +888,7 @@ function mediasXG25(e,rows){
 }
 function colorP25(p){return !Number.isFinite(p)?"":p>=.8?"alto25":p>=.6?"medio25":p>=.4?"igual25":p>=.2?"bajo25":"min25"}
 function pais25(c){
- const band={SP:"🇪🇸",I:"🇮🇹",D:"🇩🇪",F:"🇫🇷",N:"🇳🇱",P:"🇵🇹",B:"🇧🇪",T:"🇹🇷",G:"🇬🇷",DNK:"🇩🇰",NOR:"🇳🇴",SWE:"🇸🇪",AUT:"🇦🇹",SWZ:"🇨🇭",POL:"🇵🇱",ROU:"🇷🇴",RUS:"🇷🇺",FIN:"🇫🇮",IRL:"🇮🇪",ARG:"🇦🇷",MEX:"🇲🇽",USA:"🇺🇸",BRA:"🇧🇷",PER:"🇵🇪",COL:"🇨🇴",CHL:"🇨🇱",ECU:"🇪🇨",BOL:"🇧🇴",VEN:"🇻🇪",PRY:"🇵🇾"};
+ const band={JPN:"🇯🇵",AUS:"🇦🇺",SP:"🇪🇸",I:"🇮🇹",D:"🇩🇪",F:"🇫🇷",N:"🇳🇱",P:"🇵🇹",B:"🇧🇪",T:"🇹🇷",G:"🇬🇷",DNK:"🇩🇰",NOR:"🇳🇴",SWE:"🇸🇪",AUT:"🇦🇹",SWZ:"🇨🇭",POL:"🇵🇱",ROU:"🇷🇴",RUS:"🇷🇺",FIN:"🇫🇮",IRL:"🇮🇪",ARG:"🇦🇷",MEX:"🇲🇽",USA:"🇺🇸",BRA:"🇧🇷",PER:"🇵🇪",COL:"🇨🇴",CHL:"🇨🇱",ECU:"🇪🇨",BOL:"🇧🇴",VEN:"🇻🇪",PRY:"🇵🇾"};
  const k=String(c).replace(/\d+$/,"");
  return '<span aria-hidden="true" class="flag25 '+(k==="E"?"eng25":k==="SC"?"sco25":"")+'">'+(band[k]||"")+'</span>';
 }
@@ -1106,7 +1120,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  ULT={T,eq};
  const dP=pasado?new Date(pasado.t):null;
  const avisoTarjetas=ta&&posibleDoble&&RR&&(RR.hr>0||RR.ar>0)?" El CSV no distingue las rojas directas de las dobles amarillas. Las líneas de tarjetas sin resultado seguro quedan fuera del balance.":"";
- const aviso=pasado&&pasado.ok?`<div class="mute" style="margin:8px 0">${dstr(dP)} · <b class="ok">✓</b> acierto · <b class="ko">✗</b> fallo · Sin marca si faltan datos.${avisoTarjetas}</div>`:"";
+ const aviso=pasado&&pasado.ok?`<div class="mute" style="margin:8px 0">${dstr(dP)} · ${mk(true)} acierto · ${mk(false)} fallo · Sin marca si faltan datos.${avisoTarjetas}</div>`:"";
  titulo25(H+" vs "+A,$("liga").value);
  res.innerHTML=` <div class="tabs" role="tablist">${Object.entries(T).map(([k,[n]])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${n}</button>`).join("")}</div><div id="vivo22"></div><div class="vs"><div><b>${eH}</b><small>${pos(H)} · local</small></div><div class="xg">${lh.toFixed(1)} – ${la.toFixed(1)}</div><div><b>${eA}</b><small>${pos(A)} · visitante</small></div></div>
  <p class="mute" style="text-align:center;margin:6px 0 0">Goles previstos antes del inicio · Poisson</p>
@@ -1459,13 +1473,14 @@ function calendario(c){
   const matches=(fechas.get(t)||[]).filter(f=>(local===f.h||vis===f.a)&&(!local||local===f.h)&&(!vis||vis===f.a));
   const eq=matches[0];
   if(eq&&matches.every(x=>x.h===eq.h&&x.a===eq.a)){ids.set(raw.h.id,eq.h);ids.set(raw.a.id,eq.a)}
-  const dt=new Date(t),s=(AM28[c]&&c!=='MEX'||['NOR','SWE','FIN','IRL'].includes(c))?dt.getFullYear():dt.getFullYear()-(dt.getMonth()<6?1:0);
+  const dt=new Date(t),temporada30=AP30[c]&&/^(\d{4})(?:[/-]\d{2,4})?$/.exec(raw.season||"");
+  const s=temporada30?Number(temporada30[1]):(c==="JPN"||AM28[c]&&c!=='MEX'||['NOR','SWE','FIN','IRL'].includes(c))?dt.getFullYear():dt.getFullYear()-(dt.getMonth()<6?1:0);
   list.push({...raw,kick,t,tm,s,pid:raw.id,hid:raw.h.id,aid:raw.a.id,local,vis});
  }
  const out=new Map(),seen=new Set();
  for(const x of list.sort((a,b)=>Number(fin(b))-Number(fin(a)))){
   x.h=ids.get(x.hid)||x.local||x.h.name;x.a=ids.get(x.aid)||x.vis||x.a.name;
-  if(!AM28[c]&&!nombres.has(x.h)&&!nombres.has(x.a)&&(fechas.get(x.t)||[]).some(z=>z.tm===x.tm&&!list.some(y=>y.t===x.t&&(y.local===z.h||y.vis===z.a))))continue;
+  if(!catalogo30[c]&&!nombres.has(x.h)&&!nombres.has(x.a)&&(fechas.get(x.t)||[]).some(z=>z.tm===x.tm&&!list.some(y=>y.t===x.t&&(y.local===z.h||y.vis===z.a))))continue;
   const key=firma(c,x),left=x.t+"|"+club(x.h),right=x.t+"|"+club(x.a);
   if(seen.has(left)||seen.has(right)||x.h===x.a)continue;
   seen.add(left);seen.add(right);x.key=key;
@@ -1484,13 +1499,13 @@ function incorporar(rows,code){
  }
 }
 function fusion(c){
- const partidos=calendario(c),americaCompleta=AM28[c]&&fullLeague.has(c);
+ const partidos=calendario(c),temporadaCompleta=catalogo30[c]&&fullLeague.has(c);
  // Una sola fuente de resultados evita duplicados por diferencias de nombres y de huso horario.
  const historial=ligaFD[c]||[],horario=listaFD[c]||[];
- const temporada=americaCompleta&&partidos.size?Math.max(...Array.from(partidos.values(),m=>m.s)):0;
+ const temporada=temporadaCompleta&&partidos.size?Math.max(...Array.from(partidos.values(),m=>m.s)):0;
  const fd=temporada?historial.filter(r=>r.s===temporada-1):historial;
  const tabla=new Map(fd.map(r=>[firma(c,r),r]));
- const f=new Map(horario.filter(m=>!americaCompleta||partidos.has(firma(c,m))).map(m=>[firma(c,m),{...m,code:c}]));
+ const f=new Map(horario.filter(m=>!temporadaCompleta||partidos.has(firma(c,m))).map(m=>[firma(c,m),{...m,code:c}]));
  for(const [k,s] of registro)if(s.code===c&&!f.has(k))f.set(k,{...s.m,code:c,od:s.od});
  for(const [k,x] of partidos){
   const previo=f.get(k)||{},inf=detalle.get(x.pid);
@@ -1534,8 +1549,8 @@ function revisar(c){
 async function agenda(force=false){
  if(document.hidden||Date.now()<siguienteAgenda&&!force)return;
  siguienteAgenda=Date.now()+30*MIN;
- const ids=await api22("catalog","america",DAY);
- for(const [c,id] of Object.entries(ids||{}))if(AM28[c]){CODES[id]=c;LID[c]=id}
+ const ids=await api22("catalog","ligas30",DAY);
+ for(const [c,id] of Object.entries(ids||{}))if(catalogo30[c]){CODES[id]=c;LID[c]=id}
  const now=Date.now(),a=[0,1,-1,2,-2,-3,-4,-5,-6,-7];
  const work=async()=>{while(a.length&&!document.hidden){
   const j=a.shift(),l=await api22("day",diaES(now+j*DAY),j<=-2?12*3600e3:30*MIN);
@@ -1547,8 +1562,8 @@ async function agenda(force=false){
  await Promise.all([work(),work()]);listado();pulso();
 }
 async function temporadaPitch(c,force=false){
- if(!AM28[c]&&!LID[c])return;
- const rows=AM28[c]?await api22("america",c,force?0:30*MIN):await api22("league",LID[c],30*MIN);
+ if(!catalogo30[c]&&!LID[c])return;
+ const rows=catalogo30[c]?await api22(AP30[c]?"pacifico":"america",c,force?0:30*MIN):await api22("league",LID[c],30*MIN);
  if(rows?.length){incorporar(rows,c);fullLeague.add(c);fusion(c);listado();revisar(c)}
 }
 async function cargarLiga22(c,force=false){
@@ -1560,8 +1575,8 @@ async function cargarLiga22(c,force=false){
   ligaFD[c]=rows;if(rows.length){apiOK=true;$("autoBox").hidden=false}
   listaFD[c]=FDfixtures.filter(m=>m.code===c);
   if(!listaFD[c].length)listaFD[c]=lectura("fixl_"+c)||[];
-  if(AM28[c])await temporadaPitch(c,force);
-  if(!AM28[c]||!fullLeague.has(c)||!porLiga[c])fusion(c);
+  if(catalogo30[c])await temporadaPitch(c,force);
+  if(!catalogo30[c]||!fullLeague.has(c)||!porLiga[c])fusion(c);
  })();
  pedidos.set(id,job);
  try{await job}finally{pedidos.delete(id)}
