@@ -91,7 +91,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <div class="two"><div><label class="l" for="dato">Dato en cada partido</label><select id="dato"></select></div>
 <div><label class="l" for="forma">Forma (puntos/partido)</label><select id="forma"><option value="sede">Local en casa · visitante fuera</option><option value="general">General</option><option value="u5">Últimos 5</option><option value="u10">Últimos 10</option></select></div></div>
 <label class="l" for="orden" style="margin-top:8px">Ordenar</label><select id="orden"><option value="liga">Por liga</option><option value="prob">Predicciones: de más a menos probable</option></select>
-</details><div id="hoyList"><p class="mute">Cargando partidos…</p></div>
+<button class="abrir29" type="button" id="personaliza29">Ordenar ligas</button></details><div id="hoyList"><p class="mute">Cargando partidos…</p></div>
 <p class="mute" id="hoyNota" style="margin:10px 0 0"></p>
 </section>
 
@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · v27</p>
+</ol><p class="mute">Football-Data y PitchAPI · v29</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -239,10 +239,18 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <nav class="bn" aria-label="Navegación principal"><button data-ir="inicio"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5M12 15.5V20M2 9h3v6H2M22 9h-3v6h3"/></svg>Partidos</button><button data-ir="liga"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10h5v10M9 20V4h6v16M15 20v-7h5v7M2 20h20"/></svg>Ligas y estadísticas</button><button id="ajustes"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.4"/><circle cx="15.5" cy="12" r="2.4"/><circle cx="9.5" cy="18" r="2.4"/></svg>Ajustes</button></nav>
 <dialog id="preferencias" aria-labelledby="prefTitulo"><div class="fila23"><h2 id="prefTitulo">Ajustes</h2><button id="cerrar23" aria-label="Cerrar" autofocus>×</button></div>
 <section class="apariencia"><h3>Pantalla</h3><div class="grupo24"><span>Color</span><div><button data-elige="tono" value="suave">Claro</button><button data-elige="tono" value="noche">Noche</button></div></div><div class="grupo24"><span>Tamaño</span><div><button data-elige="tam" value="mini">Mini</button><button data-elige="tam" value="compacto">Compacto</button><button data-elige="tam" value="normal">Normal</button></div></div></section>
+<button class="abrir29" type="button" id="editar29">Ordenar ligas</button>
 <form id="form23" autocomplete="off"><h3>PitchAPI</h3><div id="activo23"></div>
 <label for="clave23">Clave de acceso</label><div class="fila23"><input id="clave23" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off"><button type="button" id="revela">Mostrar</button></div>
 <p>La clave se guarda en este navegador y pasa por tu servidor para consultar PitchAPI. Usa un dispositivo personal.</p>
 <div class="acciones24"><button type="submit" id="guardar23">Guardar clave</button><button type="button" id="probar24" hidden>Probar conexión</button></div><div id="estado23" role="status"></div><button hidden id="quitar23" type="button">Eliminar clave local</button></form></dialog>
+<dialog id="ordenLigas29" aria-labelledby="titulo29" aria-describedby="ayuda29">
+<h2 id="titulo29">Ordenar ligas</h2>
+<p id="ayuda29">Arrastra las tres rayas o toca el número para elegir la posición de cada liga.</p>
+<ol id="lista29" tabindex="0" autofocus aria-label="Ligas en orden de preferencia"></ol>
+<p id="aviso29" role="status"></p>
+<footer><button id="reset29" type="button">Restablecer</button><button type="button" id="cancelar29">Cancelar</button><button type="button" id="guardar29">Guardar</button></footer>
+</dialog>
 <style>:root{color-scheme:dark;--bg:#0a1020;--card:#141e31;--ink:#f3f6ff;--mute:#a9bad3;--line:#26354d;--g:#284975;--g2:#60efd1;--y:#a5f4dc;--bar:#20324c;--accent:#65eed0}
 body{font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;padding-bottom:calc(68px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
 h1,h2,h3,.rt,.rk,.xg,.vs b,.hb b,.pc,.jl .rs,.jnav b,.fe .feh b,.ou .ln,.step h2,.hoyh h2{font-family:inherit;letter-spacing:-.025em}
@@ -502,16 +510,37 @@ nav.bn button{border-radius:26px;color:#e3efff}
 .seg button,.fgs button,.seg button[aria-pressed=true],.fgs button[aria-pressed=true]{border-radius:11px}
 .seg button[aria-pressed=true],.fgs button[aria-pressed=true],.grupo24 button[aria-pressed=true]{background:#075ce0;color:white}
 .datosEquipo25 thead th{top:calc(var(--alto25) + 43px)}
+.abrir29,#ordenLigas29 button{border:0;border-radius:14px;min-height:44px;background:var(--tinte);color:var(--azul);font-size:14px;font-weight:600;cursor:pointer}
+.abrir29{margin-top:10px;width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 15px}
+.abrir29:after{content:"›";font-size:22px}
+body:has(#ordenLigas29[open]){overflow:hidden}
+#ordenLigas29[open]{display:flex;flex-direction:column;gap:8px;height:min(86dvh,760px);max-height:90dvh;padding:14px;overflow:auto;overscroll-behavior:contain}
+#ordenLigas29 h2{font-size:19px;margin:0;color:var(--ink)}
+#ordenLigas29 p{margin:0;color:var(--mute);font-size:13px;line-height:1.35}
+#ordenLigas29 #aviso29{color:var(--azul)}
+#aviso29:empty{display:none}
+#lista29{list-style:none;padding:0;margin:0;flex:1 1 auto;min-height:96px;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;border-block:1px solid var(--line);touch-action:pan-y}
+#lista29 li{display:grid;grid-template-columns:58px 1fr 44px;align-items:center;gap:8px;min-height:54px;border-bottom:1px solid var(--line);font-size:14px;font-weight:500;overflow-wrap:anywhere}
+#lista29 select{font-size:16px;width:58px;padding:0 4px;min-height:44px;background:var(--bar);color:var(--azul);border:1px solid var(--line);appearance:auto}
+.asa29{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;height:100%;min-height:44px;display:grid;place-items:center;color:var(--mute)}
+#lista29 .moviendo29{background:var(--tinte);color:var(--azul);border-radius:12px}
+#ordenLigas29 footer{display:flex;gap:5px;flex-wrap:wrap}
+#ordenLigas29 button{flex:1;padding:0 7px;font-size:13px}
+#ordenLigas29 #guardar29{background:#075ce0;color:white}
+#ordenLigas29 #reset29{background:transparent;color:var(--mute)}
+@media(max-height:440px){#ordenLigas29[open]{padding:7px;gap:4px}#ordenLigas29 h2{font-size:16px}}
 </style>
 <script>
 {
 /* ---------------- configuración ---------------- */
+const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
+const soloPitch28=c=>!!AM28[c]&&!["MEX","ARG","USA","BRA"].includes(c);
 const LIGAS=[
  ["SP1","España · LaLiga"],["SP2","España · Segunda"],["E0","Inglaterra · Premier League"],["E1","Inglaterra · Championship"],["E2","Inglaterra · League One"],["E3","Inglaterra · League Two"],
  ["I1","Italia · Serie A"],["I2","Italia · Serie B"],["D1","Alemania · Bundesliga"],["D2","Alemania · 2. Bundesliga"],
  ["F1","Francia · Ligue 1"],["F2","Francia · Ligue 2"],["N1","Holanda · Eredivisie"],["P1","Portugal · Liga"],
  ["B1","Bélgica · Pro League"],["T1","Turquía · Süper Lig"],["G1","Grecia · Super League"],["SC0","Escocia · Premiership"],["SC1","Escocia · Championship"],
- ["DNK","Dinamarca · Superliga"],["NOR","Noruega · Eliteserien"],["SWE","Suecia · Allsvenskan"],["AUT","Austria · Bundesliga"],["SWZ","Suiza · Super League"],["POL","Polonia · Ekstraklasa"],["ROU","Rumanía · Liga I"],["RUS","Rusia · Premier Liga"],["FIN","Finlandia · Veikkausliiga"],["IRL","Irlanda · Premier Division"]];
+ ["DNK","Dinamarca · Superliga"],["NOR","Noruega · Eliteserien"],["SWE","Suecia · Allsvenskan"],["AUT","Austria · Bundesliga"],["SWZ","Suiza · Super League"],["POL","Polonia · Ekstraklasa"],["ROU","Rumanía · Liga I"],["RUS","Rusia · Premier Liga"],["FIN","Finlandia · Veikkausliiga"],["IRL","Irlanda · Premier Division"],...Object.entries(AM28)];
 const EXTRA=c=>c.length===3&&!/\d/.test(c); // ligas con archivo único y datos básicos
 // Filtro manual por liga de bet365 España. Cada lista admite los códigos de LIGAS.
 // La lista de faltas queda vacía hasta disponer de sus ligas. Remates es otro mercado.
@@ -535,12 +564,13 @@ const coma=x=>String(x).replace(".",",");
 let P=[],equipos=[],sAct=0,apiOK=null;
 
 function temporadas(){const d=new Date();let a=d.getFullYear()%100;if(d.getMonth()<6)a=(a+99)%100;return[f2(a)+f2((a+1)%100),f2((a+99)%100)+f2(a)]}
-function urlsLiga(c){return EXTRA(c)?[`new/${c}`]:temporadas().map(t=>`mmz4281/${t}/${c}`)}
+function urlsLiga(c){return soloPitch28(c)?[]:EXTRA(c)?[`new/${c}`]:temporadas().map(t=>`mmz4281/${t}/${c}`)}
 
-$("liga").innerHTML=`<optgroup label="Con estadísticas de partido">${LIGAS.filter(l=>!EXTRA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Solo resultados (goles)">${LIGAS.filter(l=>EXTRA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup>`;
+$("liga").innerHTML=`<optgroup label="Con estadísticas de partido">${LIGAS.filter(l=>!EXTRA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Solo resultados (goles)">${LIGAS.filter(l=>EXTRA(l[0])&&!AM28[l[0]]).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="América · Primera división">${Object.entries(AM28).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup>`;
 try{const l=localStorage.getItem("fut_liga");if(l&&LIGAS.some(x=>x[0]===l))$("liga").value=l}catch(e){}
 
 function pintaLinks(){const c=$("liga").value,[t1,t0]=temporadas();
+ if(soloPitch28(c)){$("links").textContent="Calendario y resultados mediante PitchAPI. Configura la conexión en Ajustes.";return}
  $("links").innerHTML=`<a class="btn" href="https://www.football-data.co.uk/${EXTRA(c)?"new_league_fixtures":"fixtures"}.csv" target="_blank" rel="noopener">Próximos partidos</a>`+(EXTRA(c)?`<a class="btn" href="https://www.football-data.co.uk/new/${c}.csv" target="_blank" rel="noopener">Descargar ${c}.csv</a>`
  :[[t1,"actual"],[t0,"anterior"]].map(([t,n])=>`<a class="btn" href="https://www.football-data.co.uk/mmz4281/${t}/${c}.csv" target="_blank" rel="noopener">Temporada ${n} (${t.slice(0,2)}/${t.slice(2)})</a>`).join(""))}
 
@@ -588,7 +618,7 @@ function prepara(){AJ.clear();BT=null;
  const act=P.filter(r=>r.s===sAct);
  equipos=[...new Set(act.flatMap(r=>[r.h,r.a]))].sort((a,b)=>a.localeCompare(b,"es"));
  const st=$("estado");
- if(!P.length){st.className="mute";st.textContent=apiOK===false?"Sin datos. Usa la carga manual de abajo.":"Sin datos cargados para esta liga."}
+ if(!P.length){st.className="mute";st.textContent=soloPitch28($("liga").value)?"Sin resultados cargados. Comprueba PitchAPI en Ajustes y pulsa Actualizar.":apiOK===false?"Sin datos. Usa la carga manual de abajo.":"Sin datos cargados para esta liga."}
  else{const u=new Date(P[P.length-1].t);st.className="ok";
   st.textContent=`✓ ${P.length} partidos (${act.length} de esta temporada). Último: ${f2(u.getDate())}/${f2(u.getMonth()+1)}/${u.getFullYear()}`+(isNaN(P[P.length-1].hc)?" · Faltan córners del último partido.":"")}
  const prevL=$("loc").value,prevV=$("vis").value,ops=equipos.map(e=>`<option>${esc(e)}</option>`).join("");
@@ -603,14 +633,14 @@ $("fich").onchange=async e=>{
  const nuevos=[];let fx=false;
  for(const f of e.target.files){const txt=decodifica(await f.arrayBuffer());
   if(esCalendario(txt)){FX=parseFix(txt,$("liga").value);fx=true;try{localStorage.setItem("fixl_"+$("liga").value,JSON.stringify(FX))}catch(er){}}
-  else nuevos.push(...parse(txt))}
+  else nuevos.push(...parse(txt).map(r=>diaCsv28($("liga").value,r)))}
  if(fx&&!nuevos.length){pintaJornadas(true);e.target.value="";return}
  if(!nuevos.length){$("estado").className="mute";$("estado").textContent="Ese archivo no parece de football-data.co.uk.";return}
  P=ligaFD[$("liga").value]||[];mezcla(nuevos);guardar();ligaFD[$("liga").value]=P;listaFD[$("liga").value]=FX;fusion($("liga").value);listado();pintaJornadas(true);e.target.value=""};
 
 /* ---------------- calendario y jornadas ---------------- */
 let FX=[],JOR=[],JI=0,SEL="";
-const PAIS={DNK:"Denmark",NOR:"Norway",SWE:"Sweden",AUT:"Austria",SWZ:"Switzerland",POL:"Poland",ROU:"Romania",RUS:"Russia",FIN:"Finland",IRL:"Ireland"};
+const PAIS={DNK:"Denmark",NOR:"Norway",SWE:"Sweden",AUT:"Austria",SWZ:"Switzerland",POL:"Poland",ROU:"Romania",RUS:"Russia",FIN:"Finland",IRL:"Ireland",MEX:"Mexico",ARG:"Argentina",BRA:"Brazil",USA:"USA"};
 const DIAS=["dom","lun","mar","mié","jue","vie","sáb"];
 const horaES=tm=>{const m=/^(\d{1,2}):(\d{2})/.exec(tm||"");if(!m)return"";return f2((+m[1]+1)%24)+":"+m[2]}; // hora británica + 1
 function esCalendario(txt){const H=txt.replace(/^\uFEFF/,"").split(/\r?\n/)[0].split(",").map(x=>x.trim());return H.includes("Date")&&!H.includes("FTHG")&&!H.includes("HG")&&(H.includes("HomeTeam")||H.includes("Home"))}
@@ -623,7 +653,7 @@ function parseFix(txt,code){
  for(const l of L.slice(1)){const v=l.split(",");
   if(EXTRA(code)){if(c.co<0||(v[c.co]||"").trim()!==PAIS[code])continue}else if(c.dv<0||(v[c.dv]||"").trim()!==code)continue;
   const d=fecha(v[c.d]);if(!d)continue;const od={};for(const k in O){const x=O[k]>=0?parseFloat(v[O[k]]):NaN;if(x>1)od[k]=x}
-  out.push({t:d.getTime(),tm:c.tm>=0?(v[c.tm]||"").trim():"",h:(v[c.h]||"").trim(),a:(v[c.a]||"").trim(),od})}
+  out.push(diaCsv28(code,{t:d.getTime(),tm:c.tm>=0?(v[c.tm]||"").trim():"",h:(v[c.h]||"").trim(),a:(v[c.a]||"").trim(),od}))}
  return out}
 function calculaJornadas(){
  const jug=P.filter(r=>r.s===sAct).map(r=>({t:r.t,tm:r.tm||"",h:r.h,a:r.a,hg:r.hg,ag:r.ag,ok:true}));
@@ -844,7 +874,7 @@ function mediasXG25(e,rows){
 }
 function colorP25(p){return !Number.isFinite(p)?"":p>=.8?"alto25":p>=.6?"medio25":p>=.4?"igual25":p>=.2?"bajo25":"min25"}
 function pais25(c){
- const band={SP:"🇪🇸",I:"🇮🇹",D:"🇩🇪",F:"🇫🇷",N:"🇳🇱",P:"🇵🇹",B:"🇧🇪",T:"🇹🇷",G:"🇬🇷",DNK:"🇩🇰",NOR:"🇳🇴",SWE:"🇸🇪",AUT:"🇦🇹",SWZ:"🇨🇭",POL:"🇵🇱",ROU:"🇷🇴",RUS:"🇷🇺",FIN:"🇫🇮",IRL:"🇮🇪"};
+ const band={SP:"🇪🇸",I:"🇮🇹",D:"🇩🇪",F:"🇫🇷",N:"🇳🇱",P:"🇵🇹",B:"🇧🇪",T:"🇹🇷",G:"🇬🇷",DNK:"🇩🇰",NOR:"🇳🇴",SWE:"🇸🇪",AUT:"🇦🇹",SWZ:"🇨🇭",POL:"🇵🇱",ROU:"🇷🇴",RUS:"🇷🇺",FIN:"🇫🇮",IRL:"🇮🇪",ARG:"🇦🇷",MEX:"🇲🇽",USA:"🇺🇸",BRA:"🇧🇷",PER:"🇵🇪",COL:"🇨🇴",CHL:"🇨🇱",ECU:"🇪🇨",BOL:"🇧🇴",VEN:"🇻🇪",PRY:"🇵🇾"};
  const k=String(c).replace(/\d+$/,"");
  return '<span aria-hidden="true" class="flag25 '+(k==="E"?"eng25":k==="SC"?"sco25":"")+'">'+(band[k]||"")+'</span>';
 }
@@ -1125,11 +1155,18 @@ const DATOS=[["cuotas","Cuotas 1X2 del mercado"],["prob","Probabilidad 1X2 del m
 try{DATO=localStorage.getItem("fut_dato")||"cuotas"}catch(e){}
 $("dato").innerHTML=DATOS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");$("dato").value=DATO;
 function leeCode(code){try{const o=JSON.parse(localStorage.getItem("fut2_"+code)||"null");if(o)return{ts:o.ts,rows:o.rows.map(a=>deriva(Object.fromEntries(CAMPOS.map((k,i)=>[k,a[i]===null?NaN:a[i]]))))}}catch(e){}return{ts:0,rows:[]}}
+function diaCsv28(code,r){
+ // Football-Data da la hora británica. Las 23:xx ya son el día siguiente en Madrid.
+ if(AM28[code]&&/^23:/.test(r.tm)){
+  const d=new Date(r.t);d.setDate(d.getDate()+1);r.t=d.getTime()
+ }
+ return r
+}
 async function cargaLiga(code){
  
  const g=leeCode(code);if(g.rows.length&&g.rows[0].hx!==undefined&&Date.now()-g.ts<FDTTL)return CACHE[code]=g.rows;
  const nuevos=[];
- for(const u of urlsLiga(code)){try{const r=await fetch("api/datos?f="+encodeURIComponent(u));if(r.ok)nuevos.push(...parse(decodifica(await r.arrayBuffer())))}catch(e){}}
+ for(const u of urlsLiga(code)){try{const r=await fetch("api/datos?f="+encodeURIComponent(u));if(r.ok)nuevos.push(...parse(decodifica(await r.arrayBuffer())).map(r=>diaCsv28(code,r)))}catch(e){}}
  if(!nuevos.length)return CACHE[code]=g.rows;
  const m=new Map(g.rows.map(r=>[r.t+r.h+r.a,r]));for(const r of nuevos)m.set(r.t+r.h+r.a,deriva(r));
  let R=[...m.values()].sort((x,y)=>x.t-y.t);const sm=Math.max(...R.map(r=>r.s));R=R.filter(r=>r.s>=sm-1);
@@ -1144,7 +1181,7 @@ function parseFixAll(txt,extra){
  for(const l of L.slice(1)){const v=l.split(","),code=extra?PAIS_A[(v[c.co]||"").trim()]:(v[c.dv]||"").trim();
   if(!code||!NOMBRE[code])continue;const d=fecha(v[c.d]);if(!d)continue;
   const od={};for(const k in O){const x=O[k]>=0?parseFloat(v[O[k]]):NaN;if(x>1)od[k]=x}
-  out.push({code,t:d.getTime(),tm:c.tm>=0?(v[c.tm]||"").trim():"",h:(v[c.h]||"").trim(),a:(v[c.a]||"").trim(),od})}
+  out.push(diaCsv28(code,{code,t:d.getTime(),tm:c.tm>=0?(v[c.tm]||"").trim():"",h:(v[c.h]||"").trim(),a:(v[c.a]||"").trim(),od}))}
  return out}
 function calcPartido(c,m){const k=c+"|"+m.h+"|"+m.a+"|"+m.t;if(k in CALC)return CALC[k];const rows0=CACHE[c];if(!rows0)return null;
  // si el partido ya se jugó, solo cuentan los resultados anteriores a él (igual que en la ficha)
@@ -1237,7 +1274,7 @@ function pintaHoy(){ $("elegido").textContent=$("dato").selectedOptions[0]?.text
  fechas24(dias,H0);fechaTitulo25(DIA);
  const fila=(c,m,s,lig)=>`<button class="pt" data-k="${LISTA.indexOf(m)}"><span class="ph">${esc(m.h)}</span>${pp(fpp(c,m.h,"h"))}<span class="pc">${s&&s.real?s.real:textoVivo(m)}</span>${pp(fpp(c,m.a,"a"))}<span class="pa">${esc(m.a)}</span><span class="pd">${lig?`<span class="dim">${esc(NOMBRE[c])}</span> · `:""}${dato(s,m)}</span></button>`;
  const ms=LISTA.filter(m=>m.t===DIA),pp=x=>x==null?`<span class="pp">–</span>`:`<span class="pp ${x>=2?"fg":x>=1.2?"fy":"fr"}">${x.toFixed(2)}</span>`;
- $("hoyList").innerHTML=LIGAS.map(l=>l[0]).filter(c=>ms.some(m=>m.code===c)).map(c=>{const L=ms.filter(m=>m.code===c).sort((a,b)=>(a.tm||"").localeCompare(b.tm||""));
+ $("hoyList").innerHTML=orden29.filter(c=>ms.some(m=>m.code===c)).map(c=>{const L=ms.filter(m=>m.code===c).sort((a,b)=>(a.tm||"").localeCompare(b.tm||""));
   return`<div class="lg"><div class="lgh"><span>${pais25(c)}${esc(NOMBRE[c])}</span><span class="lgn">${L.length}</span></div><div class="ley25"><span>Local</span><span>Forma</span><span></span><span>Forma</span><span>Visitante</span></div>${L.map(m=>{const s=calcPartido(c,m);
    return fila(c,m,s)}).join("")}</div>`}).join("");
  if(ORD==="prob"){const L=ms.map(m=>({m,s:calcPartido(m.code,m)})).map(x=>({...x,v:valOrden(x.s,x.m)})).sort((a,b)=>b.v-a.v);
@@ -1422,13 +1459,13 @@ function calendario(c){
   const matches=(fechas.get(t)||[]).filter(f=>(local===f.h||vis===f.a)&&(!local||local===f.h)&&(!vis||vis===f.a));
   const eq=matches[0];
   if(eq&&matches.every(x=>x.h===eq.h&&x.a===eq.a)){ids.set(raw.h.id,eq.h);ids.set(raw.a.id,eq.a)}
-  const dt=new Date(t),s=EXTRA(c)&&['NOR','SWE','FIN','IRL'].includes(c)?dt.getFullYear():dt.getFullYear()-(dt.getMonth()<6?1:0);
+  const dt=new Date(t),s=(AM28[c]&&c!=='MEX'||['NOR','SWE','FIN','IRL'].includes(c))?dt.getFullYear():dt.getFullYear()-(dt.getMonth()<6?1:0);
   list.push({...raw,kick,t,tm,s,pid:raw.id,hid:raw.h.id,aid:raw.a.id,local,vis});
  }
  const out=new Map(),seen=new Set();
  for(const x of list.sort((a,b)=>Number(fin(b))-Number(fin(a)))){
   x.h=ids.get(x.hid)||x.local||x.h.name;x.a=ids.get(x.aid)||x.vis||x.a.name;
-  if(!nombres.has(x.h)&&!nombres.has(x.a)&&(fechas.get(x.t)||[]).some(z=>z.tm===x.tm&&!list.some(y=>y.t===x.t&&(y.local===z.h||y.vis===z.a))))continue;
+  if(!AM28[c]&&!nombres.has(x.h)&&!nombres.has(x.a)&&(fechas.get(x.t)||[]).some(z=>z.tm===x.tm&&!list.some(y=>y.t===x.t&&(y.local===z.h||y.vis===z.a))))continue;
   const key=firma(c,x),left=x.t+"|"+club(x.h),right=x.t+"|"+club(x.a);
   if(seen.has(left)||seen.has(right)||x.h===x.a)continue;
   seen.add(left);seen.add(right);x.key=key;
@@ -1447,9 +1484,13 @@ function incorporar(rows,code){
  }
 }
 function fusion(c){
- const partidos=calendario(c),fd=ligaFD[c]||[],horario=listaFD[c]||[];
+ const partidos=calendario(c),americaCompleta=AM28[c]&&fullLeague.has(c);
+ // Una sola fuente de resultados evita duplicados por diferencias de nombres y de huso horario.
+ const historial=ligaFD[c]||[],horario=listaFD[c]||[];
+ const temporada=americaCompleta&&partidos.size?Math.max(...Array.from(partidos.values(),m=>m.s)):0;
+ const fd=temporada?historial.filter(r=>r.s===temporada-1):historial;
  const tabla=new Map(fd.map(r=>[firma(c,r),r]));
- const f=new Map(horario.map(m=>[firma(c,m),{...m,code:c}]));
+ const f=new Map(horario.filter(m=>!americaCompleta||partidos.has(firma(c,m))).map(m=>[firma(c,m),{...m,code:c}]));
  for(const [k,s] of registro)if(s.code===c&&!f.has(k))f.set(k,{...s.m,code:c,od:s.od});
  for(const [k,x] of partidos){
   const previo=f.get(k)||{},inf=detalle.get(x.pid);
@@ -1493,6 +1534,8 @@ function revisar(c){
 async function agenda(force=false){
  if(document.hidden||Date.now()<siguienteAgenda&&!force)return;
  siguienteAgenda=Date.now()+30*MIN;
+ const ids=await api22("catalog","america",DAY);
+ for(const [c,id] of Object.entries(ids||{}))if(AM28[c]){CODES[id]=c;LID[c]=id}
  const now=Date.now(),a=[0,1,-1,2,-2,-3,-4,-5,-6,-7];
  const work=async()=>{while(a.length&&!document.hidden){
   const j=a.shift(),l=await api22("day",diaES(now+j*DAY),j<=-2?12*3600e3:30*MIN);
@@ -1503,9 +1546,9 @@ async function agenda(force=false){
  }};
  await Promise.all([work(),work()]);listado();pulso();
 }
-async function temporadaPitch(c){
- if(!LID[c])return;
- const rows=await api22("league",LID[c],30*MIN);
+async function temporadaPitch(c,force=false){
+ if(!AM28[c]&&!LID[c])return;
+ const rows=AM28[c]?await api22("america",c,force?0:30*MIN):await api22("league",LID[c],30*MIN);
  if(rows?.length){incorporar(rows,c);fullLeague.add(c);fusion(c);listado();revisar(c)}
 }
 async function cargarLiga22(c,force=false){
@@ -1517,7 +1560,8 @@ async function cargarLiga22(c,force=false){
   ligaFD[c]=rows;if(rows.length){apiOK=true;$("autoBox").hidden=false}
   listaFD[c]=FDfixtures.filter(m=>m.code===c);
   if(!listaFD[c].length)listaFD[c]=lectura("fixl_"+c)||[];
-  fusion(c);
+  if(AM28[c])await temporadaPitch(c,force);
+  if(!AM28[c]||!fullLeague.has(c)||!porLiga[c])fusion(c);
  })();
  pedidos.set(id,job);
  try{await job}finally{pedidos.delete(id)}
@@ -1873,6 +1917,7 @@ function diagnostico24(status,code){
  return "No se pudo consultar el calendario (HTTP "+status+").";
 }
 function reactivar24(){
+ if(claveLocal())Promise.resolve().then(()=>inicio22());
  bloqueo=0;estadoPitch='';esperas.clear();siguienteAgenda=0;vistos.clear();pulso();
  if(seleccion?.ok)completar(seleccion,true);
 }
@@ -1952,6 +1997,102 @@ $("captura23").onclick=()=>{
  $("captura23").setAttribute("aria-pressed",on);
  if(on)window.scrollTo(0,0);
 };
+// Preferencias de presentación. El catálogo original conserva sus códigos y su orden.
+const base29=LIGAS.map(([c])=>c),clave29="fut_orden_ligas_v1";
+function normaliza29(datos){
+ const validos=new Set(base29);
+ return [...new Set([...(Array.isArray(datos)?datos.filter(c=>validos.has(c)):[]),...base29])];
+}
+function mueve29(lista,desde,hasta){
+ if(desde===hasta||desde<0||hasta<0||desde>=lista.length||hasta>=lista.length)return;
+ lista.splice(hasta,0,lista.splice(desde,1)[0]);
+}
+let orden29=normaliza29(lectura(clave29)),borrador29=[],gesto29=null;
+const panel29=$("ordenLigas29"),lista29=$("lista29"),aviso29=$("aviso29");
+const grupos29=$("liga").innerHTML;
+function selector29(){
+ const liga=$("liga"),actual=liga.value;
+ liga.innerHTML=orden29.every((c,i)=>base29[i]===c)?grupos29:
+ orden29.map(c=>`<option value="${c}">${esc(NOMBRE[c])}</option>`).join("");
+ if(actual)liga.value=actual;
+}
+selector29();
+function dibuja29(){
+ const opciones=base29.map((_,i)=>`<option value="${i}">${i+1}</option>`).join("");
+ lista29.innerHTML=borrador29.map(c=>`<li data-code="${c}"><select aria-label="Posición de ${esc(NOMBRE[c])}">${opciones}</select><span>${pais25(c)}${esc(NOMBRE[c])}</span><span class="asa29" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span></li>`).join("");
+ numera29();
+}
+function numera29(){
+ Array.from(lista29.children).forEach((fila,i)=>{fila.firstElementChild.selectedIndex=i});
+}
+function abre29(){
+ borrador29=orden29.slice();
+ aviso29.textContent=ORD==="prob"?"Al guardar, Partidos pasará a «Por liga».":"";
+ dibuja29();panel29.showModal();lista29.scrollTop=0;
+}
+$("personaliza29").onclick=$("editar29").onclick=abre29;
+$("cancelar29").onclick=()=>panel29.close();
+$("reset29").onclick=()=>{
+ borrador29=base29.slice();dibuja29();lista29.scrollTop=0;
+ aviso29.textContent="Pulsa Guardar para recuperar el orden original.";
+};
+$("guardar29").onclick=()=>{
+ if(gesto29)return;
+ if(!escribe(clave29,borrador29)){
+  aviso29.textContent="No hay espacio o el almacenamiento está bloqueado. No se guardó el orden.";return
+ }
+ orden29=borrador29.slice();selector29();
+ if(ORD!=="liga"){$("orden").value="liga";$("orden").onchange()}
+ else pintaHoy();
+ panel29.close();
+};
+function coloca29(fila,hasta){
+ const desde=borrador29.indexOf(fila.dataset.code);
+ if(desde===hasta||desde<0)return;
+ mueve29(borrador29,desde,hasta);
+ const destino=lista29.children[hasta];
+ lista29.insertBefore(fila,desde<hasta?destino.nextSibling:destino);
+ numera29();
+}
+lista29.onchange=e=>{
+ if(gesto29||e.target.tagName!=="SELECT")return;
+ const fila=e.target.parentElement;
+ coloca29(fila,e.target.selectedIndex);
+ e.target.focus({preventScroll:true});
+ lista29.scrollTop+=fila.getBoundingClientRect().top-lista29.getBoundingClientRect().top-(lista29.clientHeight-fila.offsetHeight)/2;
+};
+function arrastra29(){
+ const g=gesto29;if(!g)return;
+ const rect=lista29.getBoundingClientRect();
+ const borde=Math.min(48,rect.height/4);
+ const velocidad=g.y<rect.top+borde?-1:g.y>rect.bottom-borde?1:0;
+ if(velocidad)lista29.scrollTop+=velocidad*8;
+ const y=Math.min(rect.bottom-2,Math.max(rect.top+2,g.y));
+ const destino=Array.from(lista29.children).findIndex(f=>{
+  const r=f.getBoundingClientRect();return r.top<=y&&r.bottom>y
+ });
+ if(destino>=0)coloca29(g.fila,destino);
+ g.raf=requestAnimationFrame(arrastra29);
+}
+lista29.onpointerdown=e=>{
+ const asa=e.target.closest(".asa29");
+ if(!asa||gesto29||e.button!==0||!e.isPrimary)return;
+ e.preventDefault();lista29.setPointerCapture(e.pointerId);
+ const fila=asa.parentElement;
+ gesto29={fila,id:e.pointerId,y:e.clientY,inicio:borrador29.indexOf(fila.dataset.code)};
+ fila.classList.add("moviendo29");arrastra29();
+};
+lista29.onpointermove=e=>{if(gesto29?.id===e.pointerId)gesto29.y=e.clientY};
+function termina29(cancelar){
+ const g=gesto29;if(!g)return;
+ cancelAnimationFrame(g.raf);gesto29=null;
+ if(cancelar)coloca29(g.fila,g.inicio);
+ g.fila.classList.remove("moviendo29");
+}
+lista29.onpointerup=e=>{if(gesto29?.id===e.pointerId)termina29(false)};
+lista29.onpointercancel=lista29.onlostpointercapture=e=>{if(gesto29?.id===e.pointerId)termina29(true)};
+panel29.onclose=()=>termina29(true);
+
 const archivoListo=iniciaArchivo();
 vista(location.hash.slice(1)==="partido"?"inicio":location.hash.slice(1));
 if(location.hash==="#partido")history.replaceState(null,"","#inicio");

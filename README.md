@@ -1,4 +1,4 @@
-# Pronósticos de fútbol · v27
+# Pronósticos de fútbol · v29
 
 ## Instalar en el mismo proyecto de Vercel
 
@@ -6,7 +6,7 @@
 2. Si ya funciona PitchAPI en este dispositivo, se conserva la configuración. Si necesitas cambiar la clave, abre Ajustes, pega una clave nueva de PitchAPI y pulsa Guardar clave. Comprueba que aparece «Guardada en este dispositivo». La conexión se prueba después. Si el proveedor no responde, puedes tocar Probar conexión sin volver a pegar la clave. Revoca cualquier clave que hayas compartido. Puedes sustituirla o eliminarla desde Ajustes. No hace falta configurar variables en Vercel. Si ya hay una clave del servidor se usa como alternativa cuando no hay clave local.
 3. La clave queda en el almacenamiento local sin cifrar de este navegador. Se envía en una cabecera al servidor de tu app para consultar PitchAPI. Usa HTTPS y un dispositivo personal. Borrarla de la app no revoca la clave en PitchAPI. Sin clave, se mantienen los CSV.
 
-Si el menú aún pone «Verificar y guardar», la app sigue usando la versión anterior. Comprueba el despliegue y vuelve a abrir la dirección de producción. No borres los datos del sitio si quieres conservar las previas. En la portada aparece v27.
+Si el menú aún pone «Verificar y guardar», la app sigue usando la versión anterior. Comprueba el despliegue y vuelve a abrir la dirección de producción. No borres los datos del sitio si quieres conservar las previas. En la portada aparece v29.
 
 Una clave guardada puede ser inválida o no tener acceso a determinados datos. Si aparece un error, revisa el aviso. 401 indica que se ha rechazado el acceso, 403 que falta permiso, 429 que hay un límite de consultas y 502 o 504 que ha fallado la comunicación con el proveedor. En caso de 404 o 405 comprueba que api/pitch.js esté desplegado junto a la web. No compartas la clave al pedir ayuda.
 
@@ -17,6 +17,18 @@ Entra en una ficha y toca Equipos. En Todo y Goles verás las medias de xG a fav
 «Partidos con xG» indica cuántos encuentros de la muestra tienen el dato para ambos equipos. Por ejemplo, 7/10 significa que se han promediado siete. Si falta toda la muestra aparece un guion. El xG puede completarse si llega información de partidos anteriores. Los pronósticos ya guardados se conservan.
 
 Se aprovechan los CSV y los datos disponibles de PitchAPI. Cuando hay cobertura se buscan estadísticas que falten entre los diez encuentros anteriores de cada equipo. El plan o la liga pueden limitar los datos. Los goles previstos del resumen se siguen calculando con Poisson y pueden diferir de las medias históricas de xG.
+
+## Ordenar ligas
+
+En Ajustes o en Partidos → Vista y orden, toca Ordenar ligas. Arrastra las tres rayas o toca el número para elegir un puesto. Si llevas la fila hasta el borde, la lista se desplaza. Puedes mezclar ligas de Europa y América. Pulsa Guardar para aplicar el orden a Partidos y al selector de Ligas y estadísticas. Se conserva en este navegador y dominio. Cancelar descarta los cambios. Restablecer seguido de Guardar recupera el orden y los grupos originales.
+
+Guardar activa la vista Por liga. Puedes volver a ordenar por probabilidad cuando quieras sin perder tu lista. Cada día solo se muestran las ligas con partidos disponibles.
+
+## América · Primera división
+
+En Ligas y estadísticas, con el orden original, busca el grupo América. Incluye Liga MX, Liga Profesional argentina, MLS, Liga 1 de Perú y las primeras divisiones de Brasil, Colombia, Chile, Ecuador, Paraguay, Bolivia y Venezuela. Las fechas y horas se muestran en horario peninsular español. Los partidos aparecen en la agenda cuando hay encuentros disponibles para la fecha seleccionada.
+
+Configura PitchAPI en Ajustes para las once competiciones. La app consulta el catálogo por país y nombre, y carga la temporada actual. Si no está disponible, México, Argentina, Brasil y MLS también admiten los CSV de Football-Data. Las cuotas dependen de que el CSV contenga el encuentro y coincidan los equipos y la fecha. Se mantienen los filtros de mercados existentes. Los datos pueden ser insuficientes al comenzar la temporada. La clasificación estadística no reproduce los criterios oficiales de conferencias, fases o eliminatorias.
 
 ## Diseño móvil
 
