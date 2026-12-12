@@ -397,22 +397,38 @@ function condiciones(H,A){ // con los datos disponibles en ese momento (P)
    const tot=R.reduce((x,r)=>x+pts(r),0)/R.length,u=R.slice(-5).reduce((x,r)=>x+pts(r),0)/5;
    if(Math.abs(u-tot)>=1)out.push({k:"racha",txt:`${e} lleva ${coma(u.toFixed(1))} puntos por partido en los últimos 5, frente a ${coma(tot.toFixed(1))} de media`})}}
  return out}
-function backtest(){ // repite cada partido jugado de la temporada con solo los datos anteriores
+let REYSIL=null; // apuesta rey elegida por analizaCore en modo silencioso (la usa el backtest)
+function btHasta(B,t){ // el historial tal como estaba antes de un partido (para reabrir partidos pasados)
+ const picks=B.picks.filter(x=>x.t<t),rl=B.reyList.filter(x=>x.t<t),REY={n:rl.length,ok:rl.filter(x=>x.o).length,sp:rl.reduce((a,x)=>a+x.p,0)};
+ return{...B,picks,reyList:rl,rey:REY,nP:B.ms.filter(x=>x.t<t&&x.us).length}}
+function backtest(){ // repite cada partido jugado de la temporada con solo los datos anteriores, con la misma lógica que la ficha
  const clave=$("liga").value+"|"+P.length+"|"+(P.length?P[P.length-1].t:0);
  if(BT&&BT.clave===clave)return BT;
- const ALL=P,picks=[],bins={},REY={n:0,ok:0,sp:0};let nP=0;
+ const ALL=P,picks=[],bins={},REY={n:0,ok:0,sp:0},reyList=[],reyNo=[],ms=[];let nP=0;
+ const BTc={clave:"parcial",picks,bins,nP:0,rey:REY,reyList,reyNo,ms},ODDS0=ODDS;
+ let pend=[]; // resultados de partidos ya evaluados que aún no cuentan para los de su mismo día
+ const vuelca=t=>{pend=pend.filter(f=>{if(f.t<t){f.fn();return false}return true})};
+ ODDS=null; // no hay cuotas históricas: se ignoran las del partido que se esté mirando
+ try{
  for(const m of ALL.filter(r=>r.s===sAct)){P=ALL.filter(r=>r.t<m.t);if(P.length<30){P=ALL;continue}
+  vuelca(m.t);
   const cs=[...new Set(condiciones(m.h,m.a).map(c=>c.k))];
-  RR=m;SIL=true;CAND=[];
-  try{analizaCore(m.h,m.a,m)}finally{SIL=false;P=ALL;RR=null}
-  const vis=new Set();let us=false;
-  for(const[t,p,cat,o]of CAND){if(o==null||vis.has(t))continue;vis.add(t);
-   const k=cat+"|"+Math.min(9,Math.floor(p*10)),b=bins[k]=bins[k]||{n:0,sp:0,ok:0};b.n++;b.sp+=p;if(o)b.ok++;
-   if(p>=0.62&&p<=0.93){picks.push({cat,p,o,cs});us=true}}
-  if(us)nP++;
-  let rey=null;for(const[t,p,cat,o]of CAND){if(o==null||p<.66||p>.82)continue;if(!rey||p>rey.p)rey={p,o}}
-  if(rey){REY.n++;REY.sp+=rey.p;if(rey.o)REY.ok++}}
- BT={clave,picks,bins,nP,rey:REY};return BT}
+  RR=m;SIL=true;CAND=[];REYSIL=null;BT=BTc; // la fiabilidad se calcula solo con los partidos anteriores
+  try{analizaCore(m.h,m.a,m)}finally{SIL=false;P=ALL;RR=null;BT=null}
+  const cand=CAND.slice(),rs=REYSIL,key=m.h+"|"+m.a+"|"+m.t;
+  pend.push({t:m.t,fn:()=>{
+   const vis=new Set();let us=false;
+   for(const[t,p,cat,o]of cand){if(o==null||vis.has(t))continue;vis.add(t);
+    const k=cat+"|"+Math.min(9,Math.floor(p*10)),b=bins[k]=bins[k]||{n:0,sp:0,ok:0};b.n++;b.sp+=p;if(o)b.ok++;
+    if(p>=0.62&&p<=0.93){picks.push({cat,p,o,cs,t:m.t});us=true}}
+   if(us)nP++;BTc.nP=nP;
+   ms.push({t:m.t,us});
+   // la apuesta rey registrada es la que la app habría mostrado antes del partido
+   if(rs&&rs.o!=null){REY.n++;REY.sp+=rs.p;if(rs.o)REY.ok++;reyList.push({k:key,nom:rs.nom,p:rs.p,o:rs.o,t:m.t})}
+   else if(!rs)reyNo.push(key)}})}
+ vuelca(Infinity);
+ }finally{ODDS=ODDS0}
+ BT={clave,picks,bins,nP,rey:REY,reyList,reyNo,ms};return BT}
 function cal(p,cat){return p} // desactivada: corregir cada mercado por separado rompía la coherencia entre mercados
 function cal_viejo(p,cat){
  if(SIL||PAS||!BT)return p;const b=BT.bins[cat+"|"+Math.min(9,Math.floor(p*10))];if(!b||b.n<15)return p;
@@ -490,7 +506,7 @@ function ajustar0(kh,ka){
 const lamb=(m,H,A)=>[m.mh*(m.aH[H]??m.att[H]??1)*(m.dA[A]??m.def[A]??1),m.ma*(m.aA[A]??m.att[A]??1)*(m.dH[H]??m.def[H]??1)];
 
 /* ---------------- piezas de la vista ---------------- */
-const pct=p=>Math.round(p*100)+" %",cuota=p=>p>0.02?(1/p).toFixed(2):"–";
+const alza=x=>(Math.ceil(x*100-1e-9)/100).toFixed(2),pct=p=>Math.round(p*100)+" %",cuota=p=>p>0.02?(1/p).toFixed(2):"–";
 const mk=o=>o===true?' <b class="ok">✓</b>':o===false?' <b class="ko">✗</b>':"";
 const fila=(t,p,o)=>`<div class="row"><div class="t"><i style="width:${(p*100).toFixed(1)}%"></i><span>${t}${mk(o)}</span></div><div class="p">${pct(p)}</div><div class="c">${cuota(p)}</div></div>`;
 const cab=`<div class="hd"><span>Mercado</span><span>Prob.</span><span>Cuota justa</span></div>`;
@@ -504,7 +520,7 @@ let CAND=[],CAT="",RR=null,SIL=false; // mercados, categoría, partido real (si 
 const evalua=ev=>{if(!RR||!ev)return null;const o=ev(RR);return o===null||o===undefined?null:!!o};
 const add=(t,p,ev,id)=>{const o=evalua(ev);p=cal(p,CAT);CAND.push([t,p,CAT,o,id,ev]);return fila(esc(t),p,o)};
 const sinNaN=(...v)=>v.some(x=>x===undefined||isNaN(x));
-function bloqueOU(nombre,m,d,n=2,val,soloCerca=1.2){return cabOU+lineas(m,n).map(l=>{const p=cal(masDe(l,m,d),CAT);
+function bloqueOU(nombre,m,d,n=2,val,soloCerca=1.6){return cabOU+lineas(m,n).map(l=>{const p=cal(masDe(l,m,d),CAT);
  const o=evalua(val&&(r=>{const v=val(r);return isNaN(v)?null:v>l}));
  const g25=nombre==="goles"&&l===2.5,vO=val&&(r=>{const v=val(r);return isNaN(v)?null:v>l}),vU=val&&(r=>{const v=val(r);return isNaN(v)?null:v<l});if(Math.abs(l-m)<=soloCerca)CAND.push([`Más de ${coma(l)} ${nombre}`,p,CAT,o,g25?"O25":null,vO],[`Menos de ${coma(l)} ${nombre}`,1-p,CAT,o==null?null:!o,g25?"U25":null,vU]);return filaOU(l,p,o)}).join("")}
 
@@ -549,17 +565,19 @@ function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
 let TAB="resumen",VEN="todo",ULT=null;
 let ODDS=null;
 function analizar(){const H=$("loc").value,A=$("vis").value,f=FX.find(m=>m.h===H&&m.a===A&&m.t>=Date.now()-864e5);ODDS=f&&f.od?f.od:null;analiza(H,A,null)}
-function analiza(H,A,pasado){irDetalle();try{backtest()}catch(e){BT=null}const ALL=P;RR=pasado&&pasado.ok?ALL.find(r=>r.t===pasado.t&&r.h===H&&r.a===A)||null:null;if(pasado)P=P.filter(r=>r.t<pasado.t);try{analizaCore(H,A,pasado)}finally{if(ULT)ULT.P=P;P=ALL;RR=null}}
+function esperP(m,H,A,kh,ka){ // goles esperados del modelo + ajuste por cara a cara, sobre los datos P actuales (lo usan la ficha y la lista)
+ let[l,v]=lamb(m,H,A);
+ const hv=P.filter(r=>(r.h===H&&r.a===A)||(r.h===A&&r.a===H)).slice(-6).filter(r=>!isNaN(r[kh])&&!isNaN(r[ka]));
+ if(hv.length){const w=hv.length/(hv.length+12);let x=0,y=0;hv.forEach(r=>{if(r.h===H){x+=r[kh];y+=r[ka]}else{x+=r[ka];y+=r[kh]}});l=(1-w)*l+w*x/hv.length;v=(1-w)*v+w*y/hv.length}
+ return[l,v]}
+function analiza(H,A,pasado){irDetalle();try{backtest()}catch(e){BT=null}const ALL=P;RR=pasado&&pasado.ok?ALL.find(r=>r.t===pasado.t&&r.h===H&&r.a===A)||null:null;const BT0=BT;if(pasado){P=P.filter(r=>r.t<pasado.t);if(BT0&&BT0.reyList)BT=btHasta(BT0,pasado.t)}try{analizaCore(H,A,pasado)}finally{if(ULT)ULT.P=P;P=ALL;RR=null;BT=BT0}}
 function analizaCore(H,A,pasado){PAS=!!pasado;
  const res=$("res");CAND=[];
  if(H===A){if(SIL)return;res.innerHTML=`<div class="card">Elige dos equipos distintos.</div>`;return}
  const C=clasificacion(),pos=e=>C.pos[e]?C.pos[e]+"º":"–",eH=esc(H),eA=esc(A);
  const h2h=P.filter(r=>(r.h===H&&r.a===A)||(r.h===A&&r.a===H)).slice(-6);
  const wH=h2h.length/(h2h.length+12);
- const esper=(m,kh,ka)=>{let[l,v]=lamb(m,H,A);
-  const hv=h2h.filter(r=>!isNaN(r[kh])&&!isNaN(r[ka]));
-  if(hv.length){const w=hv.length/(hv.length+12);let x=0,y=0;hv.forEach(r=>{if(r.h===H){x+=r[kh];y+=r[ka]}else{x+=r[ka];y+=r[kh]}});l=(1-w)*l+w*x/hv.length;v=(1-w)*v+w*y/hv.length}
-  return[l,v]};
+ const esper=(m,kh,ka)=>esperP(m,H,A,kh,ka);
  const mg=ajustar("hg","ag");
  if(!mg){if(SIL)return;res.innerHTML=`<div class="card">Hacen falta al menos 30 partidos jugados. Carga también la temporada anterior.</div>`;return}
  const[lh,la]=esper(mg,"hg","ag");
@@ -610,7 +628,6 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const ta=bloqueStat("Tarjetas","tarjetas","hk","ak")+`<p class="mute">Tarjetas = amarillas + rojas. El árbitro influye mucho y la fuente no lo trae en la mayoría de ligas: tómalo con más cautela que los goles.</p>`;
  const ti=bloqueStat("Tiros a puerta","tiros a puerta","ph","pa")+bloqueStat("Tiros totales","tiros","th","ta")+bloqueStat("Faltas","faltas","hf","af");
 
- if(SIL)return;
  /* --- EQUIPOS --- */
  const filasEq=()=>{const a=statsEquipo(H,VEN==="todo"?"todo":"casa"),b=statsEquipo(A,VEN==="todo"?"todo":"fuera");
   const f=(x,d=2)=>isNaN(x)?"–":x.toFixed(d),p=x=>isNaN(x)?"–":Math.round(x*100)+" %";
@@ -662,17 +679,18 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const fiable=c=>!Object.keys(FI).length||(FI[c]&&FI[c].n>=15&&FI[c].dif>=-3);
  let rey=null;for(const{c,sc}of Object.values(fams)){const[t,p,cat,o,id,evc]=c,mo=ODDS&&id?ODDS[id]:null,val=!!(mo&&p*mo-1>=.05);
   if(contra(evc,p))continue;if(MQ&&id&&MQ[id]!=null&&Math.abs(p-MQ[id])>=.10)continue;
-  if(!val&&(p<.66||p>.82||!fiable(cat)))continue;const s2=sc+(val?.1:0);if(!rey||s2>rey.s2)rey={c,s2,mo,val}}
+  if(mo&&p*mo<1)continue;if(!val&&(p<.66||p>.82||!fiable(cat)))continue;const s2=sc+(val?.1:0);if(!rey||s2>rey.s2)rey={c,s2,mo,val}}
+ if(SIL){REYSIL=rey?{nom:rey.c[0],p:rey.c[1],o:rey.c[3]}:null;return}
  const hist=BT&&BT.rey&&BT.rey.n>=10?`<p class="rh">Esta temporada la apuesta rey acertó <b>${BT.rey.ok} de ${BT.rey.n}</b> (${pct(BT.rey.ok/BT.rey.n)}; decía de media ${pct(BT.rey.sp/BT.rey.n)}).</p>`:"";
  const reyHTML=rey?(()=>{const[t,p,cat,o,rid,ev]=rey.c,[lo,hi]=rango(p);return`<div class="rey"><div class="rk">La apuesta rey</div><div class="rt">${esc(t)}${mk(o)}</div>
   <div class="rd">Probabilidad <b>${pct(p)}</b> · cuota justa <b>${lo.toFixed(2)}</b> ${et(cat)}</div>${eqHist(ev).replace('class="t5d eqh"','class="rd"')}${mqTxt(rid,p).replace('class="t5d"','class="rd"')}
-  <div class="rd">Tiene valor si tu casa paga <b>${hi.toFixed(2)} o más</b> (5 % de margen). Por debajo de ${lo.toFixed(2)}, a la larga pierdes.${rey.mo?` Cuota media del mercado: <b>${rey.mo.toFixed(2)}</b>${rey.val?" (tiene valor)":""}.`:""}</div>
+  <div class="rd">Tiene valor si tu casa paga <b>${alza(hi)} o más</b> (5 % de margen). Por debajo de ${lo.toFixed(2)}, a la larga pierdes.${rey.mo?` Cuota media del mercado: <b>${rey.mo.toFixed(2)}</b>${rey.val?" (tiene valor)":""}.`:""}</div>
   <p class="rp">${rey.val?"Elegida porque la cuota del mercado está por encima de lo que vale según los datos.":"Es la más sólida de las que pagan al menos 1,22 (probabilidad entre 66 y 82 %): los datos de los dos equipos no la contradicen y el mercado no la ve muy distinta."} La etiqueta «${FI[cat]?FI[cat].et[0]:"pocos datos"}» mide al modelo en toda la liga, no al equipo.</p>${hist.replace("la apuesta rey acertó","la apuesta rey (en todos los partidos de la liga) acertó")}</div>`})()
   :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ninguna apuesta combina fiabilidad y una cuota que merezca la pena. Mejor no forzar.</p>${hist}</div>`;
  const top5=t5.length?card("Top 5 apuestas del modelo",pasado?"Las 5 que habría recomendado antes del partido, con su resultado.":"De más a menos fiable según los datos y lo que ha acertado esta temporada. Escribe la cuota de tu casa y te digo si compensa.",
   reyHTML+`<ol class="t5">${t5.map(({c:[t,p,cat,o,id,evf]})=>{const[lo,hi]=rango(p),min=hi,mo=ODDS&&id?ODDS[id]:null,ev=mo?p*mo-1:null;
    return`<li><div class="t5h"><b>${esc(t)}</b> ${et(cat)}${mk(o)}</div>
-   <div class="t5d">Probabilidad ${pct(p)} · cuota justa <b>${lo.toFixed(2)}</b> · valor desde <b>${hi.toFixed(2)}</b></div>${contra(evf,p)?`<div class="t5d"><span class="ko"><b>⚠ Los datos de los equipos no lo respaldan</b></span> (se cumplió bastante menos de lo que dice el modelo).</div>`:""}${eqHist(evf)}${mqTxt(id,p)}
+   <div class="t5d">Probabilidad ${pct(p)} · cuota justa <b>${lo.toFixed(2)}</b> · valor desde <b>${alza(hi)}</b></div>${contra(evf,p)?`<div class="t5d"><span class="ko"><b>⚠ Los datos de los equipos no lo respaldan</b></span> (se cumplió bastante menos de lo que dice el modelo).</div>`:""}${eqHist(evf)}${mqTxt(id,p)}
    ${mo?`<div class="t5d">Cuota media del mercado: <b>${mo.toFixed(2)}</b> → ${ev>=.05?`<span class="ok"><b>tiene valor (+${Math.round(ev*100)} %)</b></span>`:ev>=0?"valor mínimo, no merece la pena":`<span class="ko">no compensa (${Math.round(ev*100)} %)</span>`}</div>`:""}
    ${pasado?"":`<div class="t5c"><label>Cuota de tu casa <input class="cq" data-p="${p}" inputmode="decimal" placeholder="ej. ${(min+.1).toFixed(2)}"></label><span class="vd"></span></div>`}</li>`}).join("")}</ol>
   <p class="sub" style="margin:8px 0 0">Cuota justa = 1 ÷ probabilidad. «Valor desde» deja un 5 % de margen por si el modelo se equivoca. La casilla de cuota es opcional. Que tenga valor no asegura ganar esa apuesta: significa que, repetida muchas veces, compensa si los porcentajes son buenos.</p>`):"";
@@ -740,21 +758,23 @@ function parseFixAll(txt,extra){
   const od={};for(const k in O){const x=O[k]>=0?parseFloat(v[O[k]]):NaN;if(x>1)od[k]=x}
   out.push({code,t:d.getTime(),tm:c.tm>=0?(v[c.tm]||"").trim():"",h:(v[c.h]||"").trim(),a:(v[c.a]||"").trim(),od})}
  return out}
-function calcPartido(c,m){const k=c+"|"+m.h+"|"+m.a+"|"+m.t;if(k in CALC)return CALC[k];const rows=CACHE[c];if(!rows)return null;
+function calcPartido(c,m){const k=c+"|"+m.h+"|"+m.a+"|"+m.t;if(k in CALC)return CALC[k];const rows0=CACHE[c];if(!rows0)return null;
+ // si el partido ya se jugó, solo cuentan los resultados anteriores a él (igual que en la ficha)
+ const jugado=rows0.some(r=>r.t===m.t&&r.h===m.h&&r.a===m.a),rows=jugado?rows0.filter(r=>r.t<m.t):rows0;
  const SP=P,SS=sAct,SL=LK;let out=null;
  try{if(rows.length){P=rows;sAct=Math.max(...rows.map(r=>r.s));LK=c;
   const mg=ajustar("hg","ag");
   if(mg&&(m.h in mg.att)&&(m.a in mg.att)){
-   const[lh,la]=lamb(mg,m.h,m.a);
+   const[lh,la]=esperP(mg,m.h,m.a,"hg","ag");
    let p1=0,px=0,p2=0,bt=0,o15=0,o25=0,s=0;
-   for(let i=0;i<10;i++)for(let j=0;j<10;j++){const q=pois(i,lh)*pois(j,la);s+=q;if(i>j)p1+=q;else if(i===j)px+=q;else p2+=q;if(i&&j)bt+=q;if(i+j>1)o15+=q;if(i+j>2)o25+=q}
+   for(let i=0;i<9;i++)for(let j=0;j<9;j++){const q=pois(i,lh)*pois(j,la);s+=q;if(i>j)p1+=q;else if(i===j)px+=q;else p2+=q;if(i&&j)bt+=q;if(i+j>1)o15+=q;if(i+j>2)o25+=q}
    out={lh,la,p1:p1/s,px:px/s,p2:p2/s,btts:bt/s,o15:o15/s,o25:o25/s};
-   const ex=(kh,ka)=>{const q=ajustar(kh,ka);return q&&(m.h in q.att)?lamb(q,m.h,m.a):null};
+   const ex=(kh,ka)=>{const q=ajustar(kh,ka);return q&&(m.h in q.att)?esperP(q,m.h,m.a,kh,ka):null};
    out.cor=ex("hc","ac");out.tar=ex("hk","ak")}
   const act=rows.filter(r=>r.s===sAct),pts=(r,e)=>{const cc=r.h===e,a=cc?r.hg:r.ag,b=cc?r.ag:r.hg;return a>b?3:a===b?1:0};
   const ppp=(R,e)=>R.length?R.reduce((x,r)=>x+pts(r,e),0)/R.length:null;
   out=out||{};out.ppH=ppp(act.filter(r=>r.h===m.h),m.h);out.ppA=ppp(act.filter(r=>r.a===m.a),m.a);
-  const rr=rows.find(r=>r.t===m.t&&r.h===m.h&&r.a===m.a);out.real=rr?rr.hg+"-"+rr.ag:null}
+  const rr=rows0.find(r=>r.t===m.t&&r.h===m.h&&r.a===m.a);out.real=rr?rr.hg+"-"+rr.ag:null}
  }finally{P=SP;sAct=SS;LK=SL}
  return CALC[k]=out}
 function dato(s,m){const od=m.od||{},n2=x=>x?x.toFixed(2):"–";
