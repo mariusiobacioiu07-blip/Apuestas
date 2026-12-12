@@ -1,0 +1,79 @@
+// Adaptador de solo lectura. No incluir credenciales en las URL, las respuestas ni los registros.
+const memory=new Map(),pending=new Map(),minute=[];
+let day="",used=0,wait=0;
+const leagues=new Set("l_0ErfuF l_3kyHLd l_4WFCIZ l_4DWyTT l_0ahLw8 l_1W6idJ l_0ALvwF l_0jy5yE l_1Isor4 l_3hvsne l_3FJFUl l_0275VP l_4H43wr l_4QexZg l_2L6d1F l_0S1uaf l_3xwVF2 l_1LMdEO l_49Zmno l_0uqFK8 l_1XsMdH l_3zsMpo l_4d6Bwl l_214sqK l_0kSJLz l_2Mh0jT l_3Ci5Cg l_1eJSA7".split(" "));
+function ruta(op,id){
+ if(op==="day"&&/^\d{4}-\d\d-\d\d$/.test(id)&&Math.abs(Date.parse(id)-Date.now())<10*86400000)return ['date/'+id+'?status=all',120];
+ if(op==="league"&&leagues.has(id))return ['leagues/'+id+'/matches?status=all',1800];
+ if(!/^m_[a-zA-Z0-9]{3,24}$/.test(id))return;
+ const limits={live:20,stats:900,events:900,lineups:600,advanced:3600};
+ if(Object.hasOwn(limits,op))return ['matches/'+id+'/'+op,limits[op]];
+}
+const team=t=>({id:t?.id,name:t?.name});
+const row=x=>({id:x.id,l:x.league?.id,h:team(x.home_team),a:team(x.away_team),utc:x.time_utc,status:x.status,hg:x.score_home,ag:x.score_away});
+const line=t=>t?{formation:t.formation,confirmed:t.confirmed===true,names:(t.starters||[]).map(x=>x.name).filter(Boolean)}:null;
+const events=l=>(l||[]).map(x=>({type:x.event_type||x.type,min:x.minute,add:x.minute_added??x.added,period:x.period,team:x.team_id,name:x.player?.name||x.player_in?.name,out:x.player_out?.name,detail:x.detail,own:x.is_own_goal}));
+function stats(items){
+ const out=Object.create(null);
+ for(const {key,home,away} of items||[]){
+  if(!key)continue;
+  const n=x=>x==null||x===""||!Number.isFinite(parseFloat(x))?null:parseFloat(x);
+  out[key]=[n(home),n(away)];
+ }
+ return out;
+}
+function compact(op,d){
+ if(op==="day"||op==="league")return d.matches.map(row);
+ if(op==="stats")return Object.fromEntries(d.periods.map(p=>[p.period,stats(p.groups.flatMap(g=>g.items))]));
+ if(op==="events")return events(d.events);
+ if(op==="lineups")return [line(d.home),line(d.away)];
+ if(op==="advanced")return d.teams.map(x=>({id:x.team.id,ppda:x.defending?.ppda,tilt:x.territory?.field_tilt,xt:x.possession_value?.xt_total,vaep:x.possession_value?.vaep_total}));
+ if(op==="live")return {...row(d),id:d.match_id,live:d.live,clock:d.clock,stamp:d.fetched_at,stale:d.stale,age:d.age_seconds,
+ stats:{All:stats(d.stats),FirstHalf:stats(d.stats_halves?.first),SecondHalf:stats(d.stats_halves?.second)},
+ events:events(d.events),lineups:[line(d.lineups?.home),line(d.lineups?.away)]};
+}
+async function load(path,op,key){
+ const now=Date.now(),date=new Date(now).toISOString().slice(0,10);
+ if(day!==date){day=date;used=0}
+ while(minute.length&&now-minute[0]>=60000)minute.shift();
+ if(used>=12000||now<wait||minute.length>=50)throw 429;
+ used++;minute.push(now);
+ const r=await fetch('https://api.pitchapi.dev/v1/'+path,{headers:{'X-API-KEY':key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(14000)});
+ if(r.status===429)wait=now+Math.max(60,Number(r.headers.get("retry-after"))||60)*1000;
+ if(!r.ok)throw r.status;
+ try{
+  const result=await r.json(),data=result?.data??result;
+  if((op==="day"||op==="league")&&Array.isArray(data))return {data:data.map(row),at:Date.now()};
+  if(!data)throw Error();
+  return {data:compact(op,data),at:Date.now()};
+ }catch{throw "FORMAT"}
+}
+module.exports=async(req,res)=>{
+ res.setHeader("Cache-Control","private, no-store");
+ const local=req.method==="POST";
+ if(!local&&req.method!=="GET")return res.status(405).end();
+ const supplied=req.headers?.["x-pitch-key"]||req.headers?.authorization?.replace(/^Bearer /,"");
+ const key=local?(typeof supplied==="string"&&/^pk_live_[A-Za-z0-9_-]{10,180}$/.test(supplied)?supplied:null):process.env.PITCHAPI_API_KEY?.trim();
+ if(!key)return res.status(503).json({error:local?"MISSING_HEADER":"NO_KEY"});
+ const {op,id}=req.query;
+ const info=typeof op==="string"&&typeof id==="string"&&ruta(op,id);
+ if(!info)return res.status(400).json({error:"INVALID"});
+ const [path,ttl]=info;
+ const scope=require("node:crypto").createHash("sha256").update(key).digest("hex")+":"+path;
+ try{
+  let result=memory.get(scope);
+  if(!result||Date.now()-result.at>=ttl*1000){
+   if(!pending.has(scope))pending.set(scope,load(path,op,key).finally(()=>pending.delete(scope)));
+   result=await pending.get(scope);
+   if(memory.size>=300)memory.delete(memory.keys().next().value);
+   memory.set(scope,result);
+  }
+  if(!local)res.setHeader("Cache-Control","public, max-age=0, must-revalidate");
+  if(!local)res.setHeader("Vercel-CDN-Cache-Control","public, s-maxage="+Math.max(1,ttl-Math.ceil((Date.now()-result.at)/1000)));
+  return res.status(200).json(result);
+ }catch(e){
+  const status=e?.name==="TimeoutError"?504:[401,403,404,429,503,504].includes(e)?e:502;
+  if(status===429)res.setHeader("Retry-After","60");
+  return res.status(status).json({error:e==="FORMAT"?"FORMAT":status===401?"KEY":status===429?"LIMIT":"PITCH"});
+ }
+};
