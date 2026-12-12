@@ -39,7 +39,7 @@ function ruta(op,id){
  if(op==="catalog"&&["america","ligas30"].includes(id))return ["leagues",86400];
  if(op==="pacifico"&&Object.hasOwn(pacifico,id))return ["pacifico/"+id,1800];
  if(op==="america"&&Object.hasOwn(america,id))return ["america/"+id,1800];
- if(op==="day"&&/^\d{4}-\d\d-\d\d$/.test(id)&&Math.abs(Date.parse(id)-Date.now())<10*86400000)return ['date/'+id+'?status=all',120];
+ if(op==="day"&&/^\d{4}-\d\d-\d\d$/.test(id)&&Date.parse(id)>=Date.now()-34*86400000&&Date.parse(id)<Date.now()+10*86400000)return ['date/'+id+'?status=all',120];
  if(op==="league"&&leagues.has(id))return ['leagues/'+id+'/matches?status=all',1800];
  if(!/^m_[a-zA-Z0-9]{3,24}$/.test(id))return;
  const limits={live:20,stats:900,events:900,lineups:600,advanced:3600};
