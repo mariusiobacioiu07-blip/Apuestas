@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pronósticos de fútbol</title>
-<meta name="theme-color" content="#222325">
+<meta name="theme-color" content="#0b2148">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · v26</p>
+</ol><p class="mute">Football-Data y PitchAPI · v27</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -238,7 +238,7 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 </style>
 <nav class="bn" aria-label="Navegación principal"><button data-ir="inicio"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5M12 15.5V20M2 9h3v6H2M22 9h-3v6h3"/></svg>Partidos</button><button data-ir="liga"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10h5v10M9 20V4h6v16M15 20v-7h5v7M2 20h20"/></svg>Ligas y estadísticas</button><button id="ajustes"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.4"/><circle cx="15.5" cy="12" r="2.4"/><circle cx="9.5" cy="18" r="2.4"/></svg>Ajustes</button></nav>
 <dialog id="preferencias" aria-labelledby="prefTitulo"><div class="fila23"><h2 id="prefTitulo">Ajustes</h2><button id="cerrar23" aria-label="Cerrar" autofocus>×</button></div>
-<section class="apariencia"><h3>Pantalla</h3><div class="grupo24"><span>Color</span><div><button data-elige="tono" value="suave">Suave</button><button data-elige="tono" value="noche">Noche</button></div></div><div class="grupo24"><span>Tamaño</span><div><button data-elige="tam" value="mini">Mini</button><button data-elige="tam" value="compacto">Compacto</button><button data-elige="tam" value="normal">Normal</button></div></div></section>
+<section class="apariencia"><h3>Pantalla</h3><div class="grupo24"><span>Color</span><div><button data-elige="tono" value="suave">Claro</button><button data-elige="tono" value="noche">Noche</button></div></div><div class="grupo24"><span>Tamaño</span><div><button data-elige="tam" value="mini">Mini</button><button data-elige="tam" value="compacto">Compacto</button><button data-elige="tam" value="normal">Normal</button></div></div></section>
 <form id="form23" autocomplete="off"><h3>PitchAPI</h3><div id="activo23"></div>
 <label for="clave23">Clave de acceso</label><div class="fila23"><input id="clave23" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off"><button type="button" id="revela">Mostrar</button></div>
 <p>La clave se guarda en este navegador y pasa por tu servidor para consultar PitchAPI. Usa un dispositivo personal.</p>
@@ -343,7 +343,7 @@ dialog{padding:15px;width:min(93%,420px);border-radius:16px;max-height:88dvh;bor
 </style>
 <style>
 /* V25. La franja del sistema es parte del encabezado, incluso al desplazar la ficha. */
-:root{--top-inset:env(safe-area-inset-top,0px);--bottom-inset:env(safe-area-inset-bottom,0px);--margen25:calc(var(--top-inset) + 10px);--alto25:calc(var(--margen25) + 53px);--negro:#222325;--bg:#f6f5f8;--card:#fff;--ink:#27292c;--mute:#5e6167;--line:#dedfe2;--bar:#ededee;--soft:#dfebdd;--g2:#236546;--g:#315942;--accent:var(--g2);--verde:#c7dfbe;--equipo:#545e77;--borde:#d1d2d5;--edge:10px;--calor1:#fde9e8;--calor2:#f6eee7;--calor3:#f6f5ce;--calor4:#c6dcbf;--calor5:#9acdb5;--safe:calc(var(--bottom-inset) + 7px)}
+:root{--top-inset:env(safe-area-inset-top,0px);--bottom-inset:env(safe-area-inset-bottom,0px);--margen25:calc(var(--top-inset) + 10px);--alto25:calc(var(--margen25) + 53px);--negro:#0b2148;--bg:#f6f5f8;--card:#fff;--ink:#27292c;--mute:#5e6167;--line:#dedfe2;--bar:#ededee;--soft:#dfebdd;--g2:#236546;--g:#315942;--accent:var(--g2);--verde:#c7dfbe;--equipo:#545e77;--borde:#d1d2d5;--edge:10px;--calor1:#fde9e8;--calor2:#f6eee7;--calor3:#f6f5ce;--calor4:#c6dcbf;--calor5:#9acdb5;--safe:calc(var(--bottom-inset) + 7px)}
 :root[data-tono=noche]{--bg:#242527;--card:#303134;--ink:#eeeef1;--mute:#c2c3ca;--line:#47484c;--bar:#393a3e;--soft:#384f42;--verde:#405f4b;--equipo:#48536a;--borde:#505156;--negro:#191a1c;--calor1:#58393a;--calor2:#52463d;--calor3:#505036;--calor4:#3a5542;--calor5:#295847}
 @media(display-mode:standalone) and (orientation:portrait) and (max-width:480px){:root{--margen25:calc(max(10px,var(--top-inset)) + 11px);--safe:calc(max(13px,var(--bottom-inset)) + 6px)}}
 html{background:var(--negro);scroll-padding-top:calc(var(--alto25) + 43px);scroll-padding-bottom:calc(52px + var(--safe))}
@@ -468,6 +468,40 @@ body:has(#ligaCard:not([hidden])) #cal25{visibility:hidden}
   .datosEquipo25 tbody td:not(:first-child){font-size:min(12px,var(--size))}
   .datosEquipo25 thead th:not(:first-child){font-size:11px;padding-inline:1px}
 }
+/* V27 · Blanco frío, superficies redondeadas y navegación flotante */
+:root{--bg:#f4f8ff;--card:#fff;--ink:#101d35;--mute:#475b76;--line:#dce7f5;--borde:#c8daf2;--bar:#edf5ff;--negro:#0b2148;--equipo:#1555c8;--g:#006f56;--g2:#007454;--soft:#ccffec;--verde:#96f4d0;--neg:#c82343;--rose:#ffe3ea;--gold:#924400;--sand:#fff1cf;--calor1:#ffb6c1;--calor2:#ffcea0;--calor3:#ffed80;--calor4:#aff5a9;--calor5:#54e7b6;--azul:#0857ce;--tinte:#dfedff;--sombra:0 3px 12px #16468a0c}
+:root[data-tono=noche]{--bg:#081223;--card:#101f36;--ink:#f6faff;--mute:#bacbe4;--line:#263c59;--borde:#354e70;--bar:#192e4a;--negro:#071932;--equipo:#164aac;--azul:#8fcaff;--tinte:#173862;--g2:#4cffbf;--soft:#10473f;--verde:#08624e;--calor1:#87233e;--calor2:#793908;--calor3:#605100;--calor4:#24602d;--calor5:#00634c}
+body{background:var(--bg);padding-bottom:calc(76px + var(--safe))}
+header,.atras,.tabs,#franja24{background:var(--negro)}
+#franja24,.tabs{border-radius:0 0 21px 21px;padding-bottom:4px}
+#dias button,.tabs button{border-radius:22px}
+#dias button[aria-pressed=true],.tabs button[aria-selected=true],nav.bn button[aria-current=page]{background:#0863ef;color:white;box-shadow:inset 0 1px 1px #ffffff57}
+#dias button[aria-pressed=true] small{color:white}
+#dias button[aria-pressed=true]:after,.tabs button[aria-selected=true]:after{display:none}
+#cal25,#hoyAct,#volver,#captura23{border-radius:50%;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff26}
+#cal25{width:42px}
+nav.bn{bottom:var(--safe);margin:auto;width:min(94%,510px);padding:5px;border-radius:36px;border:1px solid #ffffff50;background:color-mix(in srgb,var(--negro) 90%,transparent);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);box-shadow:0 5px 19px #06183236,inset 0 1px 1px #ffffff30}
+nav.bn button{border-radius:26px;color:#e3efff}
+#filtros{margin:9px 0;background:var(--card);border:1px solid var(--line);border-radius:19px}
+#filtros summary,#elegido,#filtros svg,.pt .pc{color:var(--azul)}
+#hoyList{margin:0}
+.lg,.card,.ver,.ojo,.vs,.rey,.t5,.balance23>div,.jnav,dialog{border-radius:19px}
+.lg,#panel>.card,#res>.card,.ver,#filtros{box-shadow:var(--sombra)}
+.lg{border:1px solid var(--borde);overflow:hidden;margin-bottom:12px}
+.lgh{background:var(--tinte);color:var(--azul);border-top:0;font-weight:650}
+.lgn{border-radius:15px;background:#075ce0;color:white;min-width:23px;text-align:center}
+.pt,.ley25{padding-inline:5px}
+.pt:last-child{border-bottom:0}
+.pt:active{background:var(--tinte)}
+.pp,.t3.tf .pp,.r,.t5 strong{border-radius:8px;font-weight:650}
+.pp.fg,.r.G,.t3.tf .pp.fg{background:#008356;color:white}
+.pp.fy,.r.E,.t3.tf .pp.fy{background:#ffbf10;color:#3a2300}
+.pp.fr,.r.P,.t3.tf .pp.fr{background:#df2041;color:white}
+.fe .feh,#panel>.card>h3:first-child,#res>.card>h3:first-child,.ver h3:first-child{border-radius:18px 18px 0 0}
+.seg,.fgs,.jl button,.btn,select,.jnav button,.grupo24 button,.acciones24 button{border-radius:13px}
+.seg button,.fgs button,.seg button[aria-pressed=true],.fgs button[aria-pressed=true]{border-radius:11px}
+.seg button[aria-pressed=true],.fgs button[aria-pressed=true],.grupo24 button[aria-pressed=true]{background:#075ce0;color:white}
+.datosEquipo25 thead th{top:calc(var(--alto25) + 43px)}
 </style>
 <script>
 {
@@ -1058,15 +1092,27 @@ $("res").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(b.dataset.fg){FG=b.dataset.fg;const y=window.scrollY;pinta();window.scrollTo(0,y)}});
 $("go").onclick=iniciarManual;
 /* ---------------- pantallas: inicio, liga y partido ---------------- */
-let VISTA="inicio",PREV="inicio";
+let VISTA="inicio",PREV="inicio",retorno27=null;
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+function restaurar27(pos){
+ const fila=pos.clave&&Array.from($("hoyList").querySelectorAll(".pt")).find(b=>{
+  const m=LISTA[+b.dataset.k];return m&&firma(m.code,m)===pos.clave
+ });
+ const y=fila?window.scrollY+fila.getBoundingClientRect().top-pos.top:pos.y;
+ window.scrollTo(0,Math.max(0,y));
+}
 function vista(v){document.body.classList.remove("captura");$("captura23").setAttribute("aria-label","Vista compacta");$("captura23").setAttribute("aria-pressed",false);if(!["inicio","liga","partido"].includes(v))v="inicio";
+ const vuelta=VISTA==="partido"&&v===retorno27?.vista?retorno27:null;
+ if(v!=="partido")retorno27=null;
  if(v!=="partido"&&VISTA!=="partido")PREV=v;VISTA=v;
  const head=document.querySelector("header h1");head.textContent=v==="liga"?"Ligas y estadísticas":"Partidos";
  if(v==="inicio")requestAnimationFrame(()=>{if(!cinta.dataset.manual)pintaHoy()});if(v!=="partido"){seleccion=null;pintado++;if(v==="liga")temporadaPitch($("liga").value)}
  $("hoyCard").hidden=v!=="inicio";$("ligaCard").hidden=v!=="liga";$("partCard").hidden=v!=="liga";$("detalle").hidden=v!=="partido";
  document.querySelectorAll("nav.bn button").forEach(b=>b.toggleAttribute("aria-current",false)||(b.dataset.ir===(v==="partido"?PREV:v)&&b.setAttribute("aria-current","page")));
- window.scrollTo(0,0)}
-function irDetalle(){if(VISTA!=="partido"){PREV=VISTA;if(location.hash!=="#partido")location.hash="partido";else vista("partido")}}
+ if(vuelta)restaurar27(vuelta);else window.scrollTo(0,0)}
+function irDetalle(fila,m){if(VISTA!=="partido"){
+ if(!retorno27)retorno27={vista:VISTA,y:window.scrollY,clave:fila?firma(m.code,m):null,top:fila?.getBoundingClientRect().top};
+ PREV=VISTA;if(location.hash!=="#partido")location.hash="partido";else vista("partido")}}
 window.addEventListener("hashchange",()=>vista(location.hash.slice(1)));
 document.querySelector("nav.bn").addEventListener("click",e=>{const b=e.target.closest("button[data-ir]");if(b)location.hash=b.dataset.ir});
 $("volver").onclick=()=>{location.hash=PREV||"inicio"};
@@ -1202,7 +1248,7 @@ $("dato").onchange=()=>{DATO=$("dato").value;try{localStorage.setItem("fut_dato"
 $("forma").value=FORMA;$("orden").value=ORD;
 $("forma").onchange=()=>{FORMA=$("forma").value;try{localStorage.setItem("fut_forma",FORMA)}catch(e){}pintaHoy()};
 $("orden").onchange=()=>{ORD=$("orden").value;try{localStorage.setItem("fut_orden",ORD)}catch(e){}pintaHoy()};
-$("hoyList").addEventListener("click",e=>{const b=e.target.closest("button.pt");if(b){const m=LISTA[+b.dataset.k];if(m)abre22(m.code,m)}});
+$("hoyList").addEventListener("click",e=>{const b=e.target.closest("button.pt");if(b){const m=LISTA[+b.dataset.k];if(m)abre22(m.code,m,b)}});
 $("hoyAct").onclick=()=>inicio22(true);
 $("res").addEventListener("input",e=>{const q=e.target.closest(".cq");if(!q)return;const v=parseFloat(q.value.replace(",",".")),p=+q.dataset.p,o=q.closest(".t5c").querySelector(".vd");
  if(!(v>1)){o.textContent="";o.className="vd";return}const ev=p*v-1;
@@ -1661,9 +1707,9 @@ function mostrar(m,keep=false){
  pintaDirecto();
  if(keep)window.scrollTo(0,pos);
 }
-async function abre22(c,item){
+async function abre22(c,item,fila){
  const version=++pintado;
- seleccion=null;titulo25(item.h+" vs "+item.a,c);irDetalle();
+ seleccion=null;titulo25(item.h+" vs "+item.a,c);irDetalle(fila,item);
  const cambio=$("liga").value!==c;
  $("liga").value=c;try{localStorage.setItem("fut_liga",c)}catch{}
  $("res").innerHTML='<div class="card">Cargando '+esc(item.h)+' – '+esc(item.a)+'…</div>';
@@ -1893,7 +1939,7 @@ $('form23').onsubmit=e=>{
 function aspecto24(k,v){
  document.documentElement.dataset[k]=v;
  document.querySelectorAll('[data-elige="'+k+'"]').forEach(b=>b.setAttribute("aria-pressed",b.value===v));
- if(k==="tono")document.querySelector('meta[name=theme-color]').content='#222325';
+ if(k==="tono")document.querySelector('meta[name=theme-color]').content=v==='noche'?'#071932':'#0b2148';
 }
 for(const [k,d] of [['tono','suave'],['tam','compacto']])aspecto24(k,lectura('vista24'+k)||d);
 dialogo.addEventListener("click",e=>{

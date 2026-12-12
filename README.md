@@ -1,4 +1,4 @@
-# Pronósticos de fútbol · v26
+# Pronósticos de fútbol · v27
 
 ## Instalar en el mismo proyecto de Vercel
 
@@ -6,7 +6,7 @@
 2. Si ya funciona PitchAPI en este dispositivo, se conserva la configuración. Si necesitas cambiar la clave, abre Ajustes, pega una clave nueva de PitchAPI y pulsa Guardar clave. Comprueba que aparece «Guardada en este dispositivo». La conexión se prueba después. Si el proveedor no responde, puedes tocar Probar conexión sin volver a pegar la clave. Revoca cualquier clave que hayas compartido. Puedes sustituirla o eliminarla desde Ajustes. No hace falta configurar variables en Vercel. Si ya hay una clave del servidor se usa como alternativa cuando no hay clave local.
 3. La clave queda en el almacenamiento local sin cifrar de este navegador. Se envía en una cabecera al servidor de tu app para consultar PitchAPI. Usa HTTPS y un dispositivo personal. Borrarla de la app no revoca la clave en PitchAPI. Sin clave, se mantienen los CSV.
 
-Si el menú aún pone «Verificar y guardar», la app sigue usando la versión anterior. Comprueba el despliegue y vuelve a abrir la dirección de producción. No borres los datos del sitio si quieres conservar las previas. En la portada aparece v26.
+Si el menú aún pone «Verificar y guardar», la app sigue usando la versión anterior. Comprueba el despliegue y vuelve a abrir la dirección de producción. No borres los datos del sitio si quieres conservar las previas. En la portada aparece v27.
 
 Una clave guardada puede ser inválida o no tener acceso a determinados datos. Si aparece un error, revisa el aviso. 401 indica que se ha rechazado el acceso, 403 que falta permiso, 429 que hay un límite de consultas y 502 o 504 que ha fallado la comunicación con el proveedor. En caso de 404 o 405 comprueba que api/pitch.js esté desplegado junto a la web. No compartas la clave al pedir ayuda.
 
@@ -20,11 +20,13 @@ Se aprovechan los CSV y los datos disponibles de PitchAPI. Cuando hay cobertura 
 
 ## Diseño móvil
 
+Al volver de una ficha se recupera la posición de la lista. Si el partido ya no está disponible, se usa el desplazamiento anterior.
+
 En Equipos, las cifras de General, Local y Visitante comparten un margen fijo dentro de cada columna, tanto en la ficha como en el modo de captura.
 
 La cabecera y la navegación inferior reservan espacio al sistema del móvil. Desliza las pestañas de una ficha para llegar a Clasificación. La vista de Equipos usa monogramas del club. Los colores de las tablas de probabilidad indican la magnitud de la probabilidad calculada. Una celda verde no implica rentabilidad.
 
-En Ajustes puedes cambiar la paleta entre Suave y Noche y elegir Mini, Compacto o Normal. Se inicia con Suave y Compacto. Toca el calendario para elegir un día. También puedes deslizar la franja de fechas o usar las flechas para ver otros días disponibles.
+En Ajustes puedes cambiar la paleta entre Claro y Noche y elegir Mini, Compacto o Normal. Se inicia con Claro y Compacto. Toca el calendario para elegir un día. También puedes deslizar la franja de fechas o usar las flechas para ver otros días disponibles.
 
 En Partidos, toca Vista y orden para cambiar el dato y la ordenación. En Ligas y estadísticas puedes navegar por jornada, ver el ranking o consultar el balance. En la ficha toca la Apuesta rey o cada fila del Top 5 para ver más datos. Vista compacta oculta los menús para hacer una captura del apartado abierto. Pulsa Salir para recuperar los controles.
 
