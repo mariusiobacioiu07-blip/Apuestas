@@ -697,7 +697,7 @@ $("volver").onclick=()=>{location.hash=PREV||"inicio"};
 
 /* ---------------- partidos del día de todas las ligas ---------------- */
 const CACHE={},CALC={},NOMBRE=Object.fromEntries(LIGAS),PAIS_A=Object.fromEntries(Object.entries(PAIS).map(([k,v])=>[v,k]));
-let LK=null,TODOS=[],DIA=null,DATO="cuotas",FORMA="sede",ORD="liga";
+let LK=null,TODOS=[],LISTA=[],DIA=null,DATO="cuotas",FORMA="sede",ORD="liga";
 try{FORMA=localStorage.getItem("fut_forma")||"sede";ORD=localStorage.getItem("fut_orden")||"liga"}catch(e){}
 const DATOS=[["cuotas","Cuotas 1X2 del mercado"],["prob","Probabilidad 1X2 del modelo"],["o15","Más de 1,5 goles"],["o25","Más de 2,5 goles"],["btts","Ambos marcan"],["xg","Goles esperados"],["cor","Córners esperados"],["tar","Tarjetas esperadas"]];
 try{DATO=localStorage.getItem("fut_dato")||"cuotas"}catch(e){}
@@ -760,12 +760,16 @@ function valOrden(s,m){const od=m.od||{};if(DATO==="cuotas")return od["1"]&&od["
  if(DATO==="prob")return Math.max(s.p1,s.p2);if(DATO==="xg")return s.lh+s.la;if(DATO==="cor")return s.cor?s.cor[0]+s.cor[1]:-1;if(DATO==="tar")return s.tar?s.tar[0]+s.tar[1]:-1;return s[DATO]}
 function pintaHoy(){
  const hoy=new Date();hoy.setHours(0,0,0,0);const H0=hoy.getTime(),dia=864e5;
- const dias=[...new Set(TODOS.map(m=>m.t))].filter(t=>t>=H0-dia).sort((a,b)=>a-b);
+ // partidos de los últimos 7 días, sacados de los resultados de cada liga
+ const ya=new Set(TODOS.map(m=>m.code+"|"+m.h+"|"+m.a+"|"+m.t)),pas=[];
+ for(const c in CACHE)for(const r of CACHE[c]||[])if(r.t>=H0-7*dia&&r.t<H0+dia&&!ya.has(c+"|"+r.h+"|"+r.a+"|"+r.t))pas.push({code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{}});
+ LISTA=[...TODOS,...pas];
+ const dias=[...new Set(LISTA.map(m=>m.t))].filter(t=>t>=H0-7*dia).sort((a,b)=>a-b);
  if(!dias.length){$("dias").innerHTML="";$("hoyList").innerHTML="";$("hoyNota").textContent="No hay partidos publicados ahora mismo. La fuente publica la jornada los martes y los viernes por la tarde.";return}
  if(!DIA||!dias.includes(DIA))DIA=dias.includes(H0)?H0:(dias.find(t=>t>=H0)||dias[dias.length-1]);
  $("dias").innerHTML=dias.map(t=>{const d=new Date(t),n=t===H0?"Hoy":Math.abs(t-H0-dia)<36e5*2?"Mañana":Math.abs(t-H0+dia)<36e5*2?"Ayer":`${DIAS[d.getDay()]} ${f2(d.getDate())}/${f2(d.getMonth()+1)}`;return`<button data-d="${t}" aria-pressed="${t===DIA}">${n}</button>`}).join("");
- const fila=(c,m,s,lig)=>`<button class="pt" data-k="${TODOS.indexOf(m)}"><span class="ph">${esc(m.h)}</span>${pp(fpp(c,m.h,"h"))}<span class="pc">${s&&s.real?s.real:esc(horaES(m.tm)||"–")}</span>${pp(fpp(c,m.a,"a"))}<span class="pa">${esc(m.a)}</span><span class="pd">${lig?`<span class="dim">${esc(NOMBRE[c])}</span> · `:""}${dato(s,m)}</span></button>`;
- const ms=TODOS.filter(m=>m.t===DIA),pp=x=>x==null?`<span class="pp">–</span>`:`<span class="pp ${x>=2?"fg":x>=1.2?"fy":"fr"}">${x.toFixed(2)}</span>`;
+ const fila=(c,m,s,lig)=>`<button class="pt" data-k="${LISTA.indexOf(m)}"><span class="ph">${esc(m.h)}</span>${pp(fpp(c,m.h,"h"))}<span class="pc">${s&&s.real?s.real:esc(horaES(m.tm)||"–")}</span>${pp(fpp(c,m.a,"a"))}<span class="pa">${esc(m.a)}</span><span class="pd">${lig?`<span class="dim">${esc(NOMBRE[c])}</span> · `:""}${dato(s,m)}</span></button>`;
+ const ms=LISTA.filter(m=>m.t===DIA),pp=x=>x==null?`<span class="pp">–</span>`:`<span class="pp ${x>=2?"fg":x>=1.2?"fy":"fr"}">${x.toFixed(2)}</span>`;
  $("hoyList").innerHTML=LIGAS.map(l=>l[0]).filter(c=>ms.some(m=>m.code===c)).map(c=>{const L=ms.filter(m=>m.code===c).sort((a,b)=>(a.tm||"").localeCompare(b.tm||""));
   return`<div class="lg"><div class="lgh"><span>${esc(NOMBRE[c])}</span><span class="lgn">${L.length}</span></div>${L.map(m=>{const s=calcPartido(c,m);
    return fila(c,m,s)}).join("")}</div>`}).join("");
@@ -780,9 +784,9 @@ async function cargaHoy(forzar){
   if(!txt){try{const o=JSON.parse(localStorage.getItem(k)||"null");if(o)txt=o.txt}catch(e){}}
   if(txt)txts.push([txt,arch!=="fixtures"])}
  TODOS=txts.flatMap(([t,ex])=>parseFixAll(t,ex));
- if(!TODOS.length){$("hoyList").innerHTML="";$("hoyNota").textContent="Los partidos de todas las ligas solo se cargan solos en la versión instalada en Vercel. Aquí puedes elegir una liga abajo.";return}
+ if(!TODOS.length&&!txts.length&&apiOK===false){$("hoyList").innerHTML="";$("hoyNota").textContent="Los partidos de todas las ligas solo se cargan solos en la versión instalada en Vercel. Aquí puedes elegir una liga en «Ligas y estadísticas».";return}
  pintaHoy();
- const codes=[...new Set(TODOS.map(m=>m.code))];let i=0;
+ const codes=[...new Set([...TODOS.map(m=>m.code),...LIGAS.map(l=>l[0])])];let i=0;
  const w=async()=>{while(i<codes.length){const c=codes[i++];await cargaLiga(c);pintaHoy()}};
  await Promise.all([w(),w(),w()])}
 async function abrirPartido(m){irDetalle();
@@ -798,7 +802,7 @@ $("dato").onchange=()=>{DATO=$("dato").value;try{localStorage.setItem("fut_dato"
 $("forma").value=FORMA;$("orden").value=ORD;
 $("forma").onchange=()=>{FORMA=$("forma").value;try{localStorage.setItem("fut_forma",FORMA)}catch(e){}pintaHoy()};
 $("orden").onchange=()=>{ORD=$("orden").value;try{localStorage.setItem("fut_orden",ORD)}catch(e){}pintaHoy()};
-$("hoyList").addEventListener("click",e=>{const b=e.target.closest("button.pt");if(b)abrirPartido(TODOS[+b.dataset.k])});
+$("hoyList").addEventListener("click",e=>{const b=e.target.closest("button.pt");if(b)abrirPartido(LISTA[+b.dataset.k])});
 $("hoyAct").onclick=()=>{for(const k in CACHE)delete CACHE[k];for(const k in CALC)delete CALC[k];cargaHoy(true)};
 $("res").addEventListener("input",e=>{const q=e.target.closest(".cq");if(!q)return;const v=parseFloat(q.value.replace(",",".")),p=+q.dataset.p,o=q.closest(".t5c").querySelector(".vd");
  if(!(v>1)){o.textContent="";o.className="vd";return}const ev=p*v-1;
