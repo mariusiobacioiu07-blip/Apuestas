@@ -158,7 +158,9 @@ const V35 = (() => {
   return Array.from(b);
  }
  const calibrated=['Gshots','GMVshotElo','GMXshotElo','K','C','S'];
- const safeSeed=(s,t)=>s>=2024&&s<=2026&&day(t)>Date.parse(ajustes35.fin[s-1])/864e5;
+ // Coeficientes archivados: temporadas 2024–2026. Desde 2027 se reutilizan los de 2026 (ajustados solo con temporadas anteriores: sin información futura).
+ const fitYear=s=>Math.min(s,2026)-2024;
+ const safeSeed=(s,t)=>s>=2024&&day(t)>Date.parse(ajustes35.fin[Math.min(s-1,2026)])/864e5;
  const annualCache=new Map(),dailyCache=new Map();
  const rowIds=new WeakMap();let serial=0;
  function signature(rows){return rows.map(rowId).join(',')}
@@ -186,7 +188,7 @@ const V35 = (() => {
  function annual(code,s,t,pool,native){
   const seeded=safeSeed(s,t),group=code+'_'+s;
   if(seeded&&ajustes35.dispersion[group])return {
-   beta:Object.fromEntries(calibrated.map(k=>[k,ajustes35.fits[k][s-2024]])),dr:ajustes35.dispersion[group],source:'laboratorio · temporadas anteriores'};
+   beta:Object.fromEntries(calibrated.map(k=>[k,ajustes35.fits[k][fitYear(s)]])),dr:ajustes35.dispersion[group],source:'laboratorio · temporadas anteriores'};
   const previous=Object.entries(pool).map(([c,rows])=>[c,rows.filter(r=>r.s<s&&day(r.t)<day(t)).sort((a,b)=>a.t-b.t)]);
   const key=code+'|'+s+'|'+seeded+'|'+previous.map(([c,r])=>c+signature(r)).join('|');
   if(annualCache.has(key))return annualCache.get(key);
@@ -208,7 +210,7 @@ const V35 = (() => {
      if(c!==code||k.startsWith('G'))continue;
      let prev=null;
      if(calibrated.includes(k)){
-      if(safeSeed(m.s,m.t))prev=ajustes35.fits[k][m.s-2024];
+      if(safeSeed(m.s,m.t))prev=ajustes35.fits[k][fitYear(m.s)];
       else if(previous.some(([,rr])=>rr.some(v=>v.s<m.s))){
        const pk=c+'|'+m.s+'|'+day(m.t);
        if(!priorFits.has(pk))priorFits.set(pk,annual(c,m.s,m.t,Object.fromEntries(previous),native).beta);
@@ -223,7 +225,7 @@ const V35 = (() => {
     }
    }
   }
-  for(const k of calibrated)beta[k]=seeded?ajustes35.fits[k][s-2024]:regress(samples[k]||[]);
+  for(const k of calibrated)beta[k]=seeded?ajustes35.fits[k][fitYear(s)]:regress(samples[k]||[]);
   for(const [k,a] of Object.entries(residual)){
    const v=a.sq/a.n;if(a.pairs&&v>0)dr[k]=[clip(v,.65,3),clip(a.xy/a.pairs/v,-.32,.32)];
   }
