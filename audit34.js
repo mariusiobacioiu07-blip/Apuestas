@@ -1,4 +1,5 @@
-importScripts("ajustes35.js","motores35.js?v=372","nucleo37.js?v=372","pako_deflate.min.js","zip36.js?v=363");
+importScripts("ajustes35.js","motores35.js?v=374","nucleo37.js?v=374","pako_deflate.min.js","zip36.js?v=363");
+eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
 const catalogo30={...AM28,...AP30};
@@ -122,6 +123,7 @@ function condiciones(H,A){ // con los datos disponibles en ese momento (P)
    const tot=R.reduce((x,r)=>x+pts(r),0)/R.length,u=R.slice(-5).reduce((x,r)=>x+pts(r),0)/5;
    if(Math.abs(u-tot)>=1)out.push({k:"racha",txt:`${e} lleva ${coma(u.toFixed(1))} puntos por partido en los últimos 5, frente a ${coma(tot.toFixed(1))} de media`})}}
  return out}
+let seleccion=null; // partido de la ficha (solo para los pronósticos previos automáticos)
 let REYSIL=null; // apuesta rey elegida por analizaCore en modo silencioso (la usa el backtest)
 function btHasta(B,t){ // el historial tal como estaba antes de un partido (para reabrir partidos pasados)
  const picks=B.picks.filter(x=>x.t<t),rl=B.reyList.filter(x=>x.t<t),REY={n:rl.length,ok:rl.filter(x=>x.o).length,sp:rl.reduce((a,x)=>a+x.p,0)};
@@ -448,7 +450,7 @@ function record(m,info,prior){
  const meta=prior?.m||m;
  const data={id:key,proveedorId:m.pid||meta.pid||null,fecha:isoLocal(m.t),horaMadrid:meta.kick?madrid.format(meta.kick).slice(-5):horaES(meta.tm)||null,
  continente:AM28[code34]?"América":code34==="JPN"?"Asia":code34==="AUS"?"Oceanía":"Europa",pais,liga:name,codigo:code34,local:m.h,visitante:m.a,final:m.hg+"-"+m.ag,
- primera:sinNaN(m.hh,m.ha)?null:m.hh+"-"+m.ha,segunda:sinNaN(m.h2,m.a2)?null:m.h2+"-"+m.a2,motor,version:prior?(prior.motor||"legado sin versión"):version34(),tipo:prior?"previo registrado":"reconstrucción",registro:iso(prior?.at),
+ primera:sinNaN(m.hh,m.ha)?null:m.hh+"-"+m.ha,segunda:sinNaN(m.h2,m.a2)?null:m.h2+"-"+m.a2,motor,version:prior?(prior.motor||"legado sin versión"):version34(),tipo:prior?"previo registrado":"reconstrucción",registro:iso(prior?.at),capturaPrevia:prior?(prior.capturaN||1):null,guardadoAutomatico:prior?!!prior.auto:null,
  anteriores:prior?null:P.length,xgLocal:prior?prior.lh:info?.lh??null,xgVisitante:prior?prior.la:info?.la??null,
  estado:!info&&!prior?"incompleto":"calculado",error:null,calculado:iso(Date.now()),nucleo:NUCLEO37,modalidad:job.modo==="registrados"?"pronósticos guardados antes del partido":"lo que muestra la app (reconstrucción)",rey:null,top:Array(5).fill(null),pronosticos:[]};
  data.parametros=prior?(prior.parametros||null):info?parameters35(info,m):missingModels35.get(version34()+"|"+key)||null;
@@ -647,9 +649,35 @@ function finish(){
 }
 V35.setProgress(p=>postMessage({phase:code34+" · "+version34()+" · entrenando "+p.liga+" · "+p.partidosEntrenados+" partidos"}));
 const transfer36=p=>Object.values(p).map(x=>x.d[0].buffer);
+
+// V37.4 · pronósticos previos automáticos: la misma ficha que vería el usuario antes del inicio, calculada aquí para no bloquear la interfaz.
+function previas37(d){
+ const out=[],saved={code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT};
+ try{
+  code34=d.code;motor35=d.motor;opt34=d.motor!==0;ref33=false;
+  offers34.clear();fixed34.clear();for(const q of d.quotes)offers34.set(q.key,q);for(const f of d.fixed||[])fixed34.set(f.key,f);
+  const rows=d.rows.slice().sort((a,b)=>a.t-b.t);BT=null;
+  for(const m of d.fixtures){
+   try{
+    sAct=m.s;P=rows.filter(r=>r.t<m.t);if(P.length<30){out.push({key:m.key,motivo:"historial insuficiente"});continue}
+    hook34=null;target34=null;SIL=false;
+    try{backtest()}catch{BT=null}
+    seleccion=m;statsOnly34=false;inputs34(m.key,instante(m));if(!quote34)ODDS=m.od||null;
+    RR=null;let info=null;hook34=x=>{info=x};SIL=true;CAND=[];
+    analizaCore(m.h,m.a,null);
+    if(!info){out.push({key:m.key,motivo:"sin cálculo"});continue}
+    const rec=x=>[x[0],x[1],x[2]];
+    out.push({key:m.key,s:{at:Date.now(),motor:V35.names[d.motor],parametros:info.prediction?.trace??null,captura:quote34,candidatos:info.cand.map(x=>[...rec(x),x[4]]),od:ODDS?{...ODDS}:null,sa:sAct,
+     fi:info.FI,rey:info.rey?rec(info.rey.c):null,val:info.rey?.val,mo:info.rey?.mo,t5:info.t5.map(x=>rec(x.c)),top:info.top.map(rec),lh:info.lh,la:info.la,nucleo:NUCLEO37},n:P.length});
+   }catch(e){out.push({key:m.key,motivo:"error: "+String(e&&e.message||e)})}
+  }
+ }finally{({code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT}=saved)}
+ return out;
+}
 self.onmessage=({data:d})=>{
  try{
-  if(d.init){job=d;unavailable=[];postMessage({ready:true})}
+  if(d.previa){job={pool:d.pool||{},full:false,since:Infinity,engines:[d.motor]};postMessage({previa:previas37(d),code:d.code,id:d.id})}
+  else if(d.init){job=d;unavailable=[];postMessage({ready:true})}
   else if(d.final){
    const st=d.state;sums=new Map(st.sums);moves=new Map(st.moves);diff=st.diff;
    for(const k of Object.keys(paired))delete paired[k];Object.assign(paired,st.paired);

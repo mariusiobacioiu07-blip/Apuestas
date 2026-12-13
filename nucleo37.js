@@ -1,5 +1,7 @@
-// Núcleo compartido de cálculo y selección (ficha de la app y exportación usan este mismo archivo).
-const NUCLEO37="37.2";
+// Núcleo compartido de cálculo y selección: la ficha de la app y la exportación ejecutan este mismo código.
+// Se evalúa dentro del ámbito de cada uno (index.html lo hace dentro de su bloque principal) para usar sus mismas variables.
+function NUCLEO37_FUENTE(){
+var NUCLEO37="37.4";
 function bloqueOU(nombre,m,d,n=2,val,soloCerca=1.6,extra=null,pmf=null){return cabOU+lineas(m,n).map(l=>{
  const p=cal(pmf?V35.tail(pmf,l):masDe(l,m,d),CAT),g25=nombre==="goles"&&l===2.5;
  const vO=val&&(r=>superaLinea(val(r),l,extra?extra(r):0));
@@ -144,7 +146,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   if(contra(evc,p)||p<.66||(!opt34&&p>.82)||!fiable(cat))continue;
   if(!rey||sc>rey.s2)rey={c,s2:sc,mo:price34(c,H,A)};
  }
- if(SIL){if(target34){RR=target34;for(const c of CAND)c[3]=evalua(c[5])}if(hook34)hook34({lh,la,t5,rey,FI,H,A,pen,fams,contra,fiable,prediction,pg,N,s1h,s1a,MF,M1,M2,HF,mas1,igu,mas2});REYSIL=rey?{nom:rey.c[0],p:rey.c[1],o:rey.c[3]}:null;return}
+ if(SIL){if(target34){RR=target34;for(const c of CAND)c[3]=evalua(c[5])}if(hook34)hook34({lh,la,t5,rey,FI,H,A,pen,fams,contra,fiable,prediction,pg,N,s1h,s1a,MF,M1,M2,HF,mas1,igu,mas2,top,cand:CAND});REYSIL=rey?{nom:rey.c[0],p:rey.c[1],o:rey.c[3]}:null;return}
  if(replay)rey=replay.rey?{c:restaurar(replay.rey),mo:replay.mo,val:replay.val}:null;
  fija22(H,A,t5,rey,top,FI,lh,la,prediction?.trace);
  const hist=BT&&BT.rey&&BT.rey.n>=10?`<p class="rh">En simulación histórica la apuesta rey acertó <b>${BT.rey.ok} de ${BT.rey.n}</b> (${pct(BT.rey.ok/BT.rey.n)}; decía de media ${pct(BT.rey.sp/BT.rey.n)}).</p>`:"";
@@ -195,3 +197,6 @@ function comoSeCalcula37(){
  if(motor35>=2)return p("Motor "+esc(V35.names[motor35])+": fuerzas por equipo con remates y regresión archivada; recuentos con IntegralFD cuando hay datos. Sin IA.");
  return p("Para cada equipo se estiman los goles y las demás estadísticas disponibles, corrigiendo por la calidad de cada rival y por si jugó en casa o fuera. Los partidos recientes pesan más (uno de hace 5 meses pesa la mitad). Se mezclan con el cara a cara y se pasan a probabilidades con Poisson para los goles y la binomial negativa cuando hay mayor dispersión. Sin IA.");
 }
+
+}
+function fuenteNucleo37(){const s=String(NUCLEO37_FUENTE);return s.slice(s.indexOf("{")+1,s.lastIndexOf("}"))}
