@@ -1,4 +1,4 @@
-importScripts("ajustes35.js","motores35.js?v=36");
+importScripts("ajustes35.js","motores35.js?v=36","pako_deflate.min.js","zip36.js?v=361");
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
 const catalogo30={...AM28,...AP30};
@@ -663,7 +663,7 @@ function group(x,scope,k,v,c){
  if(c.resultado==="nulo"){a.nulos++;return}
  const y=+(c.resultado==="acierto"),p=c.pCalibrada??c.pOriginal;
  a.aciertos+=y;a.fallos+=1-y;a.sp+=p;a.bs+=(p-y)**2;a.ll-=Math.log(Math.max(1e-15,y?p:1-p));
- if(c.cuotaReal){a.conCuota++;a.beneficio+=y*c.cuotaReal-1;if(k==="total"){if(!moves.has(a))moves.set(a,[]);moves.get(a).push([x.fecha,y*c.cuotaReal-1])}}
+ if(c.cuotaReal){a.conCuota++;a.beneficio+=y*c.cuotaReal-1;if(k==="total"){if(!moves.has(key))moves.set(key,[]);moves.get(key).push([x.fecha,y*c.cuotaReal-1])}}
 }
 const cobertura36={};
 function cover36(x){
@@ -718,33 +718,39 @@ const csvRow=r=>r.map(safe).join(";")+"\r\n";
 const csvTable=rows=>new Blob(["\uFEFF",rows.length?csvRow(Object.keys(rows[0])):"",...rows.map(r=>csvRow(Object.values(r)))],{type:"text/csv;charset=utf-8"});
 let header=null;
 const csvIdentity=["id","version","tipo","registro"];
-const paramLines=["\uFEFF"+csvRow([...csvIdentity,"parametros"])],marketLines=["\uFEFF"+csvRow([...csvIdentity,"mercado","probabilidad","observado","lineaFicha","lado","candidata","motivo"])];
-function flush(){
- if(!batch.length)return;
- if(job.fmt==="JSON")chunks.push(new Blob([(chunks.length?",":"")+batch.map(x=>JSON.stringify(x)).join(",")]));
- else{
-  const lines=[],paramsPart=[],marketsPart=[];
-  for(const x of batch){
-   const {pronosticos,parametros,mercadosComunes,lineasFicha,...meta}=x;
-   const identity=[x.id,x.version,x.tipo,x.registro];
-   paramsPart.push(csvRow([...identity,parametros]));
-   for(const [k,[p,y]] of Object.entries(mercadosComunes||{}))marketsPart.push(csvRow([...identity,k,p,y,"","","",""]));
-   for(const l of lineasFicha||[])for(const [lado,p] of [["Más",l.pMas],["Menos",l.pMenos]]){
-    const y=l.observadoMas==null?null:Number(lado==="Más"?l.observadoMas:!l.observadoMas);
-    marketsPart.push(csvRow([...identity,l.mercado,p,y,l.linea,lado,l.candidata,l.motivo]));
-   }
-   for(const c of pronosticos.length?pronosticos:[{}]){
-    const row={...meta,sinRey:x.rey===null,...c};
-    if(!header){header=Object.keys({...row,...details(["",.5,"",null],{h:"zzz",a:"yyy"},null,false,[],""),motivoTop:null,motivoRey:null});lines.push("\uFEFF"+csvRow(header))}
-    lines.push(csvRow(header.map(k=>row[k])))
-   }
-  }
-  chunks.push(new Blob(lines));paramLines.push(new Blob(paramsPart));marketLines.push(new Blob(marketsPart))
+const csvText=rows=>"\uFEFF"+(rows.length?csvRow(Object.keys(rows[0])):"")+rows.map(r=>csvRow(Object.values(r))).join("");
+const HEAD36={aud:null,par:"\uFEFF"+csvRow([...csvIdentity,"parametros"]),mer:"\uFEFF"+csvRow([...csvIdentity,"mercado","probabilidad","observado","lineaFicha","lado","candidata","motivo"])};
+let SEP36=null;
+// Cada registro se serializa y comprime en cuanto se crea. En memoria solo queda una versión ligera para resumen y comparativa.
+function serialize36(x){
+ if(job.fmt==="JSON")return {json:Z36.pack(Z36.seg(JSON.stringify(x)))};
+ const lines=[],paramsPart=[],marketsPart=[];
+ const {pronosticos,parametros,mercadosComunes,lineasFicha,...meta}=x;
+ const identity=[x.id,x.version,x.tipo,x.registro];
+ paramsPart.push(csvRow([...identity,parametros]));
+ for(const [k,[p,y]] of Object.entries(mercadosComunes||{}))marketsPart.push(csvRow([...identity,k,p,y,"","","",""]));
+ for(const l of lineasFicha||[])for(const [lado,p] of [["Más",l.pMas],["Menos",l.pMenos]]){
+  const y=l.observadoMas==null?null:Number(lado==="Más"?l.observadoMas:!l.observadoMas);
+  marketsPart.push(csvRow([...identity,l.mercado,p,y,l.linea,lado,l.candidata,l.motivo]));
  }
- batch=[]
+ for(const c of pronosticos.length?pronosticos:[{}]){
+  const row={...meta,sinRey:x.rey===null,...c};
+  if(!header){header=Object.keys({...row,...details(["",.5,"",null],{h:"zzz",a:"yyy"},null,false,[],""),motivoTop:null,motivoRey:null});HEAD36.aud="\uFEFF"+csvRow(header)}
+  lines.push(csvRow(header.map(k=>row[k])))
+ }
+ return {aud:Z36.pack(Z36.seg(lines.join(""))),par:Z36.pack(Z36.seg(paramsPart.join(""))),mer:Z36.pack(Z36.seg(marketsPart.join("")))};
+}
+function keep36(x){
+ return {id:x.id,motor:x.motor,version:x.version,tipo:x.tipo,estado:x.estado,liga:x.liga,continente:x.continente,fecha:x.fecha,componentes:x.componentes,
+  pronosticos:x.pronosticos.map(c=>({posiciones:c.posiciones,resultado:c.resultado,pOriginal:c.pOriginal,pCalibrada:c.pCalibrada,cuotaReal:c.cuotaReal,mercado:c.mercado,serie:c.serie,seleccion:c.seleccion})),
+  out:serialize36(x)};
 }
 function progress(){postMessage({processed,total:job.total,errors,incomplete})}
 function runLeague(d){
+ sums=new Map(d.sums||[]);moves=new Map();diff=[]; // los totales siguen acumulándose en el mismo orden que una exportación de una sola pasada
+for(const k of Object.keys(paired))delete paired[k];for(const k of Object.keys(cobertura36))delete cobertura36[k];
+ processed=0;errors=0;incomplete=0;unavailable=[];
+ if(d.header){header=d.header;HEAD36.aud="\uFEFF"+csvRow(header)}
  missingModels35.clear();code34=d.code;const rows=d.rows.sort((a,b)=>a.t-b.t),out=new Map(),real=new Map();
  for(const r of rows)if(r.t>=job.since){const key=firma(code34,r);out.set(key,[]);real.set(key,r)}
  offers34.clear();fixed34.clear();for(const q of d.quotes)offers34.set(q.key,q);
@@ -757,8 +763,10 @@ function runLeague(d){
   if(!saved.has(slot))saved.set(slot,[]);
   saved.get(slot).push(s)
  }
- for(const engine of job.engines){
+ for(const engine of d.engines||job.engines){
   motor35=engine;ref33=false;opt34=engine!==0;
+  postMessage({processed,total:job.total,errors,incomplete,engine,phase:code34+" · "+version34()});
+  try{
   for(const season of new Set([...real.values()].map(m=>m.s))){
    AJ.clear();BT=null;sAct=season;const end=Math.max(...[...real.values()].filter(x=>x.s===season).map(x=>x.t));P=rows.filter(m=>m.t<=end);
    failure34=(m,e)=>{errors++;unavailable.push(firma(code34,m)+" "+version34()+" "+String(e))};
@@ -767,42 +775,57 @@ function runLeague(d){
     if(++count34%20===0)postMessage({processed,total:job.total,errors,incomplete,phase:code34+" · "+version34()+" · "+count34+" cálculos"});
     if(RR.t<job.since)return;
     if(AJ.size>200)AJ.clear();const k=firma(code34,RR),list=out.get(k);if(!list)return;
-    list.push(record(RR,info));for(const s of saved.get(engine+k)||[])list.push(record(RR,info,s))
+    list.push(keep36(record(RR,info)));for(const s of saved.get(engine+k)||[])list.push(keep36(record(RR,info,s)))
    };
    try{backtest()}catch(e){errors++;unavailable.push(code34+" "+season+" "+version34()+" "+String(e))}
    for(const [k,m] of real)if(m.s===season){
     const l=out.get(k);
     if(!l.some(x=>x.version===version34()&&x.tipo==="reconstrucción")){
-     P=rows.filter(r=>r.t<m.t);CAND=[];l.push(record(m,null));for(const s of saved.get(engine+k)||[])l.push(record(m,null,s))
+     P=rows.filter(r=>r.t<m.t);CAND=[];l.push(keep36(record(m,null)));for(const s of saved.get(engine+k)||[])l.push(keep36(record(m,null,s)))
     }
    }
    AJ.clear()
   }
+  }catch(e){errors++;unavailable.push(code34+" "+version34()+" · cálculo fallido · "+String(e&&e.message||e));fallos36.push({codigo:code34,motor:version34(),motivo:String(e&&e.message||e)})}
  }
+ const P36={};SEP36??=Z36.pack(Z36.seg(","));
+ const add=(k,p)=>{P36[k]=P36[k]?Z36.cat(P36[k],k==="json"?Z36.cat(SEP36,p):p):p};
  for(const l of out.values()){
   const a=l.filter(x=>x.tipo==="reconstrucción");for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)compare(a[i],a[j]);
   if(a.some(x=>x.estado==="incompleto"))incomplete++;
-  for(const x of l){aggregate(x);batch.push(x)}
-  processed++;if(processed%10===0){flush();progress()}
+  for(const x of l){aggregate(x);for(const k in x.out)add(k,x.out[k]);x.out=null}
+  processed++;if(processed%10===0)progress()
  }
- flush();progress()
+ progress();
+ for(const k in P36)P36[k]=Z36.pack(P36[k]);
+ return P36;
 }
+const fallos36=[];
 function finish(){
- for(const a of sums.values()){let sum=0,peak=0;if(!moves.has(a)){a.maxCaida=null;continue}for(const [,r] of moves.get(a).sort((a,b)=>a[0].localeCompare(b[0]))){sum+=r;peak=Math.max(peak,sum);a.maxCaida=Math.max(a.maxCaida,peak-sum)}}
+ for(const [key,a] of sums){let sum=0,peak=0;if(!moves.has(key)){a.maxCaida=null;continue}for(const [,r] of moves.get(key).sort((a,b)=>a[0].localeCompare(b[0]))){sum+=r;peak=Math.max(peak,sum);a.maxCaida=Math.max(a.maxCaida,peak-sum)}}
  const resumen=Array.from(sums.values(),({sp,bs,ll,pico,lastId,...a})=>{
   const n=a.aciertos+a.fallos;return {...a,beneficio:a.conCuota?a.beneficio:null,acierto:n?a.aciertos/n:null,probabilidadMedia:n?sp/n:null,brier:n?bs/n:null,logLoss:n?ll/n:null,roi:a.conCuota?a.beneficio/a.conCuota:null}
  });
  const comparativa=Object.values(paired);
- const info={cobertura:cobertura36,generado:iso(Date.now()),partidos:processed,incompletos:incomplete,errores:errors,avisos:unavailable,desde:job.since?isoLocal(job.since):null,ligas:job.codes,formatoMercados:"familia/mercado: [probabilidad, resultado 0/1/null]; Oi equivale a más de i+0,5",todosCandidatos:job.full,criterio:"Cinco motores con mínimo de 1,20 sobre la cuota real previa o, si falta, la justa exacta. VE informativo. Solo datos de fechas anteriores. ROI por unidad. Los previos van separados. Las diferencias comparan posiciones liquidadas."};
- let files;
- if(job.fmt==="JSON")files=[["auditoria.json",new Blob(['{"partidos":[',...chunks,'],"informe":',JSON.stringify({info,resumen,comparativa,diferencias:diff}),'}'],{type:"application/json"})]];
- else files=[["auditoria.csv",new Blob(chunks,{type:"text/csv;charset=utf-8"})],["parametros.csv",new Blob(paramLines,{type:"text/csv;charset=utf-8"})],["mercados.csv",new Blob(marketLines,{type:"text/csv;charset=utf-8"})],["resumen.csv",csvTable(resumen)],["diferencias.csv",csvTable(diff.length?diff:[{estado:"Sin diferencias evaluables"}])],["comparativa.csv",csvTable(comparativa.length?comparativa:[{estado:"Sin pares evaluables"}])],["control.csv",csvTable([info])],["cobertura.csv",csvTable(cov36rows())]];
- postMessage({files,info,totals:resumen.filter(a=>a.dimension==="total"&&a.tipo==="reconstrucción")})
+ const info={cobertura:cobertura36,fallosExportacion:fallos36,generado:iso(Date.now()),partidos:processed,incompletos:incomplete,errores:errors,avisos:unavailable,desde:job.since?isoLocal(job.since):null,ligas:job.codes,formatoMercados:"familia/mercado: [probabilidad, resultado 0/1/null]; Oi equivale a más de i+0,5",todosCandidatos:job.full,criterio:"Seis motores con mínimo de 1,20 sobre la cuota real previa o, si falta, la justa exacta. VE informativo. Solo datos de fechas anteriores. ROI por unidad. Los previos van separados. Las diferencias comparan posiciones liquidadas."};
+ let out;
+ if(job.fmt==="JSON")out={tail:'],"informe":'+JSON.stringify({info,resumen,comparativa,diferencias:diff})+'}'};
+ else out={texts:[["resumen.csv",csvText(resumen)],["diferencias.csv",csvText(diff.length?diff:[{estado:"Sin diferencias evaluables"}])],["comparativa.csv",csvText(comparativa.length?comparativa:[{estado:"Sin pares evaluables"}])],["control.csv",csvText([info])],["cobertura.csv",csvText(cov36rows())]]};
+ postMessage({final:true,...out,info,totals:resumen.filter(a=>a.dimension==="total"&&a.tipo==="reconstrucción")})
 }
+const transfer36=p=>Object.values(p).map(x=>x.d[0].buffer);
 self.onmessage=({data:d})=>{
  try{
-  if(d.init){job=d;unavailable=d.missing;progress()}
-  else if(d.end)finish();
-  else{runLeague(d);postMessage({next:true})}
- }catch(e){postMessage({fatal:String(e)})}
+  if(d.init){job=d;unavailable=[];postMessage({ready:true})}
+  else if(d.final){
+   const st=d.state;sums=new Map(st.sums);moves=new Map(st.moves);diff=st.diff;
+   for(const k of Object.keys(paired))delete paired[k];Object.assign(paired,st.paired);
+   for(const k of Object.keys(cobertura36))delete cobertura36[k];Object.assign(cobertura36,st.cobertura);
+   processed=st.processed;incomplete=st.incomplete;errors=st.errors;unavailable=st.avisos;fallos36.length=0;fallos36.push(...st.fallos);
+   finish();
+  }else{
+   const parts=runLeague(d);
+   postMessage({done:d.code,parts,header,heads:HEAD36,agg:{cumulative:true,sums:[...sums],moves:[...moves],paired:{...paired},diff,cobertura:cobertura36,processed,incomplete,errors,avisos:unavailable,fallos:fallos36.splice(0)}},transfer36(parts));
+  }
+ }catch(e){postMessage({fatal:String(e&&e.message||e)})}
 };

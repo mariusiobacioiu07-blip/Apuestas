@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · V36 híbrida</p>
+</ol><p class="mute">Football-Data y PitchAPI · V36.1 híbrida</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -593,6 +593,9 @@ svg.marca30.fallo30{background:#ed0033;color:#fff}
 </style>
 <script src="ajustes35.js"></script>
 <script src="motores35.js?v=36"></script>
+<script src="pako_deflate.min.js"></script>
+<script src="zip36.js?v=361"></script>
+<script src="export36.js?v=361"></script>
 <script>
 {
 /* ---------------- configuración ---------------- */
@@ -2575,7 +2578,7 @@ let worker34=null,urls34=[],run34=0;
 function end34(msg){
  run34++;worker34?.terminate();worker34=null;$("go34").disabled=false;$("stop34").hidden=$("bar34").hidden=true;$("msg34").textContent=msg
 }
-$("stop34").onclick=()=>end34("Exportación cancelada.");
+$("stop34").onclick=()=>{Export36.cancel()};
 function showFiles34(d){
  const a=d.info;
  end34(a.partidos+" de "+a.partidos+" partidos · 0 pendientes · "+a.incompletos+" incompletos · "+a.errores+" errores. "+d.totals.map(x=>x.motor+" "+x.aciertos+"/"+(x.aciertos+x.fallos)+" · "+x.pendientes+" pendientes").join(" / ")+(a.avisos.length?" · "+a.avisos.join(" · "):""));
@@ -2610,18 +2613,17 @@ $("go34").onclick=async()=>{
   }
   if(run34!==token)return;
   if(!total)return end34("No hay partidos terminados disponibles. Espera a la carga o amplía el periodo.");
-  const w=worker34=new Worker("audit34.js?v=36");
   $("bar34").hidden=false;$("bar34").max=total;$("bar34").value=0;
-  w.onerror=e=>end34("No se pudo completar la auditoría. "+(e.message||"Revisa que audit34.js esté desplegado."));
-  const next=()=>w.postMessage(queue.shift()||{end:true});
-  w.onmessage=({data:d})=>{
-   if(run34!==token)return;
-   if(d.fatal)return end34("Error de cálculo · "+d.fatal);
-   if(d.next)return next();
-   if(d.files)return showFiles34(d);
-   $("bar34").value=d.processed;$("msg34").textContent=d.processed+" de "+total+" procesados · "+(total-d.processed)+" pendientes · "+d.errors+" errores · "+d.incomplete+" incompletos"+(d.phase?" · "+d.phase:"")
-  };
-  w.postMessage({init:true,codes,missing,total,since,fmt,full,pool:pool35(),engines:mode===-1?[0,1,2,3,4,5]:[mode]});next()
+  const engines=mode===-1?[0,1,2,3,4,5]:[mode];
+  const jobId=[new Date().toLocaleDateString("sv-SE"),codes.join(","),since,fmt,full,engines.join(""),total].join("|");
+  worker34={terminate(){Export36.cancel()}};
+  const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines},pool:pool35(),queue,names:V35.names,
+   newWorker:()=>new Worker("audit34.js?v=361"),hidden:()=>document.hidden,
+   store:{get:k=>disco("datos","get",k),put:(k,v)=>disco("datos","put",k,v),del:k=>disco("datos","delete",undefined,k)},
+   onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
+  if(run34!==token)return;
+  if(r.cancelled)return end34("Exportación cancelada. "+r.done+" ligas terminadas quedan guardadas: pulsa Exportar con la misma configuración hoy para reanudar sin repetirlas.");
+  worker34=null;showFiles34({files:[["auditoria_"+fmt.toLowerCase()+"_V36.zip",r.blob]],info:r.info,totals:r.totals});
  }catch(e){if(run34===token)end34("No se pudo exportar · "+e.message)}
 };
 

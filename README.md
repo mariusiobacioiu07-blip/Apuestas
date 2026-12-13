@@ -1,10 +1,15 @@
-# Pronósticos de fútbol · V36 híbrida
+# Pronósticos de fútbol · V36.1 híbrida
 
 Actualiza el mismo proyecto y dominio con el contenido del ZIP. En Ajustes puedes elegir V33 original, V34.2 K12, V35 IntegralFD, V35 Integral, V35 Shots o V36 Híbrido. Una instalación nueva empieza en K12, que sigue siendo el motor estable.
 
 ## V36 Híbrido
 
 Goles (total, por equipo, por mitades, 1X2, doble oportunidad, ambos marcan y descanso/final) con Integral. Tarjetas, córners, tiros, tiros a puerta y faltas con IntegralFD. Si una familia no tiene datos suficientes, esa familia completa usa K12 y las demás conservan su componente avanzado. Los nulos no se tratan como ceros. La ficha muestra el componente usado en cada familia y la exportación lo detalla en «componentes» (componente, respaldo y motivo) y en cobertura.csv o informe.info.cobertura. Las preferencias explícitas y las previas existentes se conservan.
+
+
+## Exportación V36.1
+
+La auditoría se descarga como un único ZIP (auditoria_json_V36.zip o auditoria_csv_V36.zip). Dentro van los mismos archivos de siempre y con el mismo contenido. Se calcula liga a liga y cada registro se comprime nada más crearse, así que la memoria ya no crece con el número de partidos. Durante el proceso se muestran el tiempo transcurrido y el tiempo restante estimado. Si una liga o un motor deja de responder durante 7 minutos con la app visible, ese cálculo se detiene, queda registrado en informe.info.fallosExportacion y en los avisos, y la exportación continúa. Cancelar conserva las ligas ya terminadas. Si vuelves a pulsar Exportar el mismo día con la misma configuración, se reanuda sin repetirlas.
 
 ## Cálculo y exportación
 
