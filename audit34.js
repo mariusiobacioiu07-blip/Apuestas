@@ -1,4 +1,4 @@
-importScripts("ajustes35.js","motores35.js?v=362","pako_deflate.min.js","zip36.js?v=363");
+importScripts("ajustes35.js","motores35.js?v=370","pako_deflate.min.js","zip36.js?v=363");
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
 const catalogo30={...AM28,...AP30};
@@ -28,9 +28,9 @@ let statsOnly34=false,target34=null,failure34=null;
 let opt34=false,hook34=null,quote34=null;
 let ref33=false,motor35=1,displayLines35=[];
 function pool35(){return (job.pool||{})}
-const k12rows35=()=>motor35<2||motor35===5;
+const k12rows35=()=>motor35<2||motor35>=5;
 function native35(rows,m){
- const saved=P,season=sAct,mm=motor35;try{P=rows;sAct=m.s;if(mm===5)motor35=2;const fit=ajustar0("hg","ag");return fit&&esperP(fit,m.h,m.a,"hg","ag")}finally{P=saved;sAct=season;motor35=mm}
+ const saved=P,season=sAct,mm=motor35;try{P=rows;sAct=m.s;if(mm>=5)motor35=2;const fit=ajustar0("hg","ag");return fit&&esperP(fit,m.h,m.a,"hg","ag")}finally{P=saved;sAct=season;motor35=mm}
 }
 function forecast35(code,t,s,H,A,base){
  if(motor35<2)return null;
@@ -41,9 +41,9 @@ function forecast35(code,t,s,H,A,base){
   const mu=esperP(fit,H,A,kh,ka);pred.stats[k]=V35.controlCounts(k,mu,fit.disp,fit.dEq);
   pred.trace.componentes[k]={modelo:"control K12 del laboratorio",mu,disp:fit.disp,dEq:fit.dEq,rho:0};
  }
- if(motor35===5){
+ if(motor35>=5){
   const G=pred.trace.componentes.G;
-  if(G.respaldo)Object.assign(G,{modelo:"K12",mu:base||null,motivo:base?null:"Historial insuficiente también para K12"});
+  if(G.respaldo&&G.componente!=="Dixon-Coles")Object.assign(G,{modelo:"K12",mu:base||null,motivo:base?null:"Historial insuficiente también para K12"});
   for(const k of ["K","C","T","S","F"]){
    const c=pred.trace.componentes[k];if(!c?.respaldo)continue;
    const [kh,ka]=V35.fields[k],fit=ajustar(kh,ka);
@@ -367,7 +367,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  if(!mg){if(SIL)return;res.innerHTML=`<div class="card">Hacen falta al menos 30 partidos jugados. Carga también la temporada anterior.</div>`;return}
  const baseGoals=esper(mg,"hg","ag"),fixture=target34||pasado;
  const prediction=forecast35($("liga").value,fixture?.t??Date.now(),fixture?.s??sAct,H,A,baseGoals);
- if(prediction&&!prediction.goals&&motor35!==5){if(target34)missingModels35.set(version34()+"|"+firma(code34,target34),prediction.trace);if(!SIL)res.innerHTML=card(V35.names[motor35],"","Datos previos insuficientes para el motor seleccionado.");return}
+ if(prediction&&!prediction.goals&&motor35<5){if(target34)missingModels35.set(version34()+"|"+firma(code34,target34),prediction.trace);if(!SIL)res.innerHTML=card(V35.names[motor35],"","Datos previos insuficientes para el motor seleccionado.");return}
  const pg=prediction?.goals?prediction:null; // familia de goles avanzada; si no, K12 completo
  const [lh,la]=pg?.goals||baseGoals;
  const m1=ajustar("hh","ha"),m2=ajustar("h2","a2");
@@ -378,6 +378,8 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const L1=[lh*s1h,la*s1a],L2=[lh*(1-s1h),la*(1-s1a)];
  const N=pg?12:9,mat=(x,y)=>{const M=[];let s=0;for(let i=0;i<N;i++){M[i]=[];for(let j=0;j<N;j++){M[i][j]=pois(i,x)*pois(j,y);s+=M[i][j]}}for(const f of M)for(let j=0;j<N;j++)f[j]/=s;return M};
  const MF=mat(lh,la),M1=mat(...L1),M2=mat(...L2);
+ // V37: corrección Dixon-Coles sobre la matriz final cuando los goles vienen del respaldo Dixon-Coles
+ if(pg?.dcRho){const r=pg.dcRho;MF[0][0]*=1-lh*la*r;MF[0][1]*=1+lh*r;MF[1][0]*=1+la*r;MF[1][1]*=1-r;let z=0;for(const f of MF)for(const v of f)z+=v;for(const f of MF)for(let j=0;j<N;j++)f[j]/=z}
  const res3=M=>{let a=0,b=0,c=0,bt=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=M[i][j];if(i>j)a+=p;else if(i===j)b+=p;else c+=p;if(i&&j)bt+=p}return{a,b,c,bt}};
  const totals35=M=>{const p=Array(2*N-1).fill(0);M.forEach((row,i)=>row.forEach((v,j)=>p[i+j]+=v));return p};
  const totG=pg?totals35(MF):null,totH=pg?totals35(M1):null,totJ=pg?totals35(M2):null;
@@ -566,7 +568,7 @@ function details(c,m,q,opt,positions,why,aplica=!ref33){
 function componentes36(c,engine){
  const map={GMVshotElo:"IntegralFD",GMXshotElo:"Integral",Gshots:"Shots",K12:"K12",K6:"K6","control K12 del laboratorio":"K12","recuento V34.2":engine===0?"V33":"K12","K12 (respaldo)":"K12"};
  return Object.fromEntries(["G","K","C","T","S","F"].map(k=>{const v=c?.[k];if(!v)return [k,{componente:null,respaldo:false,motivo:"Sin parámetros"}];
-  const comp=v.componente&&v.modelo?v.componente:v.modelo?(map[v.modelo]||(engine===2?"IntegralFD":engine===3?"Integral":engine===5?"IntegralFD":String(v.modelo))):null;
+  const comp=v.componente&&v.modelo?v.componente:v.modelo?(map[v.modelo]||(engine===2?"IntegralFD":engine===3?"Integral":engine>=5?"IntegralFD":String(v.modelo))):null;
   return [k,{componente:comp,modelo:v.modelo??null,respaldo:!!v.respaldo&&!!v.modelo,motivo:v.motivoRespaldo||v.motivo||null}]}));
 }
 function parameters35(info,m){

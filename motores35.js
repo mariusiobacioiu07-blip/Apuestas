@@ -1,7 +1,7 @@
 // Inferencia y ajuste local. Las fechas representan jornadas civiles, sin hora de inicio.
 const V35 = (() => {
  const fields={G:['hg','ag'],K:['hk','ak'],C:['hc','ac'],T:['th','ta'],S:['ph','pa'],F:['hf','af'],X:['hx','ax']};
- const names=['V33 original','V34.2 K12','V35 IntegralFD','V35 Integral','V35 Shots','V36 Híbrido'];
+ const names=['V33 original','V34.2 K12','V35 IntegralFD','V35 Integral','V35 Shots','V36 Híbrido','V37 Híbrido DC'];
  const cross={K:['F','C','T'],C:['T','S','G'],S:['T','C','G']};
  const clip=(v,l,h)=>Math.max(l,Math.min(h,v));
  const sum=a=>a.reduce((s,v)=>s+v,0);
@@ -246,12 +246,54 @@ const V35 = (() => {
   return {beta:{},dr:{},source:lab?'laboratorio · temporadas anteriores':seeded?'regresión archivada y dispersión local previa':'ajuste por temporadas previas disponibles',
    muestras:lab?undefined:seeded?{}:null,entrenamiento:'omitido: ninguna familia avanzada tiene entradas calculables'};
  }
- function hybrid(code,s,t,h,a,rows,base,pool,native){
+
+ // ---------- V37 Híbrido DC: Dixon-Coles como respaldo de goles (configuración validada en el laboratorio) ----------
+ const DC37={ventana:730,minimo:60,xi:0.004,ridge:20,rho:-0.04},dcCache37=new Map();
+ const civil37=t=>{const d=new Date(t);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+ function fitDC37(train,wk){
+  const idx=new Map();for(const r of train)for(const e of [r.h,r.a])if(!idx.has(e))idx.set(e,idx.size);
+  const n=idx.size,P=2+2*n,b=new Float64Array(P),rows=[];let sy=0;
+  for(const r of train){const w=Math.exp(-DC37.xi*(wk-r.d)),h=idx.get(r.h),a=idx.get(r.a);
+   rows.push([1,2+h,2+n+a,r.hg,w],[0,2+a,2+n+h,r.ag,w]);sy+=r.hg+r.ag}
+  b[0]=Math.log(Math.max(sy/rows.length,.1));
+  for(let it=0;it<25;it++){
+   const g=new Float64Array(P),H=Array.from({length:P},()=>new Float64Array(P));
+   for(const [ho,ia,id,y,w] of rows){
+    const eta=b[0]+b[1]*ho+b[ia]-b[id],mu=Math.exp(Math.min(3,Math.max(-5,eta))),r=w*(y-mu),wm=w*mu;
+    const c=[0,1,ia,id],j=[1,ho,1,-1];
+    for(let x=0;x<4;x++){g[c[x]]+=j[x]*r;for(let z=0;z<4;z++)H[c[x]][c[z]]+=j[x]*j[z]*wm}
+   }
+   for(let k=2;k<P;k++){g[k]-=DC37.ridge*b[k];H[k][k]+=DC37.ridge}
+   for(let k=0;k<P;k++)H[k][k]+=1e-9;
+   const st=solve37(H,g);let mx=0;
+   for(let k=0;k<P;k++){b[k]+=Math.max(-1,Math.min(1,st[k]));mx=Math.max(mx,Math.abs(st[k]))}
+   if(mx<1e-6)break;
+  }
+  return {idx,b,n};
+ }
+ function solve37(A,y){const n=y.length,M=A.map((r,i)=>{const x=new Float64Array(n+1);x.set(r);x[n]=y[i];return x});
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
+   const d=M[c][c];for(let r=c+1;r<n;r++){const f=M[r][c]/d;if(f)for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}
+  const x=new Float64Array(n);for(let r=n-1;r>=0;r--){let s=M[r][n];for(let k=r+1;k<n;k++)s-=M[r][k]*x[k];x[r]=s/M[r][r]}return x}
+ // Semana civil (lunes) del partido; solo partidos jugados en los 730 días anteriores a ese lunes: sin información futura.
+ function dixonColes(code,t,h,a,rows){
+  const dd=civil37(t),wk=dd-((new Date(t).getDay()+6)%7);
+  const train=[];let sig=0;
+  for(const r of rows){if(!Number.isFinite(r.hg)||!Number.isFinite(r.ag))continue;const d=civil37(r.t);if(d<wk&&d>=wk-DC37.ventana){train.push({h:r.h,a:r.a,hg:r.hg,ag:r.ag,d});sig=(sig*31+d*7+r.hg*3+r.ag)%2147483647}}
+  if(train.length<DC37.minimo)return {motivo:`Dixon-Coles: ${train.length} partidos en los ${DC37.ventana} días previos (mínimo ${DC37.minimo})`};
+  const key=code+'|'+wk+'|'+train.length+'|'+sig;let m=dcCache37.get(key);
+  if(!m){m=fitDC37(train,wk);if(dcCache37.size>400)dcCache37.clear();dcCache37.set(key,m)}
+  const hi=m.idx.get(h),ai=m.idx.get(a);
+  if(hi==null||ai==null)return {motivo:'Dixon-Coles: equipo sin partidos en la ventana'};
+  const {b,n}=m;
+  return {goals:[Math.exp(b[0]+b[1]+b[2+hi]-b[2+n+ai]),Math.exp(b[0]+b[2+ai]-b[2+n+hi])],semana:new Date(wk*864e5).toISOString().slice(0,10),partidos:train.length};
+ }
+ function hybrid(code,s,t,h,a,rows,base,pool,native,engine=5){
   const st=daily(code,rows,t,s);
   // Comprobación previa: solo se entrena si alguna familia avanzada tiene entradas calculables.
   const d=design('GMXshotElo',st,h,a,base,code),pre={};for(const k of ['K','C','T','S','F'])pre[k]=design(k,st,h,a,null,code);
   const params=d||Object.values(pre).some(Boolean)?annual(code,s,t,pool,native):skipped36(code,s,t);
-  const trace={motor:'V36 Híbrido',temporada:s,corte:new Date(day(t)*864e5).toISOString().slice(0,10),ajuste:params.source,muestras:params.muestras,...(params.entrenamiento?{entrenamiento:params.entrenamiento}:{}),componentes:{},
+  const trace={motor:names[engine],temporada:s,corte:new Date(day(t)*864e5).toISOString().slice(0,10),ajuste:params.source,muestras:params.muestras,...(params.entrenamiento?{entrenamiento:params.entrenamiento}:{}),componentes:{},
    regularizacion:{vidaDias:150,penalizacionSede:.0001,debil:5,estandar:15,regresion:60},fuerzas:{}};
   const result={trace,stats:{},hybrid:true};
   const record=(k,mode)=>{const f=st.fit(k,mode);if(f)trace.fuerzas[k+'_'+mode]={porEquipo:f.factors(h,a),media:f.mean,tau:f.tau,partidos:f.pairs}};
@@ -262,6 +304,9 @@ const V35 = (() => {
    record('G','weak');record('T','std');record('S','std');if(d.xg)record('X','weak');
   }else trace.componentes.G={modelo:null,componente:'K12',respaldo:true,
    motivoRespaldo:!d?why36('G',st,rows):'Sin parámetros de regresión GMXshotElo (no hay temporadas previas con remates en los datos cargados)'};
+  if(engine===6&&!result.goals){const G=trace.componentes.G,dc=dixonColes(code,t,h,a,rows);
+   if(dc.goals){result.goals=dc.goals;result.dcRho=DC37.rho;trace.componentes.G={modelo:'Dixon-Coles',componente:'Dixon-Coles',respaldo:true,motivoRespaldo:G.motivoRespaldo,mu:dc.goals,rho:DC37.rho,xi:DC37.xi,ridge:DC37.ridge,ventanaDias:DC37.ventana,minimo:DC37.minimo,semana:dc.semana,partidos:dc.partidos}}
+   else G.motivoRespaldo+=' · '+dc.motivo}
   for(const k of ['K','C','T','S','F']){
    const f=pre[k],dr=params.dr[k],b=params.beta[k];
    const motivo=!f?why36(k,st,rows):!dr?'Sin dispersión local previa: la liga no tiene una temporada anterior calculable para '+label36[k]
@@ -278,7 +323,7 @@ const V35 = (() => {
   return result;
  }
  function forecast(engine,code,s,t,h,a,rows,base,pool,native){
-  if(engine===5)return hybrid(code,s,t,h,a,rows,base,pool,native);
+  if(engine===5||engine===6)return hybrid(code,s,t,h,a,rows,base,pool,native,engine);
   if(!rows.some(r=>Number.isFinite(r.th)&&Number.isFinite(r.ph)))return {trace:{componentes:{G:{modelo:null,motivo:"Sin remates históricos"}}},stats:{}};
   const params=annual(code,s,t,pool,native),st=daily(code,rows,t,s);
   const goal=['GMVshotElo','GMXshotElo','Gshots'][engine-2];
@@ -311,5 +356,5 @@ const V35 = (() => {
   const n={K:24,C:36,T:60,S:44,F:56}[k],side=mu.map(v=>marginal('K',v,dEq,n));
   return {mu,side,total:marginal('K',sum(mu),disp,2*n),cmp:joint(side,side.map(signed),0).cmp,disp,dEq,rho:0};
  }
- return {setProgress:f=>{progress36=f},controlCounts,names,fields,forecast,tail,poisson,state,design,counts,regress,predict,annual};
+ return {dixonColes,setProgress:f=>{progress36=f},controlCounts,names,fields,forecast,tail,poisson,state,design,counts,regress,predict,annual};
 })();
