@@ -1,32 +1,14 @@
-# Pronósticos de fútbol · v34.2
+# Pronósticos de fútbol · V35 experimental
 
-## Comparar en el iPhone
+Actualiza el mismo proyecto y dominio con el contenido del ZIP. En Ajustes puedes elegir V33 original, V34.2 K12, V35 IntegralFD, V35 Integral o V35 Shots. Una instalación nueva empieza en K12. Las preferencias explícitas y las previas existentes se conservan.
 
-Actualiza el mismo proyecto y dominio con el ZIP completo. Incluye audit34.js en la raíz junto a index.html y sw.js. Abre de nuevo la aplicación y comprueba la versión. Evita borrar datos del sitio. Conserva el ZIP v33 como copia de seguridad. Las previas privadas permanecen en el navegador, al margen de los archivos del proyecto.
+## Cálculo y exportación
 
-En Ajustes → Motor de pronósticos elige Original u Optimizado. El original usa las fórmulas de la v33 con el nuevo corte. Selecciona Ambos motores en la exportación para obtener también una tercera serie con la referencia histórica v33 sin filtrar. La elección se guarda localmente. La ficha de un partido terminado vuelve a calcular el pronóstico del motor activo aunque haya una previa guardada. El balance y la exportación distinguen los registros previos de las reconstrucciones.
+La ficha y la auditoría calculan con el histórico disponible antes del día del partido. La Rey y el Top 5 exigen una cuota mínima inclusiva de 1,20. Se utiliza el precio comercial previo del mercado exacto y, en su ausencia, la cuota justa sin redondear. El valor esperado y el ROI requieren precio comercial. Las medias de cuotas del calendario se conservan para consulta.
 
-El optimizado es experimental. Aumenta la regularización de goles de 6 a 12 y elimina el techo específico de la Rey del 82 %. Se mantienen los requisitos estadísticos de cada motor. En ambos, la Rey y el Top 5 aplican el corte inclusivo de 1,20 por selección antes de agrupar líneas. Se utiliza el precio real previo de la selección exacta, o 1/p sin redondear cuando ese precio falta. Un precio real de 1,20 pasa aunque la justa sea 1,30. Un precio real de 1,08 queda fuera incluso cuando la justa supera el corte. No se usa el valor esperado para ordenar ni para excluir. Si faltan opciones se muestran menos de cinco y puede quedar la Rey vacía. Los mercados descriptivos y los candidatos descartados se conservan para el análisis.
+En Ajustes → Exportar auditoría, selecciona Los cinco motores, el periodo y las ligas. Mantén activada la casilla de todos los candidatos para obtener también los mercados comunes. Deja que termine la carga de las ligas antes de exportar. El cálculo usa los datos disponibles en ese dispositivo. Conserva la aplicación abierta durante la exportación.
 
-## Primero la precisión
-
-Las reconstrucciones aplican el mismo mínimo. En el archivo, cuotaFiltro indica el precio empleado, origenFiltro identifica su procedencia y cumpleMinimo identifica el resultado del corte. La referencia v33 se contabiliza aparte sin aplicar el corte. La cuota justa se almacena en justaTeorica y el corte en minimaTeorica. El VE se calcula exclusivamente cuando hay cuota real previa. Los resúmenes de rentabilidad excluyen precios teóricos. Se mantienen los registros previos de versiones anteriores en grupos de archivo separados.
-
-## Exportar auditoría estadística
-
-1. Deja que se carguen los partidos. En Ajustes abre Exportar auditoría estadística. Elige ambos motores, 30 días y las competiciones que te interesen.
-2. Usa JSON para enviar un único archivo. Para abrir las tablas por separado elige CSV, con separador punto y coma, decimales con punto y UTF-8. Excel puede importarlo mediante Datos → Desde texto/CSV. El CSV incluye enlaces independientes para auditoría, resumen, comparativa, diferencias y control.
-3. Pulsa Exportar auditoría y conserva la app abierta. Al terminar toca Guardar o Compartir si lo admite el navegador. En iOS puedes elegir Guardar en Archivos. El historial completo con todos los candidatos puede ocupar cientos de MB. Divide por ligas o desmarca los candidatos para ahorrar memoria.
-4. Comprueba los avisos de cobertura. El periodo incluye hoy y los días naturales anteriores. Todo el histórico significa el disponible en el dispositivo. El proceso trabaja en segundo plano con una copia de las filas locales. La exportación no consulta la API. La actualización normal de la app puede seguir activa.
-
-En JSON, partidos contiene los registros por partido, motor y tipo. informe incluye resumen, comparativa por posición y diferencias partido a partido. En cada pronóstico, posiciones identifica Rey y cada Top. Una misma selección aparece una sola vez. Los candidatos descartados tienen posiciones vacías. Las filas sin historial suficiente se identifican como incompletas. Si no había marcador de una mitad u otra estadística, quedan pendientes los mercados afectados. Los nulos se reservan para liquidaciones conocidas. Las líneas actuales de medio punto no generan devolución por empate.
-
-Las probabilidades, el acierto, el VE y el ROI son fracciones. Los promedios de rendimiento solo consideran resultados resueltos. El ROI simula una unidad por selección liquidada con precio registrado. La caída máxima se calcula para el total con precios por fecha y orden de exportación dentro del día. El resumen separa las selecciones de los candidatos, cuando se incluyen. Las comparaciones directas exigen que ambas posiciones estén resueltas en el mismo partido. La misma posición puede corresponder a mercados diferentes.
-
-Los precios históricos proceden de la última captura previa compatible disponible en este dispositivo. Las capturas posteriores y el directo se excluyen. La fecha de consulta y la actualización del proveedor pueden diferir. La ficha futura original conserva sus referencias de Football-Data. Las cuotas medias no se presentan como una apuesta real. Las previas se fijan al abrir la ficha y pueden preceder a la respuesta de la API. Los precios que llegan después se conservan aparte para reconstruir. El registro antiguo puede carecer de versión, candidatos o precios. Se mantiene vacío lo desconocido.
-
-Los dos motores usan probabilidades sin recalibración externa. El campo pCalibrada queda vacío hasta disponer de una calibración validada. Los valores xgLocal y xgVisitante son goles previstos por el modelo. El identificador combina código de competición, día y equipos normalizados. La app excluye la jornada del mismo día de los datos de entrenamiento, incluso si un partido comenzó antes. Las fuentes pueden corregir estadísticas posteriormente. Solo una previa guardada documenta los datos vistos entonces.
-
+El JSON contiene partidos, candidatos, parámetros, mercados comunes y resultados. Cada par de mercadosComunes contiene probabilidad y observación (1, 0 o null). En CSV, mercados y parámetros tienen sus propias tablas, enlazadas por id, versión, tipo y registro. El resumen y las comparaciones de posiciones distinguen motores. Una fila de previa registrada y una reconstrucción pertenecen a muestras distintas. Las previas antiguas pueden carecer de parámetros. Los descartes mantienen sus probabilidades. La ausencia de una selección o de datos para una familia se conserva en la exportación.
 
 ## Instalar en el mismo proyecto de Vercel
 
@@ -106,7 +88,7 @@ Conserva el mismo dispositivo, dominio y navegador o instalación. El modo priva
 
 El original conserva la lógica de la v33. Cada roja computable suma dos. La disponibilidad de un mercado en una liga no garantiza que esté en cada partido. Los datos descriptivos pueden incluir estadísticas de mercados excluidos de la selección.
 
-Los CSV aportan histórico, cuotas y estadísticas. PitchAPI añade calendario, directo y datos por encuentro según cobertura y plan. La app combina por competición, día y equipos. Un final tiene prioridad sobre un marcador provisional. Si hay dos finales distintos se da preferencia al final de PitchAPI y se avisa. Los proveedores no siempre indican la hora de revisión de cada estadística. El xG observado se muestra por separado y no cambia la fórmula Poisson.
+Los CSV aportan histórico, cuotas y estadísticas. PitchAPI añade calendario, directo y datos por encuentro según cobertura y plan. La app combina por competición, día y equipos. Un final tiene prioridad sobre un marcador provisional. Si hay dos finales distintos se da preferencia al final de PitchAPI y se avisa. Los proveedores no siempre indican la hora de revisión de cada estadística. V35 Integral puede incorporar el xG histórico en las cinco ligas contempladas por el modelo si hay al menos 30 partidos previos con xG de ambos equipos.
 
 Con la app visible, el directo se consulta aproximadamente cada 30 segundos en la ficha, cada minuto en la lista y cada cinco minutos al detectar descanso. Se revisa la agenda cada media hora y se reintentan estadísticas recientes tras unos 15 minutos. El proveedor puede tener retrasos. En segundo plano se pausan los nuevos sondeos. Al volver se comprueba si corresponde actualizar.
 
