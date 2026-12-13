@@ -27,23 +27,35 @@ const Z36=(()=>{
  function cat(a,b){if(!a)return b;if(!b)return a;return {d:a.d.concat(b.d),crc:combine(a.crc,b.crc,b.len),len:a.len+b.len,clen:a.clen+b.clen}}
  // Une las partes de un segmento en un único Uint8Array (para transferir o guardar).
  function pack(p){const u=new Uint8Array(p.clen);let o=0;for(const c of p.d){u.set(c,o);o+=c.length}return {d:[u],crc:p.crc,len:p.len,clen:p.clen}}
- // ZIP con deflate (método 8). files: [[nombre, segmento]]
- function zip(files){
-  const parts=[],central=[];let offset=0;
+ // ZIP con deflate (método 8) y extensión ZIP64 cuando un tamaño o desplazamiento pasa de 4 GB. files: [[nombre, segmento]]
+ function zip(files,force64=false){
+  const parts=[],central=[];let offset=0;const MAX=0xffffffff;
   const now=new Date(),time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),date=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+  const put=(v,o,x,s)=>s===8?v.setBigUint64(o,BigInt(x),true):s===4?v.setUint32(o,x,true):v.setUint16(o,x,true);
   for(const [name,p0] of files){
    const p=cat(p0||empty(),{d:[new Uint8Array([3,0])],crc:0,len:0,clen:2}),n=enc.encode(name);
-   if(p.len>0xfffffffe||p.clen>0xfffffffe||offset>0xfffffffe)throw new Error("El archivo supera 4 GB");
+   const big=force64||p.len>=MAX||p.clen>=MAX||offset>=MAX;
+   const lx=big?new DataView(new ArrayBuffer(20)):null;
+   if(lx){put(lx,0,1,2);put(lx,2,16,2);put(lx,4,p.len,8);put(lx,12,p.clen,8)}
    const h=new DataView(new ArrayBuffer(30));
-   [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,8,2],[10,time,2],[12,date,2],[14,p.crc,4],[18,p.clen,4],[22,p.len,4],[26,n.length,2],[28,0,2]].forEach(([o,v,s])=>s===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+   [[0,0x04034b50,4],[4,big?45:20,2],[6,0x0800,2],[8,8,2],[10,time,2],[12,date,2],[14,p.crc,4],[18,big?MAX:p.clen,4],[22,big?MAX:p.len,4],[26,n.length,2],[28,lx?20:0,2]].forEach(([o,v,s])=>put(h,o,v,s));
+   const cx=big?new DataView(new ArrayBuffer(28)):null;
+   if(cx){put(cx,0,1,2);put(cx,2,24,2);put(cx,4,p.len,8);put(cx,12,p.clen,8);put(cx,20,offset,8)}
    const c=new DataView(new ArrayBuffer(46));
-   [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,8,2],[12,time,2],[14,date,2],[16,p.crc,4],[20,p.clen,4],[24,p.len,4],[28,n.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,offset,4]].forEach(([o,v,s])=>s===4?c.setUint32(o,v,true):c.setUint16(o,v,true));
-   parts.push(h,n,...p.d);central.push(c,n);offset+=30+n.length+p.clen;
+   [[0,0x02014b50,4],[4,big?45:20,2],[6,big?45:20,2],[8,0x0800,2],[10,8,2],[12,time,2],[14,date,2],[16,p.crc,4],[20,big?MAX:p.clen,4],[24,big?MAX:p.len,4],[28,n.length,2],[30,cx?28:0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,big?MAX:offset,4]].forEach(([o,v,s])=>put(c,o,v,s));
+   parts.push(h,n,...(lx?[lx]:[]),...p.d);central.push(c,n,...(cx?[cx]:[]));offset+=30+n.length+(lx?20:0)+p.clen;
   }
   let size=0;for(const x of central)size+=x.byteLength;
-  const e=new DataView(new ArrayBuffer(22));
-  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,files.length,2],[10,files.length,2],[12,size,4],[16,offset,4],[20,0,2]].forEach(([o,v,s])=>s===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
-  return new Blob([...parts,...central,e],{type:"application/zip"});
+  const tail=[];
+  if(force64||offset>=MAX||size>=MAX||files.length>=0xffff){
+   const r=new DataView(new ArrayBuffer(56)),l=new DataView(new ArrayBuffer(20));
+   [[0,0x06064b50,4],[4,44,8],[12,45,2],[14,45,2],[16,0,4],[20,0,4],[24,files.length,8],[32,files.length,8],[40,size,8],[48,offset,8]].forEach(([o,v,s])=>put(r,o,v,s));
+   [[0,0x07064b50,4],[4,0,4],[8,offset+size,8],[16,1,4]].forEach(([o,v,s])=>put(l,o,v,s));
+   tail.push(r,l);
+  }
+  const z64=tail.length>0,e=new DataView(new ArrayBuffer(22));
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,z64?0xffff:files.length,2],[10,z64?0xffff:files.length,2],[12,z64?MAX:size,4],[16,z64?MAX:offset,4],[20,0,2]].forEach(([o,v,s])=>put(e,o,v,s));
+  return new Blob([...parts,...central,...tail,e],{type:"application/zip"});
  }
  return {crc32,combine,seg,cat,pack,zip,empty};
 })();

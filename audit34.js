@@ -1,4 +1,4 @@
-importScripts("ajustes35.js","motores35.js?v=362","pako_deflate.min.js","zip36.js?v=362");
+importScripts("ajustes35.js","motores35.js?v=362","pako_deflate.min.js","zip36.js?v=363");
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
 const catalogo30={...AM28,...AP30};
