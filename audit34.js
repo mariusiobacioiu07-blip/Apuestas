@@ -1,4 +1,4 @@
-importScripts("ajustes35.js","motores35.js?v=36","pako_deflate.min.js","zip36.js?v=361");
+importScripts("ajustes35.js","motores35.js?v=362","pako_deflate.min.js","zip36.js?v=362");
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
 const catalogo30={...AM28,...AP30};
@@ -813,6 +813,7 @@ function finish(){
  else out={texts:[["resumen.csv",csvText(resumen)],["diferencias.csv",csvText(diff.length?diff:[{estado:"Sin diferencias evaluables"}])],["comparativa.csv",csvText(comparativa.length?comparativa:[{estado:"Sin pares evaluables"}])],["control.csv",csvText([info])],["cobertura.csv",csvText(cov36rows())]]};
  postMessage({final:true,...out,info,totals:resumen.filter(a=>a.dimension==="total"&&a.tipo==="reconstrucción")})
 }
+V35.setProgress(p=>postMessage({phase:code34+" · "+version34()+" · entrenando "+p.liga+" · "+p.partidosEntrenados+" partidos"}));
 const transfer36=p=>Object.values(p).map(x=>x.d[0].buffer);
 self.onmessage=({data:d})=>{
  try{

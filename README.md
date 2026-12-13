@@ -1,4 +1,4 @@
-# Pronósticos de fútbol · V36.1 híbrida
+# Pronósticos de fútbol · V36.2 híbrida
 
 Actualiza el mismo proyecto y dominio con el contenido del ZIP. En Ajustes puedes elegir V33 original, V34.2 K12, V35 IntegralFD, V35 Integral, V35 Shots o V36 Híbrido. Una instalación nueva empieza en K12, que sigue siendo el motor estable.
 
@@ -6,6 +6,10 @@ Actualiza el mismo proyecto y dominio con el contenido del ZIP. En Ajustes puede
 
 Goles (total, por equipo, por mitades, 1X2, doble oportunidad, ambos marcan y descanso/final) con Integral. Tarjetas, córners, tiros, tiros a puerta y faltas con IntegralFD. Si una familia no tiene datos suficientes, esa familia completa usa K12 y las demás conservan su componente avanzado. Los nulos no se tratan como ceros. La ficha muestra el componente usado en cada familia y la exportación lo detalla en «componentes» (componente, respaldo y motivo) y en cobertura.csv o informe.info.cobertura. Las preferencias explícitas y las previas existentes se conservan.
 
+
+## V36.2 · Rendimiento
+
+Antes de entrenar, la V36 comprueba si alguna familia avanzada tiene datos. En las ligas sin remates ni estadísticas (nórdicas, América…) no entrena y usa K12 al instante, con los mismos resultados. Las entradas de cada partido histórico se guardan en caché por liga, partido y pasado exacto, así que el entrenamiento ya no se repite cada día. Durante el entrenamiento se muestra el progreso.
 
 ## Exportación V36.1
 

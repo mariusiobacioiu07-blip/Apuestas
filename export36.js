@@ -63,7 +63,7 @@ const Export36=(()=>{
      if(d.fatal)return finishWith({fatal:d.fatal});
      if(d.done||d.final)return finishWith({ok:d});
      if(d.engine!=null)engine=d.engine;
-     live={processed:d.processed||0,errors:d.errors||0,incomplete:d.incomplete||0,phase:d.phase||live.phase};
+     live={processed:d.processed??live.processed,errors:d.errors??live.errors,incomplete:d.incomplete??live.incomplete,phase:d.phase||live.phase};
     };
     w.onerror=e=>{e.preventDefault?.();const m="Worker detenido · "+(e.message||"sin detalle");if(pending)finishWith({fatal:m});else reject(new Error(m))};
     w.postMessage({...o.job,init:true,pool:o.pool});

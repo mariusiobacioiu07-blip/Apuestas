@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · V36.1 híbrida</p>
+</ol><p class="mute">Football-Data y PitchAPI · V36.2 híbrida</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -592,10 +592,10 @@ svg.marca30.fallo30{background:#ed0033;color:#fff}
 .t5c .cq[data-auto]{border-color:var(--azul);color:var(--azul);font-weight:600}
 </style>
 <script src="ajustes35.js"></script>
-<script src="motores35.js?v=36"></script>
+<script src="motores35.js?v=362"></script>
 <script src="pako_deflate.min.js"></script>
-<script src="zip36.js?v=361"></script>
-<script src="export36.js?v=361"></script>
+<script src="zip36.js?v=362"></script>
+<script src="export36.js?v=362"></script>
 <script>
 {
 /* ---------------- configuración ---------------- */
@@ -2618,7 +2618,7 @@ $("go34").onclick=async()=>{
   const jobId=[new Date().toLocaleDateString("sv-SE"),codes.join(","),since,fmt,full,engines.join(""),total].join("|");
   worker34={terminate(){Export36.cancel()}};
   const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines},pool:pool35(),queue,names:V35.names,
-   newWorker:()=>new Worker("audit34.js?v=361"),hidden:()=>document.hidden,
+   newWorker:()=>new Worker("audit34.js?v=362"),hidden:()=>document.hidden,
    store:{get:k=>disco("datos","get",k),put:(k,v)=>disco("datos","put",k,v),del:k=>disco("datos","delete",undefined,k)},
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;

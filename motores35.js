@@ -161,8 +161,24 @@ const V35 = (() => {
  const safeSeed=(s,t)=>s>=2024&&s<=2026&&day(t)>Date.parse(ajustes35.fin[s-1])/864e5;
  const annualCache=new Map(),dailyCache=new Map();
  const rowIds=new WeakMap();let serial=0;
- function signature(rows){return rows.map(r=>{if(!rowIds.has(r))rowIds.set(r,++serial);return rowIds.get(r)}).join(',')}
+ function signature(rows){return rows.map(rowId).join(',')}
  function bounded(map,key,value,limit){if(map.size>=limit)map.delete(map.keys().next().value);map.set(key,value);return value}
+ function rowId(r){if(!rowIds.has(r))rowIds.set(r,++serial);return rowIds.get(r)}
+ // Entradas (diseños) de un partido histórico: dependen solo de su liga, del partido y de su pasado exacto.
+ const designCache=new WeakMap();let progress36=null,lastBeat=0,built=0;
+ function designs(c,m,rows,n,h1,h2,native){
+  let byRow=designCache.get(m);if(!byRow)designCache.set(m,byRow=new Map());
+  const key=c+'|'+n+'|'+h1+'|'+h2;let D=byRow.get(key);
+  if(D)return D;
+  const past=rows.slice(0,n),st=daily(c,past,m.t,m.s);D={};
+  for(const k of [...calibrated,'T','F']){
+   const base=k==='Gshots'?native(past.filter(v=>v.s>=m.s-1),m):null;
+   D[k]=design(k,st,m.h,m.a,base,c);
+  }
+  byRow.set(key,D);built++;
+  if(progress36){const now=Date.now();if(now-lastBeat>1500){lastBeat=now;progress36({fase:'entrenamiento',liga:c,partidosEntrenados:built})}}
+  return D;
+ }
  function daily(code,rows,t,s){
   const key=[code,day(t),s,signature(rows)].join('|');
   return dailyCache.get(key)||bounded(dailyCache,key,state(rows,t,s),32);
@@ -177,13 +193,16 @@ const V35 = (() => {
   const samples={},residual={},beta={},dr={},priorFits=new Map();
   for(const [c,rows] of previous){
    if(seeded&&c!==code)continue;
+   // rows está ordenado por fecha: el pasado de cada partido es un prefijo. Su huella (dos hash de los id de fila)
+   // identifica exactamente ese prefijo, de modo que las entradas de un partido se calculan una sola vez.
+   let j=0,h1=0,h2=0;
    for(const m of rows){
+    while(j<rows.length&&rows[j].t<m.t){const id=rowId(rows[j]);h1=(Math.imul(h1,31)+id)|0;h2=(Math.imul(h2,1000003)^id)|0;j++}
     if(!Number.isFinite(m.hg)||!Number.isFinite(m.ag))continue;
-    const past=rows.filter(v=>v.t<m.t);if(past.length<30)continue;
-    const st=daily(c,past,m.t,m.s);
+    if(j<30)continue;
+    const D=designs(c,m,rows,j,h1,h2,native);
     for(const k of [...calibrated,'T','F']){
-     const base=k==='Gshots'?native(past.filter(v=>v.s>=m.s-1),m):null;
-     const d=design(k,st,m.h,m.a,base,c);if(!d)continue;
+     const d=D[k];if(!d)continue;
      const y=fields[k[0]].map(v=>m[v]);
      if(!seeded&&calibrated.includes(k))y.forEach((v,i)=>{if(Number.isFinite(v))(samples[k]||=[]).push({x:d.x[i],y:v,m:d.mu[i]})});
      if(c!==code||k.startsWith('G'))continue;
@@ -222,13 +241,21 @@ const V35 = (() => {
   }
   return out.length?out.join(' · '):'entradas no calculables';
  }
+ function skipped36(code,s,t){
+  const seeded=safeSeed(s,t),lab=seeded&&ajustes35.dispersion[code+'_'+s];
+  return {beta:{},dr:{},source:lab?'laboratorio · temporadas anteriores':seeded?'regresión archivada y dispersión local previa':'ajuste por temporadas previas disponibles',
+   muestras:lab?undefined:seeded?{}:null,entrenamiento:'omitido: ninguna familia avanzada tiene entradas calculables'};
+ }
  function hybrid(code,s,t,h,a,rows,base,pool,native){
-  const params=annual(code,s,t,pool,native),st=daily(code,rows,t,s);
-  const trace={motor:'V36 Híbrido',temporada:s,corte:new Date(day(t)*864e5).toISOString().slice(0,10),ajuste:params.source,muestras:params.muestras,componentes:{},
+  const st=daily(code,rows,t,s);
+  // Comprobación previa: solo se entrena si alguna familia avanzada tiene entradas calculables.
+  const d=design('GMXshotElo',st,h,a,base,code),pre={};for(const k of ['K','C','T','S','F'])pre[k]=design(k,st,h,a,null,code);
+  const params=d||Object.values(pre).some(Boolean)?annual(code,s,t,pool,native):skipped36(code,s,t);
+  const trace={motor:'V36 Híbrido',temporada:s,corte:new Date(day(t)*864e5).toISOString().slice(0,10),ajuste:params.source,muestras:params.muestras,...(params.entrenamiento?{entrenamiento:params.entrenamiento}:{}),componentes:{},
    regularizacion:{vidaDias:150,penalizacionSede:.0001,debil:5,estandar:15,regresion:60},fuerzas:{}};
   const result={trace,stats:{},hybrid:true};
   const record=(k,mode)=>{const f=st.fit(k,mode);if(f)trace.fuerzas[k+'_'+mode]={porEquipo:f.factors(h,a),media:f.mean,tau:f.tau,partidos:f.pairs}};
-  const d=design('GMXshotElo',st,h,a,base,code),bg=params.beta.GMXshotElo;
+  const bg=params.beta.GMXshotElo;
   if(d&&bg){
    result.goals=predict(d,bg);
    trace.componentes.G={modelo:'GMXshotElo',componente:'Integral',respaldo:false,xg:d.xg,base:d.mu,entradas:d.x,beta:bg,mu:result.goals};
@@ -236,7 +263,7 @@ const V35 = (() => {
   }else trace.componentes.G={modelo:null,componente:'K12',respaldo:true,
    motivoRespaldo:!d?why36('G',st,rows):'Sin parámetros de regresión GMXshotElo (no hay temporadas previas con remates en los datos cargados)'};
   for(const k of ['K','C','T','S','F']){
-   const f=design(k,st,h,a,null,code),dr=params.dr[k],b=params.beta[k];
+   const f=pre[k],dr=params.dr[k],b=params.beta[k];
    const motivo=!f?why36(k,st,rows):!dr?'Sin dispersión local previa: la liga no tiene una temporada anterior calculable para '+label36[k]
     :cross[k]&&!b?'Sin parámetros de regresión cruzada para '+label36[k]:k==='S'&&!result.stats.T?'Tiros a puerta avanzados requieren tiros totales avanzados (T en respaldo)':null;
    if(motivo){trace.componentes[k]={modelo:null,componente:'K12',respaldo:true,motivoRespaldo:motivo};continue}
@@ -284,5 +311,5 @@ const V35 = (() => {
   const n={K:24,C:36,T:60,S:44,F:56}[k],side=mu.map(v=>marginal('K',v,dEq,n));
   return {mu,side,total:marginal('K',sum(mu),disp,2*n),cmp:joint(side,side.map(signed),0).cmp,disp,dEq,rho:0};
  }
- return {controlCounts,names,fields,forecast,tail,poisson,state,design,counts,regress,predict,annual};
+ return {setProgress:f=>{progress36=f},controlCounts,names,fields,forecast,tail,poisson,state,design,counts,regress,predict,annual};
 })();
