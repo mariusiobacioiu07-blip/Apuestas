@@ -1,4 +1,4 @@
-const CACHE = "pronosticos-v370";
+const CACHE = "pronosticos-v371";
 const SHELL = ["./", "index.html", "audit34.js?v=370","pako_deflate.min.js","zip36.js?v=363","export36.js?v=363","ajustes35.js","motores35.js?v=370", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("pronosticos-") && x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });

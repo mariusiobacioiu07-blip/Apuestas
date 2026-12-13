@@ -243,10 +243,10 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
 <select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option></select>
 <p class="mute" id="explain34"></p>
-<p class="mute" id="version36">Versión de la app: V37.0</p>
+<p class="mute" id="version36">Versión de la app: V37.1</p>
 <details><summary>Exportar auditoría estadística</summary>
 <label>Comparación<select id="eng34"><option value="-1">Los siete motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option></select></label>
-<label>Periodo<select id="days34"><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
+<label>Periodo<select id="days34"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
 <details><summary id="num34">Todas las ligas</summary><button id="all34">Todas</button> <button id="none34">Ninguna</button><div id="codes34"></div></details>
 <label>Formato<select id="fmt34"><option>JSON</option><option>CSV</option></select></label>
 <label><input type="checkbox" id="full34" checked> Incluir todos los candidatos</label>
@@ -2620,8 +2620,8 @@ function showFiles34(d){
  }
 }
 $("go34").onclick=async()=>{
- const token=++run34,codes=chosen34(),days=+$("days34").value,mode=+$("eng34").value;
- const since=days?desplaza31(diaLocal(Date.now()),1-days):0,fmt=$("fmt34").value,full=$("full34").checked;
+ const token=++run34,codes=chosen34(),per34=$("days34").value,days=per34==="hoy"?1:per34==="ayer"?2:+per34,mode=+$("eng34").value;
+ const since=days?desplaza31(diaLocal(Date.now()),1-days):0,until=per34==="ayer"?desplaza31(diaLocal(Date.now()),0):Infinity,fmt=$("fmt34").value,full=$("full34").checked;
  $("files34").replaceChildren();urls34.forEach(u=>URL.revokeObjectURL(u));urls34=[];
  if(!codes.length)return end34("Selecciona al menos una liga.");
  $("go34").disabled=true;$("stop34").hidden=false;$("msg34").textContent="Reuniendo resultados locales…";
@@ -2634,7 +2634,7 @@ $("go34").onclick=async()=>{
    const map=new Map();
    for(const r of source)map.set(firma(code,r),r);
    for(const x of recientes.values())if(x.code===code&&!map.has(x.key))map.set(x.key,x.row);
-   const rows=[...map.values()].filter(r=>r.t<=Date.now()&&entero(r.hg)&&entero(r.ag)&&r.h&&r.a);
+   const rows=[...map.values()].filter(r=>r.t<=Date.now()&&r.t<until&&entero(r.hg)&&entero(r.ag)&&r.h&&r.a);
    const n=rows.filter(r=>r.t>=since).length;
    if(!n)missing.push(code+" sin finales en el periodo");
    else{total+=n;queue.push({code,rows,quotes:[...offers34.values()].filter(q=>q.key.startsWith(code+"|")),saved:[...registro.values()].filter(s=>s.code===code)})}
