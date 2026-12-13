@@ -1,4 +1,32 @@
-# Pronósticos de fútbol · v32
+# Pronósticos de fútbol · v34.2
+
+## Comparar en el iPhone
+
+Actualiza el mismo proyecto y dominio con el ZIP completo. Incluye audit34.js en la raíz junto a index.html y sw.js. Abre de nuevo la aplicación y comprueba la versión. Evita borrar datos del sitio. Conserva el ZIP v33 como copia de seguridad. Las previas privadas permanecen en el navegador, al margen de los archivos del proyecto.
+
+En Ajustes → Motor de pronósticos elige Original u Optimizado. El original usa las fórmulas de la v33 con el nuevo corte. Selecciona Ambos motores en la exportación para obtener también una tercera serie con la referencia histórica v33 sin filtrar. La elección se guarda localmente. La ficha de un partido terminado vuelve a calcular el pronóstico del motor activo aunque haya una previa guardada. El balance y la exportación distinguen los registros previos de las reconstrucciones.
+
+El optimizado es experimental. Aumenta la regularización de goles de 6 a 12 y elimina el techo específico de la Rey del 82 %. Se mantienen los requisitos estadísticos de cada motor. En ambos, la Rey y el Top 5 aplican el corte inclusivo de 1,20 por selección antes de agrupar líneas. Se utiliza el precio real previo de la selección exacta, o 1/p sin redondear cuando ese precio falta. Un precio real de 1,20 pasa aunque la justa sea 1,30. Un precio real de 1,08 queda fuera incluso cuando la justa supera el corte. No se usa el valor esperado para ordenar ni para excluir. Si faltan opciones se muestran menos de cinco y puede quedar la Rey vacía. Los mercados descriptivos y los candidatos descartados se conservan para el análisis.
+
+## Primero la precisión
+
+Las reconstrucciones aplican el mismo mínimo. En el archivo, cuotaFiltro indica el precio empleado, origenFiltro identifica su procedencia y cumpleMinimo identifica el resultado del corte. La referencia v33 se contabiliza aparte sin aplicar el corte. La cuota justa se almacena en justaTeorica y el corte en minimaTeorica. El VE se calcula exclusivamente cuando hay cuota real previa. Los resúmenes de rentabilidad excluyen precios teóricos. Se mantienen los registros previos de versiones anteriores en grupos de archivo separados.
+
+## Exportar auditoría estadística
+
+1. Deja que se carguen los partidos. En Ajustes abre Exportar auditoría estadística. Elige ambos motores, 30 días y las competiciones que te interesen.
+2. Usa JSON para enviar un único archivo. Para abrir las tablas por separado elige CSV, con separador punto y coma, decimales con punto y UTF-8. Excel puede importarlo mediante Datos → Desde texto/CSV. El CSV incluye enlaces independientes para auditoría, resumen, comparativa, diferencias y control.
+3. Pulsa Exportar auditoría y conserva la app abierta. Al terminar toca Guardar o Compartir si lo admite el navegador. En iOS puedes elegir Guardar en Archivos. El historial completo con todos los candidatos puede ocupar cientos de MB. Divide por ligas o desmarca los candidatos para ahorrar memoria.
+4. Comprueba los avisos de cobertura. El periodo incluye hoy y los días naturales anteriores. Todo el histórico significa el disponible en el dispositivo. El proceso trabaja en segundo plano con una copia de las filas locales. La exportación no consulta la API. La actualización normal de la app puede seguir activa.
+
+En JSON, partidos contiene los registros por partido, motor y tipo. informe incluye resumen, comparativa por posición y diferencias partido a partido. En cada pronóstico, posiciones identifica Rey y cada Top. Una misma selección aparece una sola vez. Los candidatos descartados tienen posiciones vacías. Las filas sin historial suficiente se identifican como incompletas. Si no había marcador de una mitad u otra estadística, quedan pendientes los mercados afectados. Los nulos se reservan para liquidaciones conocidas. Las líneas actuales de medio punto no generan devolución por empate.
+
+Las probabilidades, el acierto, el VE y el ROI son fracciones. Los promedios de rendimiento solo consideran resultados resueltos. El ROI simula una unidad por selección liquidada con precio registrado. La caída máxima se calcula para el total con precios por fecha y orden de exportación dentro del día. El resumen separa las selecciones de los candidatos, cuando se incluyen. Las comparaciones directas exigen que ambas posiciones estén resueltas en el mismo partido. La misma posición puede corresponder a mercados diferentes.
+
+Los precios históricos proceden de la última captura previa compatible disponible en este dispositivo. Las capturas posteriores y el directo se excluyen. La fecha de consulta y la actualización del proveedor pueden diferir. La ficha futura original conserva sus referencias de Football-Data. Las cuotas medias no se presentan como una apuesta real. Las previas se fijan al abrir la ficha y pueden preceder a la respuesta de la API. Los precios que llegan después se conservan aparte para reconstruir. El registro antiguo puede carecer de versión, candidatos o precios. Se mantiene vacío lo desconocido.
+
+Los dos motores usan probabilidades sin recalibración externa. El campo pCalibrada queda vacío hasta disponer de una calibración validada. Los valores xgLocal y xgVisitante son goles previstos por el modelo. El identificador combina código de competición, día y equipos normalizados. La app excluye la jornada del mismo día de los datos de entrenamiento, incluso si un partido comenzó antes. Las fuentes pueden corregir estadísticas posteriormente. Solo una previa guardada documenta los datos vistos entonces.
+
 
 ## Instalar en el mismo proyecto de Vercel
 
@@ -6,7 +34,7 @@
 2. Si ya funciona PitchAPI en este dispositivo, se conserva la configuración. Si necesitas cambiar la clave, abre Ajustes, pega una clave nueva de PitchAPI y pulsa Guardar clave. Comprueba que aparece «Guardada en este dispositivo». La conexión se prueba después. Si el proveedor no responde, puedes tocar Probar conexión sin volver a pegar la clave. Revoca cualquier clave que hayas compartido. Puedes sustituirla o eliminarla desde Ajustes. No hace falta configurar variables en Vercel. Si ya hay una clave del servidor se usa como alternativa cuando no hay clave local.
 3. La clave queda en el almacenamiento local sin cifrar de este navegador. Se envía en una cabecera al servidor de tu app para consultar PitchAPI. Usa HTTPS y un dispositivo personal. Borrarla de la app no revoca la clave en PitchAPI. Sin clave, se mantienen los CSV.
 
-Si el menú aún pone «Verificar y guardar», la app sigue usando la versión anterior. Comprueba el despliegue y vuelve a abrir la dirección de producción. No borres los datos del sitio si quieres conservar las previas. En la portada aparece v32.
+Si el menú aún pone «Verificar y guardar», la app sigue usando la versión anterior. Comprueba el despliegue y vuelve a abrir la dirección de producción. No borres los datos del sitio si quieres conservar las previas. En la portada aparece v34.
 
 Una clave guardada puede ser inválida o no tener acceso a determinados datos. Si aparece un error, revisa el aviso. 401 indica que se ha rechazado el acceso, 403 que falta permiso, 429 que hay un límite de consultas y 502 o 504 que ha fallado la comunicación con el proveedor. En caso de 404 o 405 comprueba que api/pitch.js esté desplegado junto a la web. No compartas la clave al pedir ayuda.
 
@@ -14,7 +42,9 @@ Una clave guardada puede ser inválida o no tener acceso a determinados datos. S
 
 En Ajustes → API-Football · Cuotas, pega tu clave de API-SPORTS y pulsa Guardar clave. La conexión se prueba automáticamente. La clave de PitchAPI es independiente. Usa una clave nueva si compartiste la anterior. La clave de cuotas queda en este dispositivo sin cifrar y se transmite por HTTPS directamente a API-Football. Eliminarla del dispositivo no la revoca en el proveedor.
 
-Abre un partido en Resumen. El panel muestra los mercados disponibles, con la hora de consulta en horario peninsular español. Antes del inicio se muestra una casa con amplia cobertura, identificada por su nombre. Durante el juego se utiliza la fuente en directo de API-Football. No se garantiza que corresponda a Bet365 España. Puede haber retrasos o suspensión. Las cuotas en directo no se comparan con los pronósticos previos ni se guardan en la previa. La lista y el modelo conservan sus fuentes originales.
+Abre un partido en Resumen. El panel muestra los mercados disponibles, con la hora de consulta en horario peninsular español. Antes del inicio se prioriza Bet365 cuando ofrece mercados compatibles. Si no está disponible se usa la casa con más mercados compatibles. El panel y los pronósticos muestran la misma fuente.
+
+El panel distingue las ofertas previas de las de directo. Se admiten cuotas verificables de 1X2, dobles, ambos marcan y goles totales o por equipo. Cada motor recalcula sus selecciones al recibir una captura previa. La casilla Simular cuota sirve para comprobar un precio manual y su VE. Esa simulación no cambia la selección ni el histórico. El directo no interviene en la selección previa.
 
 Se busca una coincidencia única por equipos y horario. La agenda diaria se reutiliza hasta tres horas por sesión. Solo se piden cuotas para la ficha visible, hasta 14 días antes del inicio. La previa se reutiliza tres horas y el directo dos minutos. El límite preventivo local es de 100 consultas diarias y 10 por minuto. El consumo real puede variar al usar varias pestañas o dispositivos. Probar conexión consulta el estado de la cuenta. Las cuotas dependen del plan, del partido y de los mercados que publique el proveedor.
 
@@ -66,7 +96,7 @@ En Partidos, toca Vista y orden para cambiar el dato y la ordenación. En Ligas 
 
 ## Revisar un partido
 
-Abre la ficha antes del inicio con hora conocida y datos suficientes. La primera previa se conserva automáticamente en ese navegador o aplicación instalada. Comprueba que aparece «Previa original». Consultar solo la lista no fija una previa. El móvil conserva la selección, las probabilidades, las cuotas disponibles y los datos del cálculo en IndexedDB. No hace falta cuenta ni base de datos en el servidor.
+Abre la ficha antes del inicio con hora conocida y datos suficientes. La primera previa se conserva automáticamente en ese navegador o aplicación instalada. Comprueba que aparece «Previa guardada aparte». Consultar solo la lista no fija una previa. El móvil conserva la selección, las probabilidades, las cuotas disponibles y los datos del cálculo en IndexedDB. No hace falta cuenta ni base de datos en el servidor.
 
 Vuelve a Ligas y estadísticas, elige la liga y retrocede hasta la jornada. Abre la ficha para consultar el resultado y el balance. Si es la primera vez que abres un partido ya empezado, se identifica como reconstrucción. El balance de previas originales de la liga y temporada se muestra separado de la simulación histórica. La Apuesta rey puede estar también en el Top 5. Las selecciones sin datos para resolverlas siguen pendientes.
 
@@ -74,7 +104,7 @@ Conserva el mismo dispositivo, dominio y navegador o instalación. El modo priva
 
 ## Datos y consumo
 
-Se mantienen el motor matemático y los filtros de mercados de v21. Cada roja computable suma dos. La disponibilidad de un mercado en una liga no garantiza que esté en cada partido. Los datos descriptivos pueden incluir estadísticas de mercados excluidos de la selección.
+El original conserva la lógica de la v33. Cada roja computable suma dos. La disponibilidad de un mercado en una liga no garantiza que esté en cada partido. Los datos descriptivos pueden incluir estadísticas de mercados excluidos de la selección.
 
 Los CSV aportan histórico, cuotas y estadísticas. PitchAPI añade calendario, directo y datos por encuentro según cobertura y plan. La app combina por competición, día y equipos. Un final tiene prioridad sobre un marcador provisional. Si hay dos finales distintos se da preferencia al final de PitchAPI y se avisa. Los proveedores no siempre indican la hora de revisión de cada estadística. El xG observado se muestra por separado y no cambia la fórmula Poisson.
 
