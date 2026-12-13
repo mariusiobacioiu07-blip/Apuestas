@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · V36.3 híbrida</p>
+</ol><p class="mute">Football-Data y PitchAPI · V36.4 híbrida</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -243,7 +243,7 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
 <select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option></select>
 <p class="mute" id="explain34"></p>
-<p class="mute" id="version36">Versión de la app: V36.3</p>
+<p class="mute" id="version36">Versión de la app: V36.4</p>
 <details><summary>Exportar auditoría estadística</summary>
 <label>Comparación<select id="eng34"><option value="-1">Los seis motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option></select></label>
 <label>Periodo<select id="days34"><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
@@ -596,7 +596,7 @@ svg.marca30.fallo30{background:#ed0033;color:#fff}
 <script src="motores35.js?v=362"></script>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
-<script src="export36.js?v=362"></script>
+<script src="export36.js?v=363"></script>
 <script>
 {
 /* ---------------- configuración ---------------- */
@@ -2580,6 +2580,31 @@ function end34(msg){
  run34++;worker34?.terminate();worker34=null;$("go34").disabled=false;$("stop34").hidden=$("bar34").hidden=true;$("msg34").textContent=msg
 }
 $("stop34").onclick=()=>{Export36.cancel()};
+const store36=()=>({get:k=>disco("datos","get",k),put:(k,v)=>disco("datos","put",k,v),del:k=>disco("datos","delete",undefined,k)});
+// Cada parte se monta al pulsarla y se libera al pedir la siguiente: el iPhone solo tiene una en memoria.
+function showParts36(r,store){
+ const a=r.info;
+ end34(a.partidos+" partidos · "+a.incompletos+" incompletos · "+a.errores+" errores. Descarga cada parte; la primera es el informe. "+r.totals.map(x=>x.motor+" "+x.aciertos+"/"+(x.aciertos+x.fallos)).join(" / ")+(a.avisos.length?" · "+a.avisos.join(" · "):""));
+ let url=null;
+ for(const p of r.outputs){
+  const b=document.createElement("button");b.className="btn";b.style.cssText="display:block;width:100%;margin-top:8px";
+  b.textContent="Preparar "+p.name+(p.mb?" · ~"+p.mb.toFixed(0)+" MB":"");
+  b.onclick=async()=>{
+   if(url){URL.revokeObjectURL(url);url=null}
+   b.disabled=true;b.textContent="Preparando "+p.name+"…";
+   try{
+    const blob=await p.build();url=URL.createObjectURL(blob);
+    const link=document.createElement("a");link.href=url;link.download=p.name;link.textContent="Guardar "+p.name+" · "+(blob.size/1048576).toFixed(1)+" MB";link.style.display="block";
+    b.replaceWith(link);link.click();
+   }catch(e){b.disabled=false;b.textContent="Reintentar "+p.name+" · "+e.message}
+  };
+  $("files34").append(b);
+ }
+ const del=document.createElement("button");del.className="btn";del.style.cssText="display:block;width:100%;margin-top:14px";
+ del.textContent="Borrar los datos guardados de esta exportación";
+ del.onclick=async()=>{if(url)URL.revokeObjectURL(url);await Export36.clear({store},r.key);$("files34").replaceChildren();$("msg34").textContent="Datos de la exportación borrados."};
+ $("files34").append(del);
+}
 function showFiles34(d){
  const a=d.info;
  end34(a.partidos+" de "+a.partidos+" partidos · 0 pendientes · "+a.incompletos+" incompletos · "+a.errores+" errores. "+d.totals.map(x=>x.motor+" "+x.aciertos+"/"+(x.aciertos+x.fallos)+" · "+x.pendientes+" pendientes").join(" / ")+(a.avisos.length?" · "+a.avisos.join(" · "):""));
@@ -2620,11 +2645,11 @@ $("go34").onclick=async()=>{
   worker34={terminate(){Export36.cancel()}};
   const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines},pool:pool35(),queue,names:V35.names,
    newWorker:()=>new Worker("audit34.js?v=362"),hidden:()=>document.hidden,
-   store:{get:k=>disco("datos","get",k),put:(k,v)=>disco("datos","put",k,v),del:k=>disco("datos","delete",undefined,k)},
+   store:store36(),partMB:60,
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;
   if(r.cancelled)return end34("Exportación cancelada. "+r.done+" ligas terminadas quedan guardadas: pulsa Exportar con la misma configuración hoy para reanudar sin repetirlas.");
-  worker34=null;showFiles34({files:[["auditoria_"+fmt.toLowerCase()+"_V36.zip",r.blob]],info:r.info,totals:r.totals});
+  worker34=null;showParts36(r,store36());
  }catch(e){if(run34===token)end34("No se pudo exportar · "+e.message)}
 };
 

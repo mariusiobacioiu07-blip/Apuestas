@@ -21,6 +21,7 @@ const Export36=(()=>{
   S.processed+=a.processed;S.incomplete+=a.incomplete;S.errors+=a.errors;
   for(const x of a.avisos)S.avisos.push(x);for(const x of a.fallos)S.fallos.push(x);
  }
+ const clen36=p=>Object.values(p||{}).reduce((a,x)=>a+(x?.clen||0),0);
  const mmss=ms=>{const s=Math.max(0,Math.round(ms/1000));return s<60?s+" s":Math.floor(s/60)+" min "+String(s%60).padStart(2,"0")+" s"};
  let current=null;
  function cancel(){if(current)current.cancel()}
@@ -36,7 +37,7 @@ const Export36=(()=>{
   const results=new Map();let resumed=0;
   for(const code of idx.done){
    const r=await o.store.get(key+"|"+code);
-   if(r){merge(S,r.agg);results.set(code,r.parts);resumed+=r.n}
+   if(r){merge(S,r.agg);results.set(code,{stored:true,clen:clen36(r.parts)});resumed+=r.n}
   }
   let header=idx.header,heads=idx.heads,w=null,stop=false,pending=null,last=Date.now(),engine=null,live={processed:0,errors:0,incomplete:0,phase:""};
   const t0=Date.now();let done=resumed,sessionDone=0;
@@ -84,12 +85,13 @@ const Export36=(()=>{
      const r=await send({code:q.code,rows:q.rows,quotes:q.quotes,saved:q.saved,engines,header,sums:[...S.sums]});
      if(r.cancelled)break;
      if(r.ok){
-      const d=r.ok;merge(S,d.agg);results.set(q.code,d.parts);
+      const d=r.ok;merge(S,d.agg);
       if(!header&&d.header){header=d.header;heads=d.heads}
       if(!heads)heads=d.heads;
       if(engines.length<o.job.engines.length)S.avisos.push(q.code+" exportada sin "+o.job.engines.filter(e=>!engines.includes(e)).map(e=>o.names[e]).join(", "));
       idx.done.push(q.code);idx.header=header;idx.heads=heads;
-      await o.store.put(key+"|"+q.code,{parts:d.parts,agg:d.agg,n});await o.store.put(key,idx);
+      const saved=await o.store.put(key+"|"+q.code,{parts:d.parts,agg:d.agg,n});await o.store.put(key,idx);
+      results.set(q.code,saved?{stored:true,clen:clen36(d.parts)}:{parts:d.parts,clen:clen36(d.parts)});
       break;
      }
      // Fallo explícito: se registra y se continúa sin paralizar la exportación.
@@ -112,23 +114,37 @@ const Export36=(()=>{
    const r=await send({final:true,state});
    if(r.cancelled)return {cancelled:true,done:idx.done.length};
    if(!r.ok)throw new Error("No se pudo generar el resumen · "+(r.fatal||"sin respuesta"));
-   const f=r.ok,order=o.queue.map(q=>q.code),files=[];
-   if(o.job.fmt==="JSON"){
-    const sep=Z36.seg(",");let p=Z36.seg('{"partidos":['),first=true;
-    for(const c of order){const x=results.get(c)?.json;if(!x)continue;if(!first)p=Z36.cat(p,sep);p=Z36.cat(p,x);first=false}
-    files.push(["auditoria.json",Z36.cat(p,Z36.seg(f.tail))]);
-   }else{
-    for(const [name,k] of [["auditoria.csv","aud"],["parametros.csv","par"],["mercados.csv","mer"]]){
-     let p=heads?.[k]?Z36.seg(heads[k]):null;
-     for(const c of order){const x=results.get(c)?.[k];if(x)p=Z36.cat(p,x)}
-     files.push([name,p]);
-    }
-    for(const [name,text] of f.texts)files.push([name,Z36.seg(text)]);
+   // Salida en varias partes: cada ZIP se monta solo cuando se pide, leyendo sus ligas guardadas.
+   const f=r.ok,order=o.queue.map(q=>q.code).filter(c=>results.has(c)),bundles=[];let cur=null;
+   for(const c of order){
+    const x=results.get(c);
+    if(!cur||cur.clen+x.clen>o.partMB*1048576&&cur.codes.length){cur={codes:[],clen:0};bundles.push(cur)}
+    cur.codes.push(c);cur.clen+=x.clen;
    }
-   const blob=Z36.zip(files);
-   for(const c of idx.done)await o.store.del(key+"|"+c);await o.store.del(key);
-   return {blob,info:f.info,totals:f.totals,files:files.map(([n,p])=>[n,p?p.len:0])};
+   const fmt=o.job.fmt,tag=fmt.toLowerCase();
+   bundles.forEach((b,i)=>b.name="auditoria_"+tag+"_V36_parte"+String(i+1).padStart(2,"0")+"de"+String(bundles.length).padStart(2,"0")+".zip");
+   const load=async c=>{const x=results.get(c);return x.parts||(await o.store.get(key+"|"+c))?.parts||null};
+   async function build(b){
+    const files=[];
+    if(fmt==="JSON"){
+     const sep=Z36.seg(",");let p=Z36.seg('{"ligas":'+JSON.stringify(b.codes)+',"partidos":['),first=true;
+     for(const c of b.codes){const x=(await load(c))?.json;if(!x)continue;if(!first)p=Z36.cat(p,sep);p=Z36.cat(p,x);first=false}
+     files.push(["auditoria.json",Z36.cat(p,Z36.seg("]}"))]);
+    }else{
+     const parts=[];for(const c of b.codes)parts.push(await load(c));
+     for(const [name,k] of [["auditoria.csv","aud"],["parametros.csv","par"],["mercados.csv","mer"]]){
+      let p=heads?.[k]?Z36.seg(heads[k]):null;for(const x of parts)if(x?.[k])p=Z36.cat(p,x[k]);files.push([name,p]);
+     }
+    }
+    return Z36.zip(files);
+   }
+   const summary={name:"auditoria_"+tag+"_V36_informe.zip",build:async()=>Z36.zip(fmt==="JSON"
+    ?[["informe.json",Z36.seg('{"informe":'+f.tail.slice('],"informe":'.length))]]
+    :f.texts.map(([n,t])=>[n,Z36.seg(t)]))};
+   const outputs=[summary,...bundles.map(b=>({name:b.name,ligas:b.codes,mb:b.clen/1048576,build:()=>build(b)}))];
+   return {outputs,info:f.info,totals:f.totals,key};
   }finally{clearInterval(tick);kill();current=null}
  }
- return {run,cancel,merge,fresh,LIMIT};
+ async function clear(o,key){const idx=await o.store.get(key);for(const c of idx?.done||[])await o.store.del(key+"|"+c);await o.store.del(key)}
+ return {run,cancel,merge,fresh,LIMIT,clear};
 })();
