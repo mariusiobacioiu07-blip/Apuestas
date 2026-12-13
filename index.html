@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · v31</p>
+</ol><p class="mute">Football-Data y PitchAPI · v32</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -243,7 +243,17 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <form id="form23" autocomplete="off"><h3>PitchAPI</h3><div id="activo23"></div>
 <label for="clave23">Clave de acceso</label><div class="fila23"><input id="clave23" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off"><button type="button" id="revela">Mostrar</button></div>
 <p>La clave se guarda en este navegador y pasa por tu servidor para consultar PitchAPI. Usa un dispositivo personal.</p>
-<div class="acciones24"><button type="submit" id="guardar23">Guardar clave</button><button type="button" id="probar24" hidden>Probar conexión</button></div><div id="estado23" role="status"></div><button hidden id="quitar23" type="button">Eliminar clave local</button></form></dialog>
+<div class="acciones24"><button type="submit" id="guardar23">Guardar clave</button><button type="button" id="probar24" hidden>Probar conexión</button></div><div id="estado23" role="status"></div><button hidden id="quitar23" type="button">Eliminar clave local</button></form>
+<form id="afForm" autocomplete="off">
+<h3>API-Football · Cuotas</h3>
+<div id="afState" class="mute">Sin configurar</div>
+<label for="afKey">Clave de API-SPORTS</label>
+<input id="afKey" type="password" maxlength="128" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<p>Solo se guarda en este navegador. Se envía directamente a API-Football. Usa un dispositivo personal.</p>
+<div class="acciones24"><button type="submit" id="afSave">Guardar clave</button><button type="button" id="afTest" hidden>Probar conexión</button></div>
+<div id="afMsg" role="status"></div>
+<button type="button" id="afClear" hidden>Eliminar clave de cuotas</button>
+</form></dialog>
 <dialog id="ordenLigas29" aria-labelledby="titulo29" aria-describedby="ayuda29">
 <h2 id="titulo29">Ordenar ligas</h2>
 <p id="ayuda29">Arrastra las tres rayas o toca el número para elegir la posición de cada liga.</p>
@@ -537,6 +547,26 @@ svg.marca30.fallo30{background:#ed0033;color:#fff}
 .rey .rt .marca30{width:22px;height:22px}
 .rey svg.marca30,:root[data-tono=noche] svg.marca30{box-shadow:0 0 0 1.5px #fff,0 1px 4px #04132766}
 .ou svg.marca30,.row svg.marca30{width:15px;height:15px;margin-left:3px}
+#preferencias{overflow-y:auto;overscroll-behavior:contain}
+#afForm{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#afForm h3{margin:0 0 5px;font-size:15px}
+#afForm label,#afMsg{display:block;margin:8px 0 4px;font-size:13px}
+#afForm p{font-size:12px;color:var(--mute);margin:7px 0}
+#afKey{display:block;font-family:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--borde);width:100%;border-radius:11px;padding:10px}
+#afForm button{flex:1;min-height:42px;border-radius:12px}
+#afSave{background:#075ce0;color:white}
+#afClear{color:var(--neg);border:0;background:none}
+#afPanel{padding:9px 11px;border-radius:16px;background:var(--card)}
+.afHead,.afRow{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.afHead b,#afPanel summary{color:var(--azul)}
+.afHead small{color:var(--mute);font-size:11px}
+.afRow{border-top:1px solid var(--line);padding:6px 0;margin-top:5px}
+.afRow>div{display:flex;gap:4px;flex-wrap:wrap}
+.afRow span{background:var(--bar);color:var(--ink);padding:5px 7px;border-radius:9px;font-size:12px;white-space:nowrap}
+.afRow span b{color:var(--azul);font-size:14px;font-weight:650}
+#afPanel summary{cursor:pointer;padding:7px 0;font-size:13px}
+#afPanel .mute{font-size:11px;margin-top:4px}
+.captura #afPanel,#res:has(.tabs [aria-selected=true]:not([data-t=resumen])) #afPanel{display:none}
 </style>
 <script>
 {
@@ -2146,6 +2176,190 @@ function termina29(cancelar){
 lista29.onpointerup=e=>{if(gesto29?.id===e.pointerId)termina29(false)};
 lista29.onpointercancel=lista29.onlostpointercapture=e=>{if(gesto29?.id===e.pointerId)termina29(true)};
 panel29.onclose=()=>termina29(true);
+
+// API-Football. Solo lectura y presentación. Sin escrituras en el modelo ni en las previas.
+(()=>{
+ const form=$("afForm"),input=$("afKey"),msg=$("afMsg"),storage="afKey32";
+ let key="",epoch=0,locked=0,busy=false,remaining=null;
+ const cache=new Map(),jobs=new Map(),controllers=new Set();
+ const errors={auth:"Clave rechazada. Revísala en Ajustes.",limit:"Límite de API-Football alcanzado.",rate:"Demasiadas consultas. Espera un minuto.",plan:"Tu plan no da acceso a estos datos.",network:"Sin conexión con API-Football.",format:"Respuesta no disponible.",pause:"Consulta en pausa. Prueba más tarde."};
+ const ready=locate();
+ async function locate(){
+  await listo;
+  key=(idb?await disco("datos","get",storage):lectura(storage))||"";
+  sync();
+ }
+ function sync(){
+  $("afTest").hidden=$("afClear").hidden=!key;
+  $("afState").textContent=key?"Clave guardada en este dispositivo":"Sin configurar";
+  input.placeholder=key?"Nueva clave para sustituirla":"Pega tu clave de API-Football";
+  for(const b of form.querySelectorAll("button"))b.disabled=busy;
+ }
+ function usage(){
+  const now=Date.now(),d=new Date(now).toISOString().slice(0,10);
+  let u=lectura("afUse32");if(!u||u.day!==d)u={day:d,n:0,times:[]};
+  u.times=u.times.filter(t=>now-t<MIN);
+  if(u.n>=100||remaining===0&&lastDay===d)throw Error("limit");
+  if(u.times.length>=10)throw Error("rate");
+  u.n++;u.times.push(now);escribe("afUse32",u);
+ }
+ let lastDay="";
+ async function request(path,ttl,force=false){
+  const now=Date.now(),prev=cache.get(path),ver=epoch;
+  if(!force&&prev&&now-prev.at<ttl)return prev;
+  if(jobs.has(path))return jobs.get(path);
+  if(!key)throw Error("auth");
+  if(now<locked&&!force)throw Error("pause");
+  if(path!=="status")usage();
+  const ctrl=new AbortController();controllers.add(ctrl);
+  const job=(async()=>{
+   const timer=setTimeout(()=>ctrl.abort(),14000);
+   try{
+    const r=await fetch("https://v3.football.api-sports.io/"+path,{headers:{"x-apisports-key":key},credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",signal:ctrl.signal,cache:"no-store"});
+    const data=await r.json().catch(()=>null);
+    if(ver!==epoch)throw Error("pause");
+    const left=r.headers.get("x-ratelimit-requests-remaining");
+    if(left!==null&&/^\d+$/.test(left)){remaining=Number(left);lastDay=new Date().toISOString().slice(0,10)}
+    const reason=Object.keys(data?.errors||{}).length?JSON.stringify(data.errors):"";
+    if(r.status===204&&path!=="status")return {at:Date.now(),rows:[]};
+    if(!r.ok||reason){
+     const code=/per minute|rateLimit/i.test(reason)?"rate":r.status===429||/quota|day limit|request limit|requests limit/i.test(reason)?"limit":/plan|season|subscription/i.test(reason)?"plan":[401,403].includes(r.status)||/token|key|access/i.test(reason)?"auth":"format";
+     locked=Date.now()+(code==="auth"?15:1)*MIN;throw Error(code)
+    }
+    if(path==="status"){
+     const account=data?.response;
+     if(!account?.subscription||account.subscription.active===false)throw Error("auth");
+     locked=0;return account.requests
+    }
+    if(!Array.isArray(data?.response))throw Error("format");
+    const value={at:Date.now(),rows:data.response};
+    for(const [k,v] of cache)if(value.at-v.at>3*3600000)cache.delete(k);
+    if(cache.size>=80)cache.delete(cache.keys().next().value);
+    cache.set(path,value);return value
+   }finally{clearTimeout(timer);controllers.delete(ctrl)}
+  })();
+  jobs.set(path,job);
+  try{return await job}finally{if(jobs.get(path)===job)jobs.delete(path)}
+ }
+ async function settings(action){
+  await ready;if(busy)return;
+  busy=true;sync();msg.textContent="";
+  try{
+   if(action!=="test"){
+    const value=action==="save"?input.value.trim():"";
+    if(action==="save"&&!/^[A-Za-z0-9_-]{16,128}$/.test(value)){msg.textContent="Revisa que hayas pegado la clave completa de API-Football.";return}
+    const ok=idb?await disco("datos",value?"put":"delete",storage,value):escribe(storage,value);
+    if(!ok){msg.textContent="No se pudo guardar el cambio. Comprueba el espacio disponible.";return}
+    epoch++;for(const a of controllers)a.abort();jobs.clear();cache.clear();locked=0;remaining=null;
+    key=value;input.value="";$("afPanel")?.remove();
+    if(!key){msg.textContent="Clave eliminada.";return}
+   }
+   msg.textContent="Comprobando conexión…";
+   const q=await request("status",0,true);
+   msg.textContent="Conexión correcta."+(q?.current!=null&&q?.limit_day!=null?" Consultas de hoy: "+q.current+" / "+q.limit_day+".":"");
+  }catch(e){msg.textContent=(action==="save"?"Clave guardada. ":"")+(errors[e.message]||errors.network)}
+  finally{busy=false;sync();tick()}
+ }
+ form.onsubmit=e=>{e.preventDefault();settings("save")};
+ $("afClear").onclick=()=>settings("clear");$("afTest").onclick=()=>settings("test");
+ $("preferencias").addEventListener("close",()=>{input.value="";tick()});
+ function findMatch(rows,m,kick){
+  const candidates=rows.filter(x=>x?.fixture?.id&&Math.abs(Number(x.fixture.timestamp)*1000-kick)<=15*MIN&&
+   x.teams?.home?.name&&x.teams?.away?.name&&club(x.teams.home.name)===club(m.h)&&club(x.teams.away.name)===club(m.a));
+  return candidates.length===1?candidates[0]:null
+ }
+ const types={fulltimeresult1x2:"1X2",matchwinner:"1X2",fulltimeresult:"1X2",fulltime:"1X2",result:"1X2",matchresult:"1X2",doublechance:"Doble oportunidad",bothteamsscore:"Ambos marcan",bothteamstoscore:"Ambos marcan",overunderline:"Goles",overunder:"Goles",goalsoverunder:"Goles",matchgoals:"Goles",alternativegoalline:"Goles",totalgoals:"Goles",goalsou:"Goles",totalhome:"Goles local",totalaway:"Goles visitante",hometeamtotalgoals:"Goles local",awayteamtotalgoals:"Goles visitante",teamtotalshome:"Goles local",teamtotalsaway:"Goles visitante"};
+ const labels={home:"1",draw:"X",away:"2",yes:"Sí",no:"No","home/draw":"1X","home/away":"12","draw/away":"X2","away/draw":"X2","1x":"1X",x2:"X2","12":"12"};
+ function markets(bets){
+  const out=new Map();
+  for(const b of bets||[]){
+   const market=types[norm(b.name)];if(typeof market!=="string")continue;
+   for(const v of b.values||[]){
+    if(v.main===false&&b.values.some(a=>a.main===true&&a.value===v.value&&a.handicap===v.handicap))continue;
+    if(v.suspended||v.blocked||v.stopped||v.odd==null||!Number.isFinite(+v.odd)||+v.odd<=1)continue;
+    const raw=String(v.value??"").trim().toLowerCase().replace(/\s*\/\s*/g,"/");
+    let label=labels[raw],group=market;
+    if(market.startsWith("Goles")){
+     const z=/^(over|under)(?:\s+([0-9]+(?:[.,][0-9]+)?))?$/.exec(raw);
+     if(!z)continue;
+     const line=Number(String(z[2]??v.handicap??"").replace(",","."));
+     if(![0.5,1.5,2.5,3.5,4.5,5.5].includes(line))continue;
+     group+=" "+String(line).replace(".",",");label=z[1]==="over"?"Más":"Menos"
+    }else if(v.handicap!=null&&v.handicap!=="")continue;
+    if(typeof label!=="string")continue;
+    if(!out.has(group))out.set(group,new Map());
+    const row=out.get(group);
+    if(!row.has(label)||v.main===true)row.set(label,Number(v.odd).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:4,useGrouping:false}));
+   }
+  }
+  return [...out].sort(([a],[b])=>a.localeCompare(b,"es",{numeric:true}))
+ }
+ function parseOdds(rows,id,live){
+  const x=rows.find(o=>String(o.fixture?.id)===String(id));
+  if(!x)return {notice:"Sin cuotas disponibles para este partido."};
+  if(live&&(x.status?.finished||x.status?.stopped||x.status?.blocked))return {notice:"Cuotas suspendidas o partido inactivo."};
+  if(live){
+   const lines=markets(x.odds);
+   return lines.length?{lines,source:"API-Football",updated:x.update}:{notice:"Sin mercados activos compatibles."}
+  }
+  const sources=(x.bookmakers||[]).map(b=>({source:b.name,lines:markets(b.bets),updated:x.update})).filter(b=>b.lines.length);
+  return sources.sort((a,b)=>b.lines.length-a.lines.length)[0]||{notice:"Sin cuotas previas disponibles."}
+ }
+ const clock=t=>new Date(t).toLocaleTimeString("es-ES",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+ function render(panel,data,live,at){
+  const title=live?"Cuotas en directo":"Cuotas previas";
+  const updated=Date.parse(data.updated);
+  const stamp=Number.isFinite(updated)?new Date(updated).toLocaleString("es-ES",{timeZone:"Europe/Madrid",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}):"";
+  const stale=live&&Number.isFinite(updated)&&Date.now()-updated>3*MIN;
+  const notice=stale?"Datos con retraso. Precios ocultos.":data.notice;
+  const head='<div class="afHead"><b>'+title+'</b><small>Consulta '+clock(at)+'</small></div>';
+  if(notice){panel.innerHTML=head+'<div class="mute">'+esc(notice)+'</div>';return}
+  const rows=data.lines.map(([market,items])=>'<div class="afRow"><b>'+esc(market)+'</b><div>'+[...items].map(([label,v])=>'<span>'+esc(label)+' <b>'+v+'</b></span>').join("")+'</div></div>');
+  const opened=panel.wasOpen;
+  panel.innerHTML=head+rows[0]+(rows.length>1?'<details '+(opened?"open":"")+'><summary>Otros mercados ('+(rows.length-1)+')</summary>'+rows.slice(1).join("")+'</details>':"")+
+   '<div class="mute">'+esc(data.source||"API-Football")+(stamp?" · Actualizado "+esc(stamp):"")+(live?" · Muestreo cada 2 min":"")+'</div>'
+ }
+ async function tick(){
+  const m=seleccion,anchor=$("vivo22"),now=Date.now(),ver=epoch;
+  let panel=$("afPanel");
+  if(!key||!anchor||!m||m.ok||real22(m)||fin(m)||["postponed","cancelled","abandoned","finished"].includes(m.status)||(!m.kick&&!horaES(m.tm))){
+   panel?.remove();return
+  }
+  if(document.hidden||VISTA!=="partido"||TAB!=="resumen"||busy||$("preferencias").open||document.body.classList.contains("captura"))return;
+  const kick=instante(m),live=now>=kick||!!moviles.get(m.pid)?.live;
+  if(!Number.isFinite(kick)||kick-now>14*DAY||now-kick>3*3600000){panel?.remove();return}
+  const tag=JSON.stringify([ver,m.code,m.h,m.a,kick,live]);
+  if(panel?.dataset.tag===tag&&(panel.pending||panel.until>now))return;
+  if(!panel||panel.dataset.tag!==tag){
+   panel?.remove();panel=document.createElement("section");panel.id="afPanel";panel.dataset.tag=tag;panel.className="card";anchor.after(panel);
+  }
+  const current=()=>epoch===ver&&panel.isConnected&&seleccion===m&&VISTA==="partido"&&!document.hidden&&!real22(m);
+  panel.pending=true;
+  const ttl=live?2*MIN:3*3600000;
+  panel.wasOpen=panel.querySelector("details")?.open;
+  panel.innerHTML='<div class="mute">Consultando cuotas…</div>';
+  try{
+   const schedule=await request("fixtures?date="+diaES(kick)+"&timezone=Europe%2FMadrid",3*3600000);
+   if(!current())return;
+   const f=findMatch(schedule.rows,m,kick);
+   if(!f){panel.until=now+15*MIN;render(panel,{notice:"Sin coincidencia fiable en API-Football."},live,now);return}
+   if(["FT","AET","PEN","PST","CANC","ABD","AWD","WO"].includes(f.fixture.status?.short)){panel.until=now+15*MIN;render(panel,{notice:"Partido finalizado o no disponible."},live,now);return}
+   const id=f.fixture.id;
+   const odds=await request((live?"odds/live":"odds")+"?fixture="+encodeURIComponent(id),ttl);
+   if(!current()||!live&&Date.now()>=kick)return;
+   render(panel,parseOdds(odds.rows,id,live),live,odds.at);panel.until=odds.at+ttl
+  }catch(e){
+   if(current()){panel.until=Date.now()+(e.message==="limit"?60:5)*MIN;render(panel,{notice:errors[e.message]||errors.network},live,now)}
+  }finally{panel.pending=false}
+ }
+ function refresh(){tick().catch(()=>{$("afPanel")?.remove()})}
+ ready.then(refresh);
+ setInterval(refresh,5000);
+ window.addEventListener("hashchange",refresh);
+ document.addEventListener("visibilitychange",refresh);
+ $("res").addEventListener("click",refresh);
+ new MutationObserver(refresh).observe($("res"),{childList:true});
+})();
 
 const archivoListo=iniciaArchivo();
 vista(location.hash.slice(1)==="partido"?"inicio":location.hash.slice(1));

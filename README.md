@@ -1,4 +1,4 @@
-# Pronósticos de fútbol · v31
+# Pronósticos de fútbol · v32
 
 ## Instalar en el mismo proyecto de Vercel
 
@@ -6,9 +6,17 @@
 2. Si ya funciona PitchAPI en este dispositivo, se conserva la configuración. Si necesitas cambiar la clave, abre Ajustes, pega una clave nueva de PitchAPI y pulsa Guardar clave. Comprueba que aparece «Guardada en este dispositivo». La conexión se prueba después. Si el proveedor no responde, puedes tocar Probar conexión sin volver a pegar la clave. Revoca cualquier clave que hayas compartido. Puedes sustituirla o eliminarla desde Ajustes. No hace falta configurar variables en Vercel. Si ya hay una clave del servidor se usa como alternativa cuando no hay clave local.
 3. La clave queda en el almacenamiento local sin cifrar de este navegador. Se envía en una cabecera al servidor de tu app para consultar PitchAPI. Usa HTTPS y un dispositivo personal. Borrarla de la app no revoca la clave en PitchAPI. Sin clave, se mantienen los CSV.
 
-Si el menú aún pone «Verificar y guardar», la app sigue usando la versión anterior. Comprueba el despliegue y vuelve a abrir la dirección de producción. No borres los datos del sitio si quieres conservar las previas. En la portada aparece v31.
+Si el menú aún pone «Verificar y guardar», la app sigue usando la versión anterior. Comprueba el despliegue y vuelve a abrir la dirección de producción. No borres los datos del sitio si quieres conservar las previas. En la portada aparece v32.
 
 Una clave guardada puede ser inválida o no tener acceso a determinados datos. Si aparece un error, revisa el aviso. 401 indica que se ha rechazado el acceso, 403 que falta permiso, 429 que hay un límite de consultas y 502 o 504 que ha fallado la comunicación con el proveedor. En caso de 404 o 405 comprueba que api/pitch.js esté desplegado junto a la web. No compartas la clave al pedir ayuda.
+
+## Cuotas de API-Football
+
+En Ajustes → API-Football · Cuotas, pega tu clave de API-SPORTS y pulsa Guardar clave. La conexión se prueba automáticamente. La clave de PitchAPI es independiente. Usa una clave nueva si compartiste la anterior. La clave de cuotas queda en este dispositivo sin cifrar y se transmite por HTTPS directamente a API-Football. Eliminarla del dispositivo no la revoca en el proveedor.
+
+Abre un partido en Resumen. El panel muestra los mercados disponibles, con la hora de consulta en horario peninsular español. Antes del inicio se muestra una casa con amplia cobertura, identificada por su nombre. Durante el juego se utiliza la fuente en directo de API-Football. No se garantiza que corresponda a Bet365 España. Puede haber retrasos o suspensión. Las cuotas en directo no se comparan con los pronósticos previos ni se guardan en la previa. La lista y el modelo conservan sus fuentes originales.
+
+Se busca una coincidencia única por equipos y horario. La agenda diaria se reutiliza hasta tres horas por sesión. Solo se piden cuotas para la ficha visible, hasta 14 días antes del inicio. La previa se reutiliza tres horas y el directo dos minutos. El límite preventivo local es de 100 consultas diarias y 10 por minuto. El consumo real puede variar al usar varias pestañas o dispositivos. Probar conexión consulta el estado de la cuenta. Las cuotas dependen del plan, del partido y de los mercados que publique el proveedor.
 
 ## Historial de 31 días
 
