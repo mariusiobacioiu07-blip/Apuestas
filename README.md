@@ -1,12 +1,16 @@
-# Pronósticos de fútbol · V35 experimental
+# Pronósticos de fútbol · V36 híbrida
 
-Actualiza el mismo proyecto y dominio con el contenido del ZIP. En Ajustes puedes elegir V33 original, V34.2 K12, V35 IntegralFD, V35 Integral o V35 Shots. Una instalación nueva empieza en K12. Las preferencias explícitas y las previas existentes se conservan.
+Actualiza el mismo proyecto y dominio con el contenido del ZIP. En Ajustes puedes elegir V33 original, V34.2 K12, V35 IntegralFD, V35 Integral, V35 Shots o V36 Híbrido. Una instalación nueva empieza en K12, que sigue siendo el motor estable.
+
+## V36 Híbrido
+
+Goles (total, por equipo, por mitades, 1X2, doble oportunidad, ambos marcan y descanso/final) con Integral. Tarjetas, córners, tiros, tiros a puerta y faltas con IntegralFD. Si una familia no tiene datos suficientes, esa familia completa usa K12 y las demás conservan su componente avanzado. Los nulos no se tratan como ceros. La ficha muestra el componente usado en cada familia y la exportación lo detalla en «componentes» (componente, respaldo y motivo) y en cobertura.csv o informe.info.cobertura. Las preferencias explícitas y las previas existentes se conservan.
 
 ## Cálculo y exportación
 
 La ficha y la auditoría calculan con el histórico disponible antes del día del partido. La Rey y el Top 5 exigen una cuota mínima inclusiva de 1,20. Se utiliza el precio comercial previo del mercado exacto y, en su ausencia, la cuota justa sin redondear. El valor esperado y el ROI requieren precio comercial. Las medias de cuotas del calendario se conservan para consulta.
 
-En Ajustes → Exportar auditoría, selecciona Los cinco motores, el periodo y las ligas. Mantén activada la casilla de todos los candidatos para obtener también los mercados comunes. Deja que termine la carga de las ligas antes de exportar. El cálculo usa los datos disponibles en ese dispositivo. Conserva la aplicación abierta durante la exportación.
+En Ajustes → Exportar auditoría, selecciona Los seis motores, el periodo y las ligas. Mantén activada la casilla de todos los candidatos para obtener también los mercados comunes. Deja que termine la carga de las ligas antes de exportar. El cálculo usa los datos disponibles en ese dispositivo. Conserva la aplicación abierta durante la exportación.
 
 El JSON contiene partidos, candidatos, parámetros, mercados comunes y resultados. Cada par de mercadosComunes contiene probabilidad y observación (1, 0 o null). En CSV, mercados y parámetros tienen sus propias tablas, enlazadas por id, versión, tipo y registro. El resumen y las comparaciones de posiciones distinguen motores. Una fila de previa registrada y una reconstrucción pertenecen a muestras distintas. Las previas antiguas pueden carecer de parámetros. Los descartes mantienen sus probabilidades. La ausencia de una selección o de datos para una familia se conserva en la exportación.
 

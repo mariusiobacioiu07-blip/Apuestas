@@ -1,4 +1,4 @@
-importScripts("ajustes35.js","motores35.js");
+importScripts("ajustes35.js","motores35.js?v=36");
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
 const catalogo30={...AM28,...AP30};
@@ -28,8 +28,9 @@ let statsOnly34=false,target34=null,failure34=null;
 let opt34=false,hook34=null,quote34=null;
 let ref33=false,motor35=1,displayLines35=[];
 function pool35(){return (job.pool||{})}
+const k12rows35=()=>motor35<2||motor35===5;
 function native35(rows,m){
- const saved=P,season=sAct;try{P=rows;sAct=m.s;const fit=ajustar0("hg","ag");return fit&&esperP(fit,m.h,m.a,"hg","ag")}finally{P=saved;sAct=season}
+ const saved=P,season=sAct,mm=motor35;try{P=rows;sAct=m.s;if(mm===5)motor35=2;const fit=ajustar0("hg","ag");return fit&&esperP(fit,m.h,m.a,"hg","ag")}finally{P=saved;sAct=season;motor35=mm}
 }
 function forecast35(code,t,s,H,A,base){
  if(motor35<2)return null;
@@ -39,6 +40,16 @@ function forecast35(code,t,s,H,A,base){
   if(!fit){pred.trace.componentes[k]={modelo:null,motivo:"Historia insuficiente"};continue}
   const mu=esperP(fit,H,A,kh,ka);pred.stats[k]=V35.controlCounts(k,mu,fit.disp,fit.dEq);
   pred.trace.componentes[k]={modelo:"control K12 del laboratorio",mu,disp:fit.disp,dEq:fit.dEq,rho:0};
+ }
+ if(motor35===5){
+  const G=pred.trace.componentes.G;
+  if(G.respaldo)Object.assign(G,{modelo:"K12",mu:base||null,motivo:base?null:"Historial insuficiente también para K12"});
+  for(const k of ["K","C","T","S","F"]){
+   const c=pred.trace.componentes[k];if(!c?.respaldo)continue;
+   const [kh,ka]=V35.fields[k],fit=ajustar(kh,ka);
+   if(!fit){Object.assign(c,{modelo:null,motivo:"Historial insuficiente también para K12"});continue}
+   Object.assign(c,{modelo:"K12 (respaldo)",mu:esperP(fit,H,A,kh,ka),disp:fit.disp,dEq:fit.dEq,rho:0});
+  }
  }
  return pred;
 }
@@ -170,7 +181,7 @@ function compara(m1,m2,d){let a=0,b=0;for(let i=0;i<60;i++){const pi=nb(i,m1,d);
 const AJ=new Map();
 function ajustar(kh,ka){const k=(LK||$("liga").value)+"|"+version34()+"|"+sAct+"|"+kh+"|"+P.length+"|"+(P.length?P[P.length-1].t:0);if(!AJ.has(k))AJ.set(k,ajustar0(kh,ka));return AJ.get(k)}
 function ajustar0(kh,ka){const priorK=opt34&&kh==="hg"?12:K;
- const R=P.filter(r=>(motor35<2||r.s>=sAct-1)&&!isNaN(r[kh])&&!isNaN(r[ka]));if(R.length<30)return null;
+ const R=P.filter(r=>(k12rows35()||r.s>=sAct-1)&&!isNaN(r[kh])&&!isNaN(r[ka]));if(R.length<30)return null;
  const ref=P[P.length-1].t+864e5,w=R.map(r=>0.5**((ref-r.t)/864e5/VIDA));
  let sw=0,sh=0,sa=0;R.forEach((r,i)=>{sw+=w[i];sh+=w[i]*r[kh];sa+=w[i]*r[ka]});
  const mh=sh/sw,ma=sa/sw,att={},def={};if(mh<=0||ma<=0)return null;
@@ -322,7 +333,7 @@ let ODDS=null;
 function analizar(){const H=$("loc").value,A=$("vis").value,f=FX.find(m=>m.h===H&&m.a===A&&m.t>=Date.now()-864e5);ODDS=f&&f.od?f.od:null;analiza(H,A,null)}
 function esperP(m,H,A,kh,ka){ // goles esperados del modelo + ajuste por cara a cara, sobre los datos P actuales (lo usan la ficha y la lista)
  let[l,v]=lamb(m,H,A);
- const hv=P.filter(r=>(motor35<2||r.s>=sAct-1)&&((r.h===H&&r.a===A)||(r.h===A&&r.a===H))).slice(-6).filter(r=>!isNaN(r[kh])&&!isNaN(r[ka]));
+ const hv=P.filter(r=>(k12rows35()||r.s>=sAct-1)&&((r.h===H&&r.a===A)||(r.h===A&&r.a===H))).slice(-6).filter(r=>!isNaN(r[kh])&&!isNaN(r[ka]));
  if(hv.length){const w=hv.length/(hv.length+12);let x=0,y=0;hv.forEach(r=>{if(r.h===H){x+=r[kh];y+=r[ka]}else{x+=r[ka];y+=r[kh]}});l=(1-w)*l+w*x/hv.length;v=(1-w)*v+w*y/hv.length}
  return[l,v]}
 function analiza(H,A,pasado){irDetalle();try{backtest()}catch(e){BT=null}const ALL=P;RR=pasado&&pasado.ok?ALL.find(r=>r.t===pasado.t&&r.h===H&&r.a===A)||null:null;const BT0=BT;if(pasado){P=P.filter(r=>r.t<pasado.t);if(BT0&&BT0.reyList)BT=btHasta(BT0,pasado.t)}try{analizaCore(H,A,pasado)}finally{if(ULT)ULT.P=P;P=ALL;RR=null;BT=BT0}}
@@ -356,25 +367,26 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  if(!mg){if(SIL)return;res.innerHTML=`<div class="card">Hacen falta al menos 30 partidos jugados. Carga también la temporada anterior.</div>`;return}
  const baseGoals=esper(mg,"hg","ag"),fixture=target34||pasado;
  const prediction=forecast35($("liga").value,fixture?.t??Date.now(),fixture?.s??sAct,H,A,baseGoals);
- if(prediction&&!prediction.goals){if(target34)missingModels35.set(version34()+"|"+firma(code34,target34),prediction.trace);if(!SIL)res.innerHTML=card(V35.names[motor35],"","Datos previos insuficientes para el motor seleccionado.");return}
- const [lh,la]=prediction?.goals||baseGoals;
+ if(prediction&&!prediction.goals&&motor35!==5){if(target34)missingModels35.set(version34()+"|"+firma(code34,target34),prediction.trace);if(!SIL)res.innerHTML=card(V35.names[motor35],"","Datos previos insuficientes para el motor seleccionado.");return}
+ const pg=prediction?.goals?prediction:null; // familia de goles avanzada; si no, K12 completo
+ const [lh,la]=pg?.goals||baseGoals;
  const m1=ajustar("hh","ha"),m2=ajustar("h2","a2");
  // reparto de goles entre las dos partes (si hay datos), manteniendo el total
  let s1h=0.45,s1a=0.45;
  if(m1&&m2){const[a1,b1]=esper(m1,"hh","ha"),[a2,b2]=esper(m2,"h2","a2");s1h=a1/(a1+a2);s1a=b1/(b1+b2)}
- if(prediction){s1h=Math.min(.95,Math.max(.05,s1h));s1a=Math.min(.95,Math.max(.05,s1a))}
+ if(pg){s1h=Math.min(.95,Math.max(.05,s1h));s1a=Math.min(.95,Math.max(.05,s1a))}
  const L1=[lh*s1h,la*s1a],L2=[lh*(1-s1h),la*(1-s1a)];
- const N=prediction?12:9,mat=(x,y)=>{const M=[];let s=0;for(let i=0;i<N;i++){M[i]=[];for(let j=0;j<N;j++){M[i][j]=pois(i,x)*pois(j,y);s+=M[i][j]}}for(const f of M)for(let j=0;j<N;j++)f[j]/=s;return M};
+ const N=pg?12:9,mat=(x,y)=>{const M=[];let s=0;for(let i=0;i<N;i++){M[i]=[];for(let j=0;j<N;j++){M[i][j]=pois(i,x)*pois(j,y);s+=M[i][j]}}for(const f of M)for(let j=0;j<N;j++)f[j]/=s;return M};
  const MF=mat(lh,la),M1=mat(...L1),M2=mat(...L2);
  const res3=M=>{let a=0,b=0,c=0,bt=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=M[i][j];if(i>j)a+=p;else if(i===j)b+=p;else c+=p;if(i&&j)bt+=p}return{a,b,c,bt}};
  const totals35=M=>{const p=Array(2*N-1).fill(0);M.forEach((row,i)=>row.forEach((v,j)=>p[i+j]+=v));return p};
- const totG=prediction?totals35(MF):null,totH=prediction?totals35(M1):null,totJ=prediction?totals35(M2):null;
- const sideG=prediction?[V35.poisson(lh,N),V35.poisson(la,N)]:null;
+ const totG=pg?totals35(MF):null,totH=pg?totals35(M1):null,totJ=pg?totals35(M2):null;
+ const sideG=pg?[V35.poisson(lh,N),V35.poisson(la,N)]:null;
  const F=res3(MF),R1=res3(M1),R2=res3(M2);
  const sc=[];for(let i=0;i<6;i++)for(let j=0;j<6;j++)sc.push([MF[i][j],i+"-"+j]);sc.sort((x,y)=>y[0]-x[0]);
  // descanso/final y parte con más goles
  const HF={};let mas1=0,igu=0,mas2=0;const r_=(x,y)=>x>y?"1":x<y?"2":"X";
- for(let a=0;a<N;a++)for(let b=0;b<N;b++){const p1=M1[a][b];if(!prediction&&p1<1e-7)continue;for(let c=0;c<N;c++)for(let d=0;d<N;d++){const p=p1*M2[c][d];if(!prediction&&p<1e-9)continue;
+ for(let a=0;a<N;a++)for(let b=0;b<N;b++){const p1=M1[a][b];if(!pg&&p1<1e-7)continue;for(let c=0;c<N;c++)for(let d=0;d<N;d++){const p=p1*M2[c][d];if(!pg&&p<1e-9)continue;
   const k=r_(a,b)+"/"+r_(a+c,b+d);HF[k]=(HF[k]||0)+p;if(a+b>c+d)mas1+=p;else if(a+b===c+d)igu+=p;else mas2+=p}}
  const nm={"1":H,"X":"Empate","2":A};
 
@@ -384,8 +396,8 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   +(CAT="Ambos marcan",add("Ambos marcan: sí",F.bt,r=>r.hg>0&&r.ag>0)+add("Ambos marcan: no",1-F.bt,r=>!(r.hg>0&&r.ag>0))));
  g+=card("Goles totales",`Esperados: ${(lh+la).toFixed(2)}`,(CAT="Goles totales",bloqueOU("goles",lh+la,1,2,r=>r.hg+r.ag,undefined,null,totG)));
  g+=card("Goles de cada equipo",`Esperados: ${eH} ${lh.toFixed(2)} · ${eA} ${la.toFixed(2)}`,
-  cab+(CAT="Goles de cada equipo",[[H,lh,"hg"],[A,la,"ag"]].map(([e,m,k])=>[0.5,1.5,2.5].map(l=>add(`${e} marca más de ${coma(l)}`,(prediction?V35.tail(sideG[k==="hg"?0:1],l):masDe(l,m,1)),r=>r[k]>l)).join("")).join("")
-  +add(`${H} deja la portería a cero`,(prediction?sideG[1][0]:pois(0,la)),r=>r.ag===0)+add(`${A} deja la portería a cero`,(prediction?sideG[0][0]:pois(0,lh)),r=>r.hg===0)));
+  cab+(CAT="Goles de cada equipo",[[H,lh,"hg"],[A,la,"ag"]].map(([e,m,k])=>[0.5,1.5,2.5].map(l=>add(`${e} marca más de ${coma(l)}`,(pg?V35.tail(sideG[k==="hg"?0:1],l):masDe(l,m,1)),r=>r[k]>l)).join("")).join("")
+  +add(`${H} deja la portería a cero`,(pg?sideG[1][0]:pois(0,la)),r=>r.ag===0)+add(`${A} deja la portería a cero`,(pg?sideG[0][0]:pois(0,lh)),r=>r.hg===0)));
  const tieneHT=!!(m1&&m2);
  g+=card("1ª parte",tieneHT?`Goles esperados: ${(L1[0]+L1[1]).toFixed(2)}`:"Esta liga no trae goles al descanso: se usa el reparto típico (45 % en la 1ª parte).",
   (CAT="Goles por partes",cab+add(`1ª parte: gana ${H}`,R1.a,r=>sinNaN(r.hh,r.ha)?null:r.hh>r.ha)+add("1ª parte: empate",R1.b,r=>sinNaN(r.hh,r.ha)?null:r.hh===r.ha)+add(`1ª parte: gana ${A}`,R1.c,r=>sinNaN(r.hh,r.ha)?null:r.hh<r.ha)+add("1ª parte: ambos marcan",R1.bt,r=>sinNaN(r.hh,r.ha)?null:r.hh>0&&r.ha>0)+bloqueOU("goles en la 1ª parte",L1[0]+L1[1],1,1,r=>r.hh+r.ha,Math.max(0,L1[0]+L1[1]-0.6),null,totH)));
@@ -478,7 +490,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   if(contra(evc,p)||p<.66||(!opt34&&p>.82)||!fiable(cat))continue;
   if(!rey||sc>rey.s2)rey={c,s2:sc,mo:price34(c,H,A)};
  }
- if(SIL){if(target34){RR=target34;for(const c of CAND)c[3]=evalua(c[5])}if(hook34)hook34({lh,la,t5,rey,FI,H,A,pen,fams,contra,fiable,prediction,N,s1h,s1a,MF,M1,M2,HF,mas1,igu,mas2});REYSIL=rey?{nom:rey.c[0],p:rey.c[1],o:rey.c[3]}:null;return}
+ if(SIL){if(target34){RR=target34;for(const c of CAND)c[3]=evalua(c[5])}if(hook34)hook34({lh,la,t5,rey,FI,H,A,pen,fams,contra,fiable,prediction,pg,N,s1h,s1a,MF,M1,M2,HF,mas1,igu,mas2});REYSIL=rey?{nom:rey.c[0],p:rey.c[1],o:rey.c[3]}:null;return}
  if(replay)rey=replay.rey?{c:restaurar(replay.rey),mo:replay.mo,val:replay.val}:null;
  fija22(H,A,t5,rey,top,FI,lh,la);
  const hist=BT&&BT.rey&&BT.rey.n>=10?`<p class="rh">En simulación histórica la apuesta rey acertó <b>${BT.rey.ok} de ${BT.rey.n}</b> (${pct(BT.rey.ok/BT.rey.n)}; decía de media ${pct(BT.rey.sp/BT.rey.n)}).</p>`:"";
@@ -551,6 +563,12 @@ function details(c,m,q,opt,positions,why,aplica=!ref33){
  cuotaReal:price,fuente:price?origin.source:null,captura:price?iso(origin.at):null,actualizacion:price?origin.updated:null,implicita:price?1/price:null,
  sinMargen:market34(key,q),veConCuotaReal:price?p*price-1:null,resultado:o==null?"pendiente":o?"acierto":"fallo",motivo:why}
 }
+function componentes36(c,engine){
+ const map={GMVshotElo:"IntegralFD",GMXshotElo:"Integral",Gshots:"Shots",K12:"K12",K6:"K6","control K12 del laboratorio":"K12","recuento V34.2":engine===0?"V33":"K12","K12 (respaldo)":"K12"};
+ return Object.fromEntries(["G","K","C","T","S","F"].map(k=>{const v=c?.[k];if(!v)return [k,{componente:null,respaldo:false,motivo:"Sin parámetros"}];
+  const comp=v.componente&&v.modelo?v.componente:v.modelo?(map[v.modelo]||(engine===2?"IntegralFD":engine===3?"Integral":engine===5?"IntegralFD":String(v.modelo))):null;
+  return [k,{componente:comp,modelo:v.modelo??null,respaldo:!!v.respaldo&&!!v.modelo,motivo:v.motivoRespaldo||v.motivo||null}]}));
+}
 function parameters35(info,m){
  const params=info.prediction?.trace||{componentes:{}};
  const components={...params.componentes};
@@ -571,10 +589,10 @@ function markets35(info,m,params){
   const pred=[h>a,h===a,h<a];
   ["1","X","2"].forEach((key,i)=>put("G/"+prefix+key,cmp[i],valid?pred[i]:null));
   put("G/"+prefix+"BT",bt,valid?h*a>0:null);
-  for(let i=0;i<limit;i++)put("G/"+prefix+"O"+i,!info.prediction&&!prefix?masDe(i,mean,1):V35.tail(total,i),valid?h+a>i:null);
+  for(let i=0;i<limit;i++)put("G/"+prefix+"O"+i,!info.pg&&!prefix?masDe(i,mean,1):V35.tail(total,i),valid?h+a>i:null);
   if(prefix)return;
   ["1X","X2","12"].forEach((k,i)=>put("G/"+k,1-cmp[[2,0,1][i]],valid?!pred[[2,0,1][i]]:null));
-  [info.lh,info.la].forEach((v,j)=>{const p=V35.poisson(v,n);for(let i=0;i<3;i++)put("G/"+(j?"A":"H")+i,info.prediction?V35.tail(p,i):masDe(i,v,1),valid?(j?a:h)>i:null)});
+  [info.lh,info.la].forEach((v,j)=>{const p=V35.poisson(v,n);for(let i=0;i<3;i++)put("G/"+(j?"A":"H")+i,info.pg?V35.tail(p,i):masDe(i,v,1),valid?(j?a:h)>i:null)});
   for(let i=0;i<6;i++)for(let j=0;j<6;j++)put("G/"+i+"-"+j,M[i][j],valid?i===h&&j===a:null);
  }
  goals("",info.MF,m.hg,m.ag,8,info.lh+info.la);
@@ -606,6 +624,7 @@ function record(m,info,prior){
  anteriores:prior?null:P.length,xgLocal:prior?prior.lh:info?.lh??null,xgVisitante:prior?prior.la:info?.la??null,
  estado:!info&&!prior?"incompleto":"calculado",error:null,rey:null,top:Array(5).fill(null),pronosticos:[]};
  data.parametros=prior?(prior.parametros||null):info?parameters35(info,m):missingModels35.get(version34()+"|"+key)||null;
+ data.componentes=data.parametros?componentes36(data.parametros.componentes,motor35):null;
  data.familiasSinDatos=data.parametros?Object.entries(data.parametros.componentes).filter(([,v])=>!v.modelo).map(([k])=>k):null;
  data.mercadosComunes=!prior&&info&&job.full?markets35(info,m,data.parametros):null;
  data.lineasFicha=!prior&&info&&job.full?displayLines35.map(row=>({mercado:row.nombre,linea:row.linea,pMas:row.p,pMenos:1-row.p,observadoMas:row.evalua?.(m)??null,candidata:row.candidata,motivo:row.candidata?null:"línea fuera del margen de generación"})):null;
@@ -646,7 +665,25 @@ function group(x,scope,k,v,c){
  a.aciertos+=y;a.fallos+=1-y;a.sp+=p;a.bs+=(p-y)**2;a.ll-=Math.log(Math.max(1e-15,y?p:1-p));
  if(c.cuotaReal){a.conCuota++;a.beneficio+=y*c.cuotaReal-1;if(k==="total"){if(!moves.has(a))moves.set(a,[]);moves.get(a).push([x.fecha,y*c.cuotaReal-1])}}
 }
+const cobertura36={};
+function cover36(x){
+ if(x.tipo!=="reconstrucción")return;
+ const a=cobertura36[x.motor]??={partidos:0,calculados:0,incompletos:0,continentes:{},familias:{}};
+ const c=a.continentes[x.continente]??={partidos:0,calculados:0};
+ a.partidos++;c.partidos++;if(x.estado==="calculado"){a.calculados++;c.calculados++}else a.incompletos++;
+ for(const [k,v] of Object.entries(x.componentes||{})){const f=a.familias[k]??={};const key=v.componente?(v.respaldo?v.componente+" (respaldo)":v.componente):"sin datos";f[key]=(f[key]||0)+1}
+}
+function cov36rows(){
+ const rows=[];
+ for(const [motor,a] of Object.entries(cobertura36)){
+  rows.push({motor,ambito:"total",familia:"",componente:"",partidos:a.partidos,calculados:a.calculados,cobertura:a.partidos?a.calculados/a.partidos:null});
+  for(const [k,c] of Object.entries(a.continentes))rows.push({motor,ambito:k,familia:"",componente:"",partidos:c.partidos,calculados:c.calculados,cobertura:c.partidos?c.calculados/c.partidos:null});
+  for(const [f,m] of Object.entries(a.familias))for(const [comp,n] of Object.entries(m))rows.push({motor,ambito:"familia",familia:f,componente:comp,partidos:n,calculados:null,cobertura:a.partidos?n/a.partidos:null});
+ }
+ return rows.length?rows:[{estado:"Sin reconstrucciones"}];
+}
 function aggregate(x){
+ cover36(x);
  const all=(k,v,c)=>group(x,"selecciones",k,v,c);
  all("total","únicos");
  for(const c of x.pronosticos){
@@ -756,10 +793,10 @@ function finish(){
   const n=a.aciertos+a.fallos;return {...a,beneficio:a.conCuota?a.beneficio:null,acierto:n?a.aciertos/n:null,probabilidadMedia:n?sp/n:null,brier:n?bs/n:null,logLoss:n?ll/n:null,roi:a.conCuota?a.beneficio/a.conCuota:null}
  });
  const comparativa=Object.values(paired);
- const info={generado:iso(Date.now()),partidos:processed,incompletos:incomplete,errores:errors,avisos:unavailable,desde:job.since?isoLocal(job.since):null,ligas:job.codes,formatoMercados:"familia/mercado: [probabilidad, resultado 0/1/null]; Oi equivale a más de i+0,5",todosCandidatos:job.full,criterio:"Cinco motores con mínimo de 1,20 sobre la cuota real previa o, si falta, la justa exacta. VE informativo. Solo datos de fechas anteriores. ROI por unidad. Los previos van separados. Las diferencias comparan posiciones liquidadas."};
+ const info={cobertura:cobertura36,generado:iso(Date.now()),partidos:processed,incompletos:incomplete,errores:errors,avisos:unavailable,desde:job.since?isoLocal(job.since):null,ligas:job.codes,formatoMercados:"familia/mercado: [probabilidad, resultado 0/1/null]; Oi equivale a más de i+0,5",todosCandidatos:job.full,criterio:"Cinco motores con mínimo de 1,20 sobre la cuota real previa o, si falta, la justa exacta. VE informativo. Solo datos de fechas anteriores. ROI por unidad. Los previos van separados. Las diferencias comparan posiciones liquidadas."};
  let files;
  if(job.fmt==="JSON")files=[["auditoria.json",new Blob(['{"partidos":[',...chunks,'],"informe":',JSON.stringify({info,resumen,comparativa,diferencias:diff}),'}'],{type:"application/json"})]];
- else files=[["auditoria.csv",new Blob(chunks,{type:"text/csv;charset=utf-8"})],["parametros.csv",new Blob(paramLines,{type:"text/csv;charset=utf-8"})],["mercados.csv",new Blob(marketLines,{type:"text/csv;charset=utf-8"})],["resumen.csv",csvTable(resumen)],["diferencias.csv",csvTable(diff.length?diff:[{estado:"Sin diferencias evaluables"}])],["comparativa.csv",csvTable(comparativa.length?comparativa:[{estado:"Sin pares evaluables"}])],["control.csv",csvTable([info])]];
+ else files=[["auditoria.csv",new Blob(chunks,{type:"text/csv;charset=utf-8"})],["parametros.csv",new Blob(paramLines,{type:"text/csv;charset=utf-8"})],["mercados.csv",new Blob(marketLines,{type:"text/csv;charset=utf-8"})],["resumen.csv",csvTable(resumen)],["diferencias.csv",csvTable(diff.length?diff:[{estado:"Sin diferencias evaluables"}])],["comparativa.csv",csvTable(comparativa.length?comparativa:[{estado:"Sin pares evaluables"}])],["control.csv",csvTable([info])],["cobertura.csv",csvTable(cov36rows())]];
  postMessage({files,info,totals:resumen.filter(a=>a.dimension==="total"&&a.tipo==="reconstrucción")})
 }
 self.onmessage=({data:d})=>{

@@ -1,7 +1,7 @@
 // Inferencia y ajuste local. Las fechas representan jornadas civiles, sin hora de inicio.
 const V35 = (() => {
  const fields={G:['hg','ag'],K:['hk','ak'],C:['hc','ac'],T:['th','ta'],S:['ph','pa'],F:['hf','af'],X:['hx','ax']};
- const names=['V33 original','V34.2 K12','V35 IntegralFD','V35 Integral','V35 Shots'];
+ const names=['V33 original','V34.2 K12','V35 IntegralFD','V35 Integral','V35 Shots','V36 Híbrido'];
  const cross={K:['F','C','T'],C:['T','S','G'],S:['T','C','G']};
  const clip=(v,l,h)=>Math.max(l,Math.min(h,v));
  const sum=a=>a.reduce((s,v)=>s+v,0);
@@ -210,7 +210,48 @@ const V35 = (() => {
   }
   return bounded(annualCache,key,{beta,dr,source:seeded?'regresión archivada y dispersión local previa':'ajuste por temporadas previas disponibles',muestras:Object.fromEntries(Object.entries(samples).map(([k,a])=>[k,a.length]))},16);
  }
+ // V36: Integral para goles, IntegralFD para recuentos; cada familia cae a K12 por separado.
+ const label36={G:'goles',K:'tarjetas',C:'córners',T:'tiros totales',S:'tiros a puerta',F:'faltas'};
+ const need36={G:[['G','weak'],['T','std'],['S','std']],K:[['K','adapt'],['F','std'],['C','std'],['T','std']],C:[['C','gamma'],['T','std'],['S','std'],['G','std']],T:[['T','adapt']],S:[['S','adapt'],['T','std'],['C','std'],['G','std']],F:[['F','adapt']]};
+ function why36(k,st,rows){
+  const out=[];
+  for(const [j,mode] of need36[k]){
+   if(st.fit(j,mode))continue;
+   const any=rows.some(r=>fields[j].every(f=>Number.isFinite(r[f])));
+   out.push(label36[j]+(any?': historial previo insuficiente en las dos últimas temporadas':': sin datos en el histórico (nulos, no ceros)'));
+  }
+  return out.length?out.join(' · '):'entradas no calculables';
+ }
+ function hybrid(code,s,t,h,a,rows,base,pool,native){
+  const params=annual(code,s,t,pool,native),st=daily(code,rows,t,s);
+  const trace={motor:'V36 Híbrido',temporada:s,corte:new Date(day(t)*864e5).toISOString().slice(0,10),ajuste:params.source,muestras:params.muestras,componentes:{},
+   regularizacion:{vidaDias:150,penalizacionSede:.0001,debil:5,estandar:15,regresion:60},fuerzas:{}};
+  const result={trace,stats:{},hybrid:true};
+  const record=(k,mode)=>{const f=st.fit(k,mode);if(f)trace.fuerzas[k+'_'+mode]={porEquipo:f.factors(h,a),media:f.mean,tau:f.tau,partidos:f.pairs}};
+  const d=design('GMXshotElo',st,h,a,base,code),bg=params.beta.GMXshotElo;
+  if(d&&bg){
+   result.goals=predict(d,bg);
+   trace.componentes.G={modelo:'GMXshotElo',componente:'Integral',respaldo:false,xg:d.xg,base:d.mu,entradas:d.x,beta:bg,mu:result.goals};
+   record('G','weak');record('T','std');record('S','std');if(d.xg)record('X','weak');
+  }else trace.componentes.G={modelo:null,componente:'K12',respaldo:true,
+   motivoRespaldo:!d?why36('G',st,rows):'Sin parámetros de regresión GMXshotElo (no hay temporadas previas con remates en los datos cargados)'};
+  for(const k of ['K','C','T','S','F']){
+   const f=design(k,st,h,a,null,code),dr=params.dr[k],b=params.beta[k];
+   const motivo=!f?why36(k,st,rows):!dr?'Sin dispersión local previa: la liga no tiene una temporada anterior calculable para '+label36[k]
+    :cross[k]&&!b?'Sin parámetros de regresión cruzada para '+label36[k]:k==='S'&&!result.stats.T?'Tiros a puerta avanzados requieren tiros totales avanzados (T en respaldo)':null;
+   if(motivo){trace.componentes[k]={modelo:null,componente:'K12',respaldo:true,motivoRespaldo:motivo};continue}
+   record(k,k==='C'?'gamma':'adapt');for(const v of cross[k]||[])record(v,'std');
+   const mu=(cross[k]?predict(f,b):f.mu).map(Math.fround);
+   const v=counts(k,mu,...dr,result.stats.T);
+   if(!v||!v.mu.every(Number.isFinite)){trace.componentes[k]={modelo:null,componente:'K12',respaldo:true,motivoRespaldo:'Distribución avanzada no finita'};continue}
+   result.stats[k]=v;
+   trace.componentes[k]={modelo:{K:'adapt150-cross-NB-FGM',C:'gamma-cross-CMP-FGM',T:'adapt150-CMP-FGM',S:'adapt150-cross-binomial',F:'adapt150-compound-FGM'}[k],componente:'IntegralFD',respaldo:false,
+    base:f.mu,entradas:f.x,beta:b,mu:v.mu,disp:v.disp,rho:v.rho,conversion:v.rate,tau:st.fit(k,k==='C'?'gamma':'adapt').tau};
+  }
+  return result;
+ }
  function forecast(engine,code,s,t,h,a,rows,base,pool,native){
+  if(engine===5)return hybrid(code,s,t,h,a,rows,base,pool,native);
   if(!rows.some(r=>Number.isFinite(r.th)&&Number.isFinite(r.ph)))return {trace:{componentes:{G:{modelo:null,motivo:"Sin remates históricos"}}},stats:{}};
   const params=annual(code,s,t,pool,native),st=daily(code,rows,t,s);
   const goal=['GMVshotElo','GMXshotElo','Gshots'][engine-2];

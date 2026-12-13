@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · V35 experimental</p>
+</ol><p class="mute">Football-Data y PitchAPI · V36 híbrida</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -241,15 +241,15 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <section class="apariencia"><h3>Pantalla</h3><div class="grupo24"><span>Color</span><div><button data-elige="tono" value="suave">Claro</button><button data-elige="tono" value="noche">Noche</button></div></div><div class="grupo24"><span>Tamaño</span><div><button data-elige="tam" value="mini">Mini</button><button data-elige="tam" value="compacto">Compacto</button><button data-elige="tam" value="normal">Normal</button></div></div></section>
 <button class="abrir29" type="button" id="editar29">Ordenar ligas</button>
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
-<select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option></select>
+<select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option></select>
 <p class="mute" id="explain34"></p>
 <details><summary>Exportar auditoría estadística</summary>
-<label>Comparación<select id="eng34"><option value="-1">Los cinco motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option></select></label>
+<label>Comparación<select id="eng34"><option value="-1">Los seis motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option></select></label>
 <label>Periodo<select id="days34"><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
 <details><summary id="num34">Todas las ligas</summary><button id="all34">Todas</button> <button id="none34">Ninguna</button><div id="codes34"></div></details>
 <label>Formato<select id="fmt34"><option>JSON</option><option>CSV</option></select></label>
 <label><input type="checkbox" id="full34" checked> Incluir todos los candidatos</label>
-<p class="mute">Los cinco motores usan el mínimo de 1,20. Rentabilidad solo con cuotas reales previas. Solo datos locales. Espera a que se carguen las ligas. Para historiales grandes exporta por liga y mantén la app abierta.</p>
+<p class="mute">Los seis motores usan el mínimo de 1,20. Rentabilidad solo con cuotas reales previas. Solo datos locales. Espera a que se carguen las ligas. Para historiales grandes exporta por liga y mantén la app abierta.</p>
 <button id="go34" class="abrir29">Exportar auditoría</button><button id="stop34" hidden>Cancelar</button>
 <progress id="bar34" hidden></progress><div role="status" id="msg34"></div><div id="files34"></div>
 </details></section>
@@ -592,7 +592,7 @@ svg.marca30.fallo30{background:#ed0033;color:#fff}
 .t5c .cq[data-auto]{border-color:var(--azul);color:var(--azul);font-weight:600}
 </style>
 <script src="ajustes35.js"></script>
-<script src="motores35.js"></script>
+<script src="motores35.js?v=36"></script>
 <script>
 {
 /* ---------------- configuración ---------------- */
@@ -625,8 +625,9 @@ let statsOnly34=false,target34=null,failure34=null;
 let opt34=false,hook34=null,quote34=null;
 let ref33=false,motor35=1;
 function pool35(){return CACHE}
+const k12rows35=()=>motor35<2||motor35===5;
 function native35(rows,m){
- const saved=P,season=sAct;try{P=rows;sAct=m.s;const fit=ajustar0("hg","ag");return fit&&esperP(fit,m.h,m.a,"hg","ag")}finally{P=saved;sAct=season}
+ const saved=P,season=sAct,mm=motor35;try{P=rows;sAct=m.s;if(mm===5)motor35=2;const fit=ajustar0("hg","ag");return fit&&esperP(fit,m.h,m.a,"hg","ag")}finally{P=saved;sAct=season;motor35=mm}
 }
 function forecast35(code,t,s,H,A,base){
  if(motor35<2)return null;
@@ -637,7 +638,21 @@ function forecast35(code,t,s,H,A,base){
   const mu=esperP(fit,H,A,kh,ka);pred.stats[k]=V35.controlCounts(k,mu,fit.disp,fit.dEq);
   pred.trace.componentes[k]={modelo:"control K12 del laboratorio",mu,disp:fit.disp,dEq:fit.dEq,rho:0};
  }
+ if(motor35===5){
+  const G=pred.trace.componentes.G;
+  if(G.respaldo)Object.assign(G,{modelo:"K12",mu:base||null,motivo:base?null:"Historial insuficiente también para K12"});
+  for(const k of ["K","C","T","S","F"]){
+   const c=pred.trace.componentes[k];if(!c?.respaldo)continue;
+   const [kh,ka]=V35.fields[k],fit=ajustar(kh,ka);
+   if(!fit){Object.assign(c,{modelo:null,motivo:"Historial insuficiente también para K12"});continue}
+   Object.assign(c,{modelo:"K12 (respaldo)",mu:esperP(fit,H,A,kh,ka),disp:fit.disp,dEq:fit.dEq,rho:0});
+  }
+ }
  return pred;
+}
+function comp36(tr){
+ const n={G:"Goles",K:"Tarjetas",C:"Córners",T:"Tiros",S:"A puerta",F:"Faltas"};
+ return Object.entries(n).map(([k,l])=>{const c=tr.componentes[k];return c?.modelo?l+" "+(c.respaldo?"K12":c.componente):null}).filter(Boolean).join(" · ");
 }
 const version34=()=>motor35>=2?V35.names[motor35]:ref33?"v33-sin-filtro":opt34?"optimizado-34.2":"original-34.2";
 const min342=1.20;
@@ -905,7 +920,7 @@ function compara(m1,m2,d){let a=0,b=0;for(let i=0;i<60;i++){const pi=nb(i,m1,d);
 const AJ=new Map();
 function ajustar(kh,ka){const k=(LK||$("liga").value)+"|"+version34()+"|"+sAct+"|"+kh+"|"+P.length+"|"+(P.length?P[P.length-1].t:0);if(!AJ.has(k))AJ.set(k,ajustar0(kh,ka));return AJ.get(k)}
 function ajustar0(kh,ka){const priorK=opt34&&kh==="hg"?12:K;
- const R=P.filter(r=>(motor35<2||r.s>=sAct-1)&&!isNaN(r[kh])&&!isNaN(r[ka]));if(R.length<30)return null;
+ const R=P.filter(r=>(k12rows35()||r.s>=sAct-1)&&!isNaN(r[kh])&&!isNaN(r[ka]));if(R.length<30)return null;
  const ref=P[P.length-1].t+864e5,w=R.map(r=>0.5**((ref-r.t)/864e5/VIDA));
  let sw=0,sh=0,sa=0;R.forEach((r,i)=>{sw+=w[i];sh+=w[i]*r[kh];sa+=w[i]*r[ka]});
  const mh=sh/sw,ma=sa/sw,att={},def={};if(mh<=0||ma<=0)return null;
@@ -1076,7 +1091,7 @@ let ODDS=null;
 function analizar(){const H=$("loc").value,A=$("vis").value,f=FX.find(m=>m.h===H&&m.a===A&&m.t>=Date.now()-864e5);ODDS=f&&f.od?f.od:null;analiza(H,A,null)}
 function esperP(m,H,A,kh,ka){ // goles esperados del modelo + ajuste por cara a cara, sobre los datos P actuales (lo usan la ficha y la lista)
  let[l,v]=lamb(m,H,A);
- const hv=P.filter(r=>(motor35<2||r.s>=sAct-1)&&((r.h===H&&r.a===A)||(r.h===A&&r.a===H))).slice(-6).filter(r=>!isNaN(r[kh])&&!isNaN(r[ka]));
+ const hv=P.filter(r=>(k12rows35()||r.s>=sAct-1)&&((r.h===H&&r.a===A)||(r.h===A&&r.a===H))).slice(-6).filter(r=>!isNaN(r[kh])&&!isNaN(r[ka]));
  if(hv.length){const w=hv.length/(hv.length+12);let x=0,y=0;hv.forEach(r=>{if(r.h===H){x+=r[kh];y+=r[ka]}else{x+=r[ka];y+=r[kh]}});l=(1-w)*l+w*x/hv.length;v=(1-w)*v+w*y/hv.length}
  return[l,v]}
 function analiza(H,A,pasado){irDetalle();try{backtest()}catch(e){BT=null}const ALL=P;RR=pasado&&pasado.ok?ALL.find(r=>r.t===pasado.t&&r.h===H&&r.a===A)||null:null;const BT0=BT;if(motor35>=2&&!pasado)P=P.filter(r=>r.t<new Date().setHours(0,0,0,0));if(pasado){P=P.filter(r=>r.t<pasado.t);if(BT0&&BT0.reyList)BT=btHasta(BT0,pasado.t)}try{analizaCore(H,A,pasado)}finally{if(ULT)ULT.P=P;P=ALL;RR=null;BT=BT0}}
@@ -1110,25 +1125,26 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  if(!mg){if(SIL)return;res.innerHTML=`<div class="card">Hacen falta al menos 30 partidos jugados. Carga también la temporada anterior.</div>`;return}
  const baseGoals=esper(mg,"hg","ag"),fixture=target34||pasado||seleccion;
  const prediction=forecast35($("liga").value,fixture?.t??Date.now(),fixture?.s??sAct,H,A,baseGoals);
- if(prediction&&!prediction.goals){if(!SIL)res.innerHTML=card(V35.names[motor35],"","Datos previos insuficientes para el motor seleccionado.");return}
- const [lh,la]=prediction?.goals||baseGoals;
+ if(prediction&&!prediction.goals&&motor35!==5){if(!SIL)res.innerHTML=card(V35.names[motor35],"","Datos previos insuficientes para el motor seleccionado.");return}
+ const pg=prediction?.goals?prediction:null; // familia de goles avanzada; si no, K12 completo
+ const [lh,la]=pg?.goals||baseGoals;
  const m1=ajustar("hh","ha"),m2=ajustar("h2","a2");
  // reparto de goles entre las dos partes (si hay datos), manteniendo el total
  let s1h=0.45,s1a=0.45;
  if(m1&&m2){const[a1,b1]=esper(m1,"hh","ha"),[a2,b2]=esper(m2,"h2","a2");s1h=a1/(a1+a2);s1a=b1/(b1+b2)}
- if(prediction){s1h=Math.min(.95,Math.max(.05,s1h));s1a=Math.min(.95,Math.max(.05,s1a))}
+ if(pg){s1h=Math.min(.95,Math.max(.05,s1h));s1a=Math.min(.95,Math.max(.05,s1a))}
  const L1=[lh*s1h,la*s1a],L2=[lh*(1-s1h),la*(1-s1a)];
- const N=prediction?12:9,mat=(x,y)=>{const M=[];let s=0;for(let i=0;i<N;i++){M[i]=[];for(let j=0;j<N;j++){M[i][j]=pois(i,x)*pois(j,y);s+=M[i][j]}}for(const f of M)for(let j=0;j<N;j++)f[j]/=s;return M};
+ const N=pg?12:9,mat=(x,y)=>{const M=[];let s=0;for(let i=0;i<N;i++){M[i]=[];for(let j=0;j<N;j++){M[i][j]=pois(i,x)*pois(j,y);s+=M[i][j]}}for(const f of M)for(let j=0;j<N;j++)f[j]/=s;return M};
  const MF=mat(lh,la),M1=mat(...L1),M2=mat(...L2);
  const res3=M=>{let a=0,b=0,c=0,bt=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=M[i][j];if(i>j)a+=p;else if(i===j)b+=p;else c+=p;if(i&&j)bt+=p}return{a,b,c,bt}};
  const totals35=M=>{const p=Array(2*N-1).fill(0);M.forEach((row,i)=>row.forEach((v,j)=>p[i+j]+=v));return p};
- const totG=prediction?totals35(MF):null,totH=prediction?totals35(M1):null,totJ=prediction?totals35(M2):null;
- const sideG=prediction?[V35.poisson(lh,N),V35.poisson(la,N)]:null;
+ const totG=pg?totals35(MF):null,totH=pg?totals35(M1):null,totJ=pg?totals35(M2):null;
+ const sideG=pg?[V35.poisson(lh,N),V35.poisson(la,N)]:null;
  const F=res3(MF),R1=res3(M1),R2=res3(M2);
  const sc=[];for(let i=0;i<6;i++)for(let j=0;j<6;j++)sc.push([MF[i][j],i+"-"+j]);sc.sort((x,y)=>y[0]-x[0]);
  // descanso/final y parte con más goles
  const HF={};let mas1=0,igu=0,mas2=0;const r_=(x,y)=>x>y?"1":x<y?"2":"X";
- for(let a=0;a<N;a++)for(let b=0;b<N;b++){const p1=M1[a][b];if(!prediction&&p1<1e-7)continue;for(let c=0;c<N;c++)for(let d=0;d<N;d++){const p=p1*M2[c][d];if(!prediction&&p<1e-9)continue;
+ for(let a=0;a<N;a++)for(let b=0;b<N;b++){const p1=M1[a][b];if(!pg&&p1<1e-7)continue;for(let c=0;c<N;c++)for(let d=0;d<N;d++){const p=p1*M2[c][d];if(!pg&&p<1e-9)continue;
   const k=r_(a,b)+"/"+r_(a+c,b+d);HF[k]=(HF[k]||0)+p;if(a+b>c+d)mas1+=p;else if(a+b===c+d)igu+=p;else mas2+=p}}
  const nm={"1":H,"X":"Empate","2":A};
 
@@ -1138,8 +1154,8 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   +(CAT="Ambos marcan",add("Ambos marcan: sí",F.bt,r=>r.hg>0&&r.ag>0)+add("Ambos marcan: no",1-F.bt,r=>!(r.hg>0&&r.ag>0))));
  g+=card("Goles totales",`Esperados: ${(lh+la).toFixed(2)}`,(CAT="Goles totales",bloqueOU("goles",lh+la,1,2,r=>r.hg+r.ag,undefined,null,totG)));
  g+=card("Goles de cada equipo",`Esperados: ${eH} ${lh.toFixed(2)} · ${eA} ${la.toFixed(2)}`,
-  cab+(CAT="Goles de cada equipo",[[H,lh,"hg"],[A,la,"ag"]].map(([e,m,k])=>[0.5,1.5,2.5].map(l=>add(`${e} marca más de ${coma(l)}`,(prediction?V35.tail(sideG[k==="hg"?0:1],l):masDe(l,m,1)),r=>r[k]>l)).join("")).join("")
-  +add(`${H} deja la portería a cero`,(prediction?sideG[1][0]:pois(0,la)),r=>r.ag===0)+add(`${A} deja la portería a cero`,(prediction?sideG[0][0]:pois(0,lh)),r=>r.hg===0)));
+  cab+(CAT="Goles de cada equipo",[[H,lh,"hg"],[A,la,"ag"]].map(([e,m,k])=>[0.5,1.5,2.5].map(l=>add(`${e} marca más de ${coma(l)}`,(pg?V35.tail(sideG[k==="hg"?0:1],l):masDe(l,m,1)),r=>r[k]>l)).join("")).join("")
+  +add(`${H} deja la portería a cero`,(pg?sideG[1][0]:pois(0,la)),r=>r.ag===0)+add(`${A} deja la portería a cero`,(pg?sideG[0][0]:pois(0,lh)),r=>r.hg===0)));
  const tieneHT=!!(m1&&m2);
  g+=card("1ª parte",tieneHT?`Goles esperados: ${(L1[0]+L1[1]).toFixed(2)}`:"Esta liga no trae goles al descanso: se usa el reparto típico (45 % en la 1ª parte).",
   (CAT="Goles por partes",cab+add(`1ª parte: gana ${H}`,R1.a,r=>sinNaN(r.hh,r.ha)?null:r.hh>r.ha)+add("1ª parte: empate",R1.b,r=>sinNaN(r.hh,r.ha)?null:r.hh===r.ha)+add(`1ª parte: gana ${A}`,R1.c,r=>sinNaN(r.hh,r.ha)?null:r.hh<r.ha)+add("1ª parte: ambos marcan",R1.bt,r=>sinNaN(r.hh,r.ha)?null:r.hh>0&&r.ha>0)+bloqueOU("goles en la 1ª parte",L1[0]+L1[1],1,1,r=>r.hh+r.ha,Math.max(0,L1[0]+L1[1]-0.6),null,totH)));
@@ -1261,7 +1277,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const aviso=pasado&&pasado.ok?`<div class="mute" style="margin:8px 0">${dstr(dP)} · ${mk(true)} acierto · ${mk(false)} fallo · Sin marca si faltan datos.${avisoTarjetas}</div>`:"";
  titulo25(H+" vs "+A,$("liga").value);
  res.innerHTML=` <div class="tabs" role="tablist">${Object.entries(T).map(([k,[n]])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${n}</button>`).join("")}</div><div id="vivo22"></div><div class="vs"><div><b>${eH}</b><small>${pos(H)} · local</small></div><div class="xg">${lh.toFixed(1)} – ${la.toFixed(1)}</div><div><b>${eA}</b><small>${pos(A)} · visitante</small></div></div>
- <p class="mute" style="text-align:center;margin:6px 0 0">${V35.names[motor35]}${prediction?.trace.componentes.G.modelo==="GMXshotElo"&&!prediction.trace.componentes.G.xg?" · base de goles sin xG":""} · Goles previstos antes del inicio</p>
+ <p class="mute" style="text-align:center;margin:6px 0 0">${V35.names[motor35]}${prediction?.trace.componentes.G.modelo==="GMXshotElo"&&!prediction.trace.componentes.G.xg?" · base de goles sin xG":""}${motor35===5&&prediction?" · "+comp36(prediction.trace):""} · Goles previstos antes del inicio</p>
 <div id="panel"></div>`+aviso;
  pinta();centrar25();window.scrollTo(0,0)}
 
@@ -1351,15 +1367,15 @@ function calcPartido(c,m){const k=c+"|"+version34()+"|"+m.h+"|"+m.a+"|"+m.t;if(k
   const mg=ajustar("hg","ag");
   if(mg&&(m.h in mg.att)&&(m.a in mg.att)){
    const base=esperP(mg,m.h,m.a,"hg","ag"),pred=forecast35(c,m.t,m.s??sAct,m.h,m.a,base);
-   if(pred&&!pred.goals)return CALC[k]={};
-   const [lh,la]=pred?.goals||base,N=pred?12:9;
+   if(pred&&!pred.goals&&motor35!==5)return CALC[k]={};
+   const pg=pred?.goals?pred:null,[lh,la]=pg?.goals||base,N=pg?12:9;
    let p1=0,px=0,p2=0,bt=0,o15=0,o25=0,s=0;
    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=pois(i,lh)*pois(j,la);s+=q;if(i>j)p1+=q;else if(i===j)px+=q;else p2+=q;if(i&&j)bt+=q;if(i+j>1)o15+=q;if(i+j>2)o25+=q}
    out={lh,la,p1:p1/s,px:px/s,p2:p2/s,btts:bt/s,o15:o15/s,o25:o25/s};
    const ex=(kh,ka)=>{const q=ajustar(kh,ka);return q&&(m.h in q.att)?esperP(q,m.h,m.a,kh,ka):null};
    const mercados=mercadosLiga(c);
-   out.cor=mercados.corners?(motor35===2||motor35===3?pred.stats.C?.mu:ex("hc","ac")):null;
-   out.tar=mercados.tarjetas?(motor35===2||motor35===3?pred.stats.K?.mu:ex("hk","ak")):null}
+   out.cor=mercados.corners?(motor35===2||motor35===3?pred.stats.C?.mu:motor35===5?pred.stats.C?.mu||ex("hc","ac"):ex("hc","ac")):null;
+   out.tar=mercados.tarjetas?(motor35===2||motor35===3?pred.stats.K?.mu:motor35===5?pred.stats.K?.mu||ex("hk","ak"):ex("hk","ak")):null}
   const act=rows.filter(r=>r.s===sAct),pts=(r,e)=>{const cc=r.h===e,a=cc?r.hg:r.ag,b=cc?r.ag:r.hg;return a>b?3:a===b?1:0};
   const ppp=(R,e)=>R.length?R.reduce((x,r)=>x+pts(r,e),0)/R.length:null;
   out=out||{};out.ppH=ppp(act.filter(r=>r.h===m.h),m.h);out.ppA=ppp(act.filter(r=>r.a===m.a),m.a);
@@ -2534,7 +2550,7 @@ const preferencia35=lectura("motor34");
 motor35=Number.isInteger(preferencia35)&&V35.names[preferencia35]?preferencia35:1;opt34=motor35!==0;
 function motorText34(){
  $("motor34").value=String(motor35);
- $("explain34").textContent=(V35.names[motor35]+". ")+"Rey y Top 5 desde 1,20. Se usa la cuota previa de cada selección o, si falta, la justa. El VE no afecta al orden.";
+ $("explain34").textContent=(V35.names[motor35]+". ")+(motor35===5?"Experimental: goles con Integral, recuentos con IntegralFD y K12 como respaldo en cada familia sin datos suficientes. K12 sigue siendo el motor estable. ":"")+"Rey y Top 5 desde 1,20. Se usa la cuota previa de cada selección o, si falta, la justa. El VE no afecta al orden.";
 }
 motorText34();
 $("motor34").onchange=()=>{
@@ -2594,7 +2610,7 @@ $("go34").onclick=async()=>{
   }
   if(run34!==token)return;
   if(!total)return end34("No hay partidos terminados disponibles. Espera a la carga o amplía el periodo.");
-  const w=worker34=new Worker("audit34.js?v=35");
+  const w=worker34=new Worker("audit34.js?v=36");
   $("bar34").hidden=false;$("bar34").max=total;$("bar34").value=0;
   w.onerror=e=>end34("No se pudo completar la auditoría. "+(e.message||"Revisa que audit34.js esté desplegado."));
   const next=()=>w.postMessage(queue.shift()||{end:true});
@@ -2605,7 +2621,7 @@ $("go34").onclick=async()=>{
    if(d.files)return showFiles34(d);
    $("bar34").value=d.processed;$("msg34").textContent=d.processed+" de "+total+" procesados · "+(total-d.processed)+" pendientes · "+d.errors+" errores · "+d.incomplete+" incompletos"+(d.phase?" · "+d.phase:"")
   };
-  w.postMessage({init:true,codes,missing,total,since,fmt,full,pool:pool35(),engines:mode===-1?[0,1,2,3,4]:[mode]});next()
+  w.postMessage({init:true,codes,missing,total,since,fmt,full,pool:pool35(),engines:mode===-1?[0,1,2,3,4,5]:[mode]});next()
  }catch(e){if(run34===token)end34("No se pudo exportar · "+e.message)}
 };
 
