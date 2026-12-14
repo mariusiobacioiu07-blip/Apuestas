@@ -124,10 +124,14 @@ const Export36=(()=>{
     cur.codes.push(c);cur.clen+=x.clen;
    }
    const fmt=o.job.fmt,tag=fmt.toLowerCase();
-   bundles.forEach((b,i)=>b.name="auditoria_"+tag+"_V36_parte"+String(i+1).padStart(2,"0")+"de"+String(bundles.length).padStart(2,"0")+".zip");
-   const load=async c=>{const x=results.get(c);return x.parts||(await o.store.get(key+"|"+c))?.parts||null};
-   async function build(b){
-    const files=[];
+   bundles.forEach((b,i)=>b.name=bundles.length===1?"auditoria_"+tag+"_V38.zip":"auditoria_"+tag+"_V38_parte"+String(i+1).padStart(2,"0")+"de"+String(bundles.length).padStart(2,"0")+".zip");
+   // V38.6: cada liga pasa a Blob en cuanto se lee de IndexedDB, para no acumular todos los bloques en memoria al montar ZIP grandes
+   const aBlob=sg=>sg&&sg.d?{...sg,d:[new Blob(sg.d)]}:sg;
+   const load=async c=>{const x=results.get(c);const p=x.parts||(await o.store.get(key+"|"+c))?.parts||null;if(!p)return null;
+    const out={};for(const k of Object.keys(p))out[k]=aBlob(p[k]);await new Promise(r=>setTimeout(r,0));return out};
+   const informe=()=>fmt==="JSON"?[["informe.json",Z36.seg('{"informe":'+f.tail.slice('],"informe":'.length))]]:f.texts.map(([n,t])=>[n,Z36.seg(t)]);
+   async function build(b,i){
+    const files=i===0?informe():[]; // el informe va dentro del primer ZIP
     if(fmt==="JSON"){
      const sep=Z36.seg(",");let p=Z36.seg('{"ligas":'+JSON.stringify(b.codes)+',"partidos":['),first=true;
      for(const c of b.codes){const x=(await load(c))?.json;if(!x)continue;if(!first)p=Z36.cat(p,sep);p=Z36.cat(p,x);first=false}
@@ -140,10 +144,8 @@ const Export36=(()=>{
     }
     return Z36.zip(files);
    }
-   const summary={name:"auditoria_"+tag+"_V36_informe.zip",build:async()=>Z36.zip(fmt==="JSON"
-    ?[["informe.json",Z36.seg('{"informe":'+f.tail.slice('],"informe":'.length))]]
-    :f.texts.map(([n,t])=>[n,Z36.seg(t)]))};
-   const outputs=[summary,...bundles.map(b=>({name:b.name,ligas:b.codes,mb:b.clen/1048576,build:()=>build(b)}))];
+   if(!bundles.length)bundles.push({codes:[],clen:0,name:"auditoria_"+tag+"_V38.zip"});
+   const outputs=bundles.map((b,i)=>({name:b.name,ligas:b.codes,mb:b.clen/1048576,build:()=>build(b,i)}));
    return {outputs,info:f.info,totals:f.totals,key};
   }finally{clearInterval(tick);kill();current=null}
  }

@@ -1,5 +1,5 @@
-const CACHE = "pronosticos-v385";
-const SHELL = ["./", "index.html", "audit34.js?v=385","pako_deflate.min.js","zip36.js?v=363","export36.js?v=385","ajustes35.js","motores35.js?v=385","motor38.js?v=385","nucleo37.js?v=385", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "pronosticos-v386";
+const SHELL = ["./", "index.html", "audit34.js?v=386","pako_deflate.min.js","zip36.js?v=363","export36.js?v=386","ajustes35.js","motores35.js?v=386","motor38.js?v=386","nucleo37.js?v=386", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("pronosticos-") && x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

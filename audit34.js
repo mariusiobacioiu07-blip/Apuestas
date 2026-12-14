@@ -1,4 +1,4 @@
-importScripts("ajustes35.js","motores35.js?v=385","motor38.js?v=385","nucleo37.js?v=385","pako_deflate.min.js","zip36.js?v=363");
+importScripts("ajustes35.js","motores35.js?v=386","motor38.js?v=386","nucleo37.js?v=386","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};

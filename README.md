@@ -1,3 +1,9 @@
+# Pronósticos de fútbol · V38.6
+
+## Novedades de V38.6
+- «Exportar pronósticos» en Predicciones y Cuotas altas: periodo y origen seleccionados, todas las categorías, una o ambas secciones, JSON en ZIP con resumen por categoría y mercado; identifica las selecciones repetidas en varias categorías (`contar_una_vez`, `categorias_misma_seleccion`).
+- Auditoría general: un único ZIP con el informe dentro; solo se divide si pasa de 400 MB comprimidos. Cada liga se convierte en Blob al leerla para no acumular memoria.
+
 # Pronósticos de fútbol · V38.5
 
 ## Novedades de V38.5
