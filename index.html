@@ -96,7 +96,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 </section>
 
 <section class="card" id="predCard" hidden>
-<div class="f382" id="fecha382" role="group" aria-label="Fecha"></div><div class="cat381" id="cats381" role="group" aria-label="Categorías de pronósticos"></div><div class="f382" id="origen382"></div><div id="stats382"></div>
+<div class="f382" id="sec385" role="group" aria-label="Sección"></div><div class="cfg385" id="cfg385" hidden></div><div class="f382" id="fecha382" role="group" aria-label="Fecha"></div><div class="cat381" id="cats381" role="group" aria-label="Categorías de pronósticos"></div><div class="f382" id="origen382"></div><div id="stats382"></div>
 <div id="predList"><p class="mute">Analizando los partidos de hoy…</p></div>
 <div id="acum382"></div><p class="mute" id="predNota" style="margin:10px 0 0"></p>
 </section>
@@ -249,7 +249,7 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
 <select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select>
 <p class="mute" id="explain34"></p>
-<p class="mute" id="version36">Versión de la app: V38.4</p>
+<p class="mute" id="version36">Versión de la app: V38.5</p>
 <details><summary>Exportar auditoría estadística</summary>
 <label>Comparación<select id="eng34"><option value="-1">Los ocho motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select></label>
 <label>Periodo<select id="days34"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
@@ -619,14 +619,15 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 .st382{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 10px;font-size:max(12px,calc(var(--size) - 1px))}.st382 b{font-weight:650}.ok382 b{color:var(--g2)}.ko382 b{color:#c62828}
 .q382{font-size:12px;color:var(--mute);font-style:italic}.q382.real{font-style:normal;font-weight:650;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 5px}
 #acum382 summary{padding:10px 0;font-weight:600;cursor:pointer}#acum382 table{width:100%;font-size:13px}#acum382 td,#acum382 th{text-align:right;padding:4px 3px}#acum382 td:first-child,#acum382 th:first-child{text-align:left}
+.cfg385{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px}.cfg385 label{display:flex;gap:6px;align-items:center;font-size:14px}.cfg385 input{width:72px;font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
 </style>
 <script src="ajustes35.js"></script>
-<script src="motores35.js?v=384"></script>
-<script src="motor38.js?v=384"></script>
-<script src="nucleo37.js?v=384"></script>
+<script src="motores35.js?v=385"></script>
+<script src="motor38.js?v=385"></script>
+<script src="nucleo37.js?v=385"></script>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
-<script src="export36.js?v=384"></script>
+<script src="export36.js?v=385"></script>
 <script>
 {
 /* ---------------- configuración ---------------- */
@@ -1442,7 +1443,7 @@ function hoy381(){
  return out}
 function trabajo381(msg){
  return new Promise((resolve,reject)=>{
-  try{if(!w381)w381=new Worker("audit34.js?v=384")}catch(e){return reject(e)}
+  try{if(!w381)w381=new Worker("audit34.js?v=385")}catch(e){return reject(e)}
   const id=++pide381,t=setTimeout(()=>{w381.terminate();w381=null;reject(new Error("tiempo agotado"))},300e3);
   w381.onmessage=({data})=>{if((data.previa||data.pred381)&&data.id===id){clearTimeout(t);resolve(data.previa||data.pred381)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   w381.onerror=e=>{clearTimeout(t);w381=null;reject(new Error(e.message||"worker"))};
@@ -1491,7 +1492,7 @@ function actualizaPred381(){
    }catch(e){PRED381.error="No se pudo analizar "+(NOMBRE[code]||code)+": "+e.message}
    PRED381.hechos+=items.length;if(VISTA==="pred")pintaPred381();
   }
-  try{await registra382();await resuelve382([isoLocal(diaLocal(Date.now()))])}catch(e){PRED381.error="Historial de Predicciones: "+e.message}
+  try{for(const s of Object.values(SEC382)){await registra382(s);await resuelve382([isoLocal(diaLocal(Date.now()))],s)}}catch(e){PRED381.error="Historial: "+e.message}
  })().finally(()=>{PRED381.corriendo=null;if(VISTA==="pred")pintaPred381()});
  return PRED381.corriendo}
 // Cuota de una selección: la real previa guardada con la ficha si existe; si no, la justa (1/p).
@@ -1521,45 +1522,67 @@ function item382(d,e,cat,nVal){
  return {id:[d.s.motor||V35.names[PRED381.motor],m.key,cat].join("|"),dia:isoLocal(m.t),key:m.key,code:m.code,h:m.h,a:m.a,t:m.t,tm:m.tm||"",sa:d.s.sa??m.s??null,
   cat,cp:e.cat,sel:e.c[0],p:e.c[1],catM:e.c[2],q:e.q.v,qReal:e.q.real,pen:e.pen,sc:e.sc,nVal,fi:f?{ok:f.ok,sp:f.sp,n:f.n}:null,lh:d.s.lh??null,la:d.s.la??null,
   motor:d.s.motor||V35.names[PRED381.motor],nucleo:d.s.nucleo||NUCLEO37,version:"V38.2",calc:d.s.at||null}}
-function vivo382(d){
+function vivo382(d,sec=SEC){
  if(!d.s)return [];
- const E=elegibles382(d),out=[];
- const b=mejor382(E);if(b)out.push(item382(d,b,"mejores",E.length));
- for(const [k] of CATS381){if(k==="mejores")continue;const L=E.filter(x=>x.cat===k),x=mejor382(L);if(x)out.push(item382(d,x,k,L.length))}
+ const E=sec.eleg(d),out=[];
+ const b=mejor382(E);if(b)out.push(item382(d,b,sec.general,E.length));
+ for(const [k] of sec.cats){if(k===sec.general)continue;const L=E.filter(x=>x.cat===k),x=mejor382(L);if(x)out.push(item382(d,x,k,L.length))}
+ if(sec.id==="alt")for(const x of out)x.cfg={...CFG385};
  return out}
+/* ---------------- V38.5 · Cuotas altas: misma infraestructura que Predicciones; solo cambia la selección ----------------
+   Candidatos del motor con probabilidad ≥ mínima (55 % por defecto) y cuota ≥ mínima (1,60 por defecto), ambas configurables.
+   Con cuota real previa se evalúa esa cuota directamente (sin límite de probabilidad); sin ella, la cuota justa 1/p debe llegar
+   al mínimo, lo que limita la probabilidad a 1/cuota mínima. Fuera los mercados «no fiarse». No se excluyen mercados ni ligas por
+   su acierto. Un pronóstico por partido en la vista general y en cada mercado (el de más confianza). */
+const CATS385=[["general","Vista general"],["resultado","Resultado"],["goles","Goles totales"],["btts","Ambos marcan"],["equipo","Goles por equipo"],["mitades","Goles por mitades"],["corners","Córners"],["tarjetas","Tarjetas"],["remates","Remates"],["puerta","Tiros a puerta"],["otros","Otros mercados"]];
+const CFG385=(()=>{const b={q:1.60,p:.55};try{const x=JSON.parse(localStorage.getItem("alt385cfg")||"{}");if(x.q>=1.2&&x.q<=10)b.q=+x.q;if(x.p>=.4&&x.p<.99)b.p=+x.p}catch(e){}return b})();
+const mercado385=cat=>cat.startsWith("Resultado")?"resultado":({"Goles totales":"goles","Ambos marcan":"btts","Goles de cada equipo":"equipo","Goles por partes":"mitades","Córners":"corners","Tarjetas":"tarjetas","Tiros totales":"remates","Tiros a puerta":"puerta"}[cat]||"otros");
+function elegibles385(d){
+ const out=[];
+ for(const c of d.s.candidatos||[]){
+  if(!(c[1]>=CFG385.p-1e-12))continue;
+  const pen=pen381(d.s.fi,c[2]);if(pen>=1)continue;
+  const q=cuota381(d,c);
+  if(q.real?q.v<CFG385.q-1e-9:1/c[1]<CFG385.q-1e-9)continue; // real: se evalúa tal cual; justa: 1/p ≥ mínima
+  if(q.v<min342-1e-9)continue;
+  out.push({c,cat:mercado385(c[2]),pen,sc:c[1]-pen,q})}
+ return out}
+const SEC382={pred:{id:"pred",pref:"pred382",cats:CATS381,general:"mejores",eleg:elegibles382,nombre:"Predicciones",cat:"mejores",firma:()=>"p"},
+ alt:{id:"alt",pref:"alt385",cats:CATS385,general:"general",eleg:elegibles385,nombre:"Cuotas altas",cat:"general",firma:()=>CFG385.q+"|"+CFG385.p}};
+let SEC=SEC382.pred;
 // ---- historial propio (IndexedDB «datos», claves pred382|AAAA-MM-DD); nunca se sobrescribe una selección guardada ----
 const H382={cache:new Map(),vista:"hoy",dia:null,cargando:false};
-async function lee382(dia){if(H382.cache.has(dia))return H382.cache.get(dia);const r=(await disco("datos","get","pred382|"+dia))||{dia,items:[]};H382.cache.set(dia,r);return r}
-async function guarda382(rec){H382.cache.set(rec.dia,rec);await disco("datos","put","pred382|"+rec.dia,rec);
- const idx=(await disco("datos","get","pred382|indice"))||[];if(!idx.includes(rec.dia)){idx.push(rec.dia);idx.sort();await disco("datos","put","pred382|indice",idx)}}
-async function registra382(){
+async function lee382(dia,sec=SEC){const k=sec.pref+"|"+dia;if(H382.cache.has(k))return H382.cache.get(k);const r=(await disco("datos","get",k))||{dia,items:[]};H382.cache.set(k,r);return r}
+async function guarda382(rec,sec=SEC){const k=sec.pref+"|"+rec.dia;H382.cache.set(k,rec);await disco("datos","put",k,rec);
+ const idx=(await disco("datos","get",sec.pref+"|indice"))||[];if(!idx.includes(rec.dia)){idx.push(rec.dia);idx.sort();await disco("datos","put",sec.pref+"|indice",idx)}}
+async function registra382(sec=SEC){
  const ahora=Date.now(),porDia=new Map();
  for(const d of PRED381.datos.values()){
   if(!d.s||d.real||d.src==="reconstruccion")continue;
   const t0=instante(d.m);if(!(ahora<t0&&d.s.at<t0))continue; // solo antes del inicio y con un cálculo previo
-  const dia=isoLocal(d.m.t),rec=porDia.get(dia)||await lee382(dia);porDia.set(dia,rec);
+  const dia=isoLocal(d.m.t),rec=porDia.get(dia)||await lee382(dia,sec);porDia.set(dia,rec);
   const motor=d.s.motor||V35.names[PRED381.motor];
   if(rec.items.some(x=>x.key===d.m.key&&x.motor===motor))continue; // ya registrado: se conserva el original
-  const L=vivo382(d);if(!L.length)continue;
+  const L=vivo382(d,sec);if(!L.length)continue;
   for(const x of L){x.guardado=ahora;x.res=null;x.o=null;x.revisado=false;rec.items.push(x)}
   rec.cambio=true}
- for(const rec of porDia.values())if(rec.cambio){delete rec.cambio;await guarda382(rec)}}
+ for(const rec of porDia.values())if(rec.cambio){delete rec.cambio;await guarda382(rec,sec)}}
 // Resultado de los pronósticos guardados: solo se añaden marcador y acierto, nunca se cambia la selección.
-async function resuelve382(dias){
+async function resuelve382(dias,sec=SEC){
  for(const dia of dias){
-  const rec=await lee382(dia);let cambio=false;const pend=new Map();
+  const rec=await lee382(dia,sec);let cambio=false;const pend=new Map();
   for(const x of rec.items){
-   if(x.revisado)continue;
+   if(x.revisado||(x.intento&&Date.now()-x.intento<6*36e5))continue; // V38.5: sin datos para resolver se reintenta cada 6 h
    const m=enriquece(x.code,{code:x.code,t:x.t,tm:x.tm,h:x.h,a:x.a,s:x.sa}),real=real22(m);if(!real||!Number.isFinite(real.hg))continue;
    const d=PRED381.datos.get(x.key);
-   if(d?.ev&&d.real){x.res=[real.hg,real.ag];const o=d.ev.get(x.sel);x.o=o===true||o===false?o:null;x.revisado=true;cambio=true;continue}
+   if(d?.ev&&d.real){x.res=[real.hg,real.ag];const o=d.ev.get(x.sel);x.o=o===true||o===false?o:null;x.revisado=x.o!==null;x.intento=Date.now();cambio=true;continue}
    (pend.get(x.code)||pend.set(x.code,new Map()).get(x.code)).set(x.key,{...m,modo:"evaluar",real,s:x.sa??m.s})}
   for(const [code,ms] of pend){
    if(!CACHE[code]?.length)continue;
    let res;try{res=await trabajo381({pred381:true,code,motor:motor35,items:[...ms.values()]})}catch(e){continue}
    for(const r of res){if(!r.ev)continue;const ev=new Map(r.ev),real=ms.get(r.key).real;
-    for(const x of rec.items)if(x.key===r.key&&!x.revisado){x.res=[real.hg,real.ag];const o=ev.get(x.sel);x.o=o===true||o===false?o:null;x.revisado=true;cambio=true}}}
-  if(cambio)await guarda382(rec)}}
+    for(const x of rec.items)if(x.key===r.key&&!x.revisado){x.res=[real.hg,real.ag];const o=ev.get(x.sel);x.o=o===true||o===false?o:null;x.revisado=x.o!==null;x.intento=Date.now();cambio=true}}}
+  if(cambio)await guarda382(rec,sec)}}
 // Días de la vista elegida.
 function dias382(){
  const H0=diaLocal(Date.now()),iso=t=>isoLocal(t),v=H382.vista;
@@ -1575,7 +1598,7 @@ function dias382(){
 // cambiar los umbrales no obliga a recalcular. La caché se invalida al cambiar de motor/núcleo o los datos históricos (firma de
 // todas las filas anteriores al final del día). Se guarda liga a liga: un cálculo interrumpido continúa donde se quedó.
 const D382={der:new Map(),corriendo:null,hechos:0,total:0,fuente:"todo",firmas:new Map(),firmaGen:-1};
-const claveDer382=dia=>["rec384",V35.names[motor35],NUCLEO37,dia].join("|");
+const claveDer382=dia=>["rec385",V35.names[motor35],NUCLEO37,dia].join("|");
 function firmas382(dias){
  // un recorrido por liga: hash acumulado de las filas (identidad y datos) hasta el final de cada día pedido
  if(Date.now()-(D382.genAt||0)>5000){ // como mucho cada 5 s: cualquier cambio de datos rehace las firmas
@@ -1599,7 +1622,7 @@ function partidosDia382(dia){
  return out}
 // lo mínimo para derivar las listas sin recalcular: candidatos de categorías de la pestaña y su evaluación
 function compacta382(m,s,ev,src){
- const C=(s.candidatos||[]).filter(c=>cat382(c[0],c[2])),cats=new Set(C.map(c=>c[2]));
+ const C=(s.candidatos||[]).filter(c=>c[1]>=0.40),cats=new Set(C.map(c=>c[2])); // V38.5: todos los mercados desde el 40 %, sin límite superior
  return {m:{key:m.key,code:m.code,h:m.h,a:m.a,t:m.t,tm:m.tm||"",s:m.s??null},src,real:[m.real.hg,m.real.ag],ev:C.map(c=>[c[0],ev.get(c[0])??null]),
   s:{candidatos:C,fi:Object.fromEntries([...cats].map(k=>[k,s.fi?.[k]]).filter(x=>x[1])),captura:s.captura?.prices?{prices:s.captura.prices}:null,lh:s.lh??null,la:s.la??null,motor:s.motor,nucleo:s.nucleo,at:s.at,sa:s.sa??m.s??null}}}
 function calculaDias382(dias){
@@ -1638,35 +1661,45 @@ function calculaDias382(dias){
  return D382.corriendo}
 // Pronósticos derivados de un día de la caché con los umbrales actuales.
 const DERIV382=new WeakMap();
-function deriva382(rec){
+function deriva382(rec,sec=SEC){
  if(!rec)return {items:[],sin:0};
- const n=Object.keys(rec.ligas||{}).length,c=DERIV382.get(rec);if(c&&c.n===n)return c.v;
- const v=deriva0382(rec);DERIV382.set(rec,{n,v});return v}
-function deriva0382(rec){
+ const W=DERIV382.get(rec)||{};DERIV382.set(rec,W);
+ const n=Object.keys(rec.ligas||{}).length,f=sec.firma(),c=W[sec.id];if(c&&c.n===n&&c.f===f)return c.v;
+ const v=deriva0382(rec,sec);W[sec.id]={n,f,v};return v}
+function deriva0382(rec,sec){
  const out=[];let sin=0;
  for(const g of Object.values(rec?.ligas||{})){sin+=g.sin||0;
   for(const p of g.partidos){const ev=new Map(p.ev),d={m:p.m,s:p.s,src:p.src};
-   for(const it of vivo382(d)){const o=ev.get(it.sel);it.src=p.src;it.res=p.real;it.o=o===true||o===false?o:null;out.push(it)}}}
+   for(const it of vivo382(d,sec)){const o=ev.get(it.sel);it.src=p.src;it.res=p.real;it.o=o===true||o===false?o:null;out.push(it)}}}
  return {items:out,sin}}
-async function listas382(){
- const nombre=V35.names[motor35],dias=dias382(),hoy=isoLocal(diaLocal(Date.now())),L=Object.fromEntries(CATS381.map(([k])=>[k,[]]));let sin=0;
+async function listas382(sec=SEC){
+ const nombre=V35.names[motor35],dias=dias382(),hoy=isoLocal(diaLocal(Date.now())),L=Object.fromEntries(sec.cats.map(([k])=>[k,[]]));let sin=0;
  firmas382(dias.filter(d=>d<hoy));
  for(const dia of dias){
-  const rec=await lee382(dia),reg=rec.items.filter(x=>x.motor===nombre);
+  const rec=await lee382(dia,sec),reg=rec.items.filter(x=>x.motor===nombre);
   for(const x of reg)L[x.cat]?.push({x,src:"registrada",res:x.res,o:x.o});
   if(dia!==hoy){
-   const der=deriva382(await leeDer382(dia,D382.firmas.get(dia))),con=new Set(reg.map(x=>x.key));sin+=der.sin;
+   const der=deriva382(await leeDer382(dia,D382.firmas.get(dia)),sec),con=new Set(reg.map(x=>x.key));sin+=der.sin;
    for(const x of der.items)if(!con.has(x.key))L[x.cat]?.push({x,src:x.src,res:x.res,o:x.o});
    continue}
   const con=new Set(reg.map(x=>x.key));
   for(const d of PRED381.datos.values()){
    if(con.has(d.m.key)||isoLocal(d.m.t)!==dia)continue;
-   for(const x of vivo382(d)){const o=d.ev?.get(x.sel);L[x.cat].push({x,src:d.src,d,res:d.real?[d.real.hg,d.real.ag]:null,o:o===true||o===false?o:null})}}}
+   for(const x of vivo382(d,sec)){const o=d.ev?.get(x.sel);L[x.cat].push({x,src:d.src,d,res:d.real?[d.real.hg,d.real.ag]:null,o:o===true||o===false?o:null})}}}
  if(dias.includes(hoy))sin+=[...PRED381.datos.values()].filter(d=>!d.pend&&!d.s).length;H382.sin=sin;
  const F=D382.fuente,vale=e=>F==="todo"||(F==="reg"?e.src==="registrada":e.src!=="registrada");
  for(const k in L)L[k]=L[k].filter(vale).sort((a,b)=>a.x.dia<b.x.dia?1:a.x.dia>b.x.dia?-1:b.x.sc-a.x.sc);
  return L}
+function porque385(x,cat){
+ const cf=x.cfg||CFG385,nm=CATS385.find(y=>y[0]===x.cp)?.[1]||x.catM;
+ const a=`${esc(x.motor)} da un ${pct(x.p)} a «${esc(x.sel)}» (${esc(nm)}).`;
+ const b=x.qReal?`Tiene cuota real previa ${x.q.toFixed(2)}: cumple la mínima de ${cf.q.toFixed(2)} y se evalúa directamente, sin límite de probabilidad. Valor estimado: ${(100*(x.p*x.q-1)).toFixed(1)} % (probabilidad × cuota real − 1); solo es una estimación.`
+  :`No hay cuota real: la cuota justa ${x.q.toFixed(2)} (1/p) llega a la mínima de ${cf.q.toFixed(2)}, por eso su probabilidad no puede pasar del ${pct(1/cf.q)}. Una cuota justa no demuestra valor económico.`;
+ const c=`Se exige al menos un ${pct(cf.p)}. ${cat==="general"?`Es la de más confianza de las ${x.nVal} selecciones válidas del partido en todos los mercados.`:x.nVal>1?`Es la de más confianza de las ${x.nVal} selecciones válidas del partido en este mercado.`:""}`;
+ const f=x.fi,fi=f&&f.n>=15?`En «${esc(x.catM)}», esta temporada en la liga el motor acertó un ${pct(f.ok/f.n)} cuando decía un ${pct(f.sp/f.n)} (${f.n} casos).`:`En «${esc(x.catM)}» hay menos de 15 casos en la liga esta temporada: la confianza resta 0,05.`;
+ return `<p>${a} ${b}</p><p>${c} ${fi}</p>`}
 function porque382(x,cat){
+ if(SEC.id==="alt")return porque385(x,cat);
  const nc=CATS381.find(y=>y[0]===x.cp)?.[1]||x.catM,u=UMBRAL382[x.cp];
  const a=`${esc(x.motor)} da un ${pct(x.p)} a «${esc(x.sel)}»${x.qReal?`, con cuota real previa ${x.q.toFixed(2)}`:`, cuota justa ${x.q.toFixed(2)}`}.`;
  const b=cat==="mejores"
@@ -1681,35 +1714,46 @@ const resumen382=L=>{const ac=L.filter(e=>e.o===true).length,fa=L.filter(e=>e.o=
 let pinta382=0;
 async function pintaPred381(){
  if(!$("predList"))return;const yo=++pinta382;
- const L=await listas382();if(yo!==pinta382)return;
- const T382={hoy:"Predicciones de hoy",ayer:"Predicciones de ayer",d7:"Predicciones · últimos 7 días",d30:"Predicciones · últimos 30 días"};
- if(VISTA==="pred")document.querySelector("header h1").textContent=T382[H382.vista]||"Predicciones · "+new Date(H382.dia+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"});
- if(!CATS381.some(([k])=>k===PRED381.cat))PRED381.cat="mejores";
+ const L=await listas382(SEC);if(yo!==pinta382)return;
+ const T382=SEC.id==="pred"?{hoy:"Predicciones de hoy",ayer:"Predicciones de ayer",d7:"Predicciones · últimos 7 días",d30:"Predicciones · últimos 30 días"}:{hoy:"Cuotas altas · hoy",ayer:"Cuotas altas · ayer",d7:"Cuotas altas · últimos 7 días",d30:"Cuotas altas · últimos 30 días"};
+ if(VISTA==="pred")document.querySelector("header h1").textContent=T382[H382.vista]||SEC.nombre+" · "+new Date(H382.dia+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"});
+ $("sec385").innerHTML=Object.values(SEC382).map(s=>`<button data-s385="${s.id}" aria-pressed="${s===SEC}">${s.nombre}</button>`).join("");
+ $("cfg385").hidden=SEC.id!=="alt";
+ if(SEC.id==="alt"&&document.activeElement?.closest?.("#cfg385")==null)$("cfg385").innerHTML=`<label>Cuota mínima <input id="q385" type="number" inputmode="decimal" min="1.2" max="10" step="0.05" value="${CFG385.q.toFixed(2)}"></label><label>Probabilidad mínima <input id="p385" type="number" inputmode="numeric" min="40" max="95" step="1" value="${Math.round(CFG385.p*100)}"> %</label>`;
+ if(!SEC.cats.some(([k])=>k===SEC.cat))SEC.cat=SEC.general;
  const vistas=[["hoy","Hoy"],["ayer","Ayer"],["d7","7 días"],["d30","30 días"]];
  const pasado=H382.vista!=="hoy";
  if(pasado&&D382.fuente!=="reg"&&!D382.corriendo){const hoyI=isoLocal(diaLocal(Date.now()));firmas382(dias382().filter(d=>d<hoyI));
   for(const dia of dias382())if(dia<hoyI){const r=D382.der.get(claveDer382(dia));if(!r||!r.completo||r.firma!==D382.firmas.get(dia)){calculaDias382(dias382());break}}}
  $("fecha382").innerHTML=vistas.map(([k,n])=>`<button data-v382="${k}" aria-pressed="${H382.vista===k}">${n}</button>`).join("")+
   `<input type="date" id="dia382" aria-label="Elegir fecha" value="${H382.vista==="dia"?H382.dia:""}" max="${isoLocal(diaLocal(Date.now()))}">`;
- $("cats381").innerHTML=CATS381.map(([k,n])=>`<button data-c381="${k}" aria-pressed="${k===PRED381.cat}">${n}<small>${L[k].length}</small></button>`).join("");
- const lista=L[PRED381.cat],r=resumen382(lista),varios=H382.vista==="d7"||H382.vista==="d30";
+ $("cats381").innerHTML=SEC.cats.map(([k,n])=>`<button data-c381="${k}" aria-pressed="${k===SEC.cat}">${n}<small>${L[k].length}</small></button>`).join("");
+ const lista=L[SEC.cat],r=resumen382(lista),varios=H382.vista==="d7"||H382.vista==="d30";
+ const LR=lista.filter(e=>e.x.qReal),LT=lista.filter(e=>!e.x.qReal),rr=resumen382(LR),rt=resumen382(LT),resR=LR.filter(e=>e.o===true||e.o===false);
+ const rend=resR.length?resR.reduce((s,e)=>s+(e.o?e.x.q-1:-1),0)/resR.length:null;
  $("stats382").innerHTML=`<div class="st382"><span><b>${r.n}</b> pronósticos</span><span class="ok382"><b>${r.ac}</b> aciertos</span><span class="ko382"><b>${r.fa}</b> fallos</span><span><b>${r.pe}</b> pendientes</span><span><b>${r.pc==null?"–":pct(r.pc)}</b> acierto</span>${H382.sin?`<span class="dim">${H382.sin} partidos sin datos suficientes</span>`:""}</div>`;
- $("predList").innerHTML=lista.length?`<div class="lg"><div class="lgh"><span>${esc(CATS381.find(x=>x[0]===PRED381.cat)[1])}</span><span class="lgn">${lista.length}</span></div>`+lista.map((e,i)=>{
+ $("stats382").insertAdjacentHTML("beforeend",`<div class="st382 dim"><span>Con cuota real: <b>${rr.n}</b> · ${rr.ac} aciertos · ${rr.fa} fallos · ${rr.pc==null?"–":pct(rr.pc)}${rend==null?"":` · rendimiento ${(100*rend>=0?"+":"")+(100*rend).toFixed(1)} %`}</span><span>Con cuota teórica (justa): <b>${rt.n}</b> · ${rt.pc==null?"–":pct(rt.pc)} acierto · sin rentabilidad demostrada</span></div>`);
+ $("predList").innerHTML=lista.length?`<div class="lg"><div class="lgh"><span>${esc(SEC.cats.find(x=>x[0]===SEC.cat)[1])}</span><span class="lgn">${lista.length}</span></div>`+lista.map((e,i)=>{
   const x=e.x,hora=horaES(x.tm)||"",fecha=varios?new Date(x.t).toLocaleDateString("es-ES",{day:"numeric",month:"short"})+" · ":"";
   const est=e.res?`<span>Resultado <span class="marcador381">${e.res[0]}-${e.res[1]}</span> ${e.o===true||e.o===false?mk(e.o):`<span class="dim">pendiente</span>`}</span>`:`<span class="dim">Pendiente</span>`;
   return `<div class="pi381"><button class="pm381" data-pi="${i}"><b>${esc(x.h)} – ${esc(x.a)}</b><span class="dim">${esc(NOMBRE[x.code]||x.code)} · ${fecha}${hora?esc(hora)+" · ":""}${fuente382[e.src]}</span></button>
    <div class="ps381"><span class="sel381">${esc(x.sel)}</span><strong>${pct(x.p)}</strong>${x.qReal?`<span class="q382 real">Cuota real ${x.q.toFixed(2)}</span>`:`<span class="q382">Cuota justa ${x.q.toFixed(2)}</span>`}${est}</div>
-   <details class="pw381"><summary>¿Por qué este pronóstico?</summary>${porque382(x,PRED381.cat)}</details></div>`}).join("")+`</div>`
+   <details class="pw381"><summary>¿Por qué este pronóstico?</summary>${porque382(x,SEC.cat)}</details></div>`}).join("")+`</div>`
   :`<p class="mute">${PRED381.corriendo&&H382.vista==="hoy"?"Analizando…":"Ningún pronóstico cumple los requisitos de esta categoría en estas fechas."}</p>`;
  H382.lista=lista;
  $("origen382").innerHTML=`<button data-o382="todo" aria-pressed="${D382.fuente==="todo"}">Todos</button><button data-o382="reg" aria-pressed="${D382.fuente==="reg"}">Solo registrados</button><button data-o382="rec" aria-pressed="${D382.fuente==="rec"}">Solo reconstruidos</button>${D382.corriendo?`<span class="dim">Calculando días anteriores: ${D382.hechos} de ${D382.total} partidos…</span>`:""}`;
  const etO={todo:"todos",reg:"solo registrados",rec:"solo reconstruidos"}[D382.fuente],etP={hoy:"hoy",ayer:"ayer",d7:"últimos 7 días",d30:"últimos 30 días"}[H382.vista]||H382.dia;
- const filas=CATS381.map(([k,n])=>{const s=resumen382(L[k]);return s.n?`<tr><td>${esc(n)}</td><td>${s.n}</td><td>${s.ac}</td><td>${s.fa}</td><td>${s.pe}</td><td>${s.pc==null?"–":pct(s.pc)}</td></tr>`:""}).join("");
+ const filas=SEC.cats.map(([k,n])=>{const s=resumen382(L[k]);return s.n?`<tr><td>${esc(n)}</td><td>${s.n}</td><td>${s.ac}</td><td>${s.fa}</td><td>${s.pe}</td><td>${s.pc==null?"–":pct(s.pc)}</td></tr>`:""}).join("");
  const abierto=$("acum382").querySelector("details")?.open;
  $("acum382").innerHTML=filas?`<details${abierto?" open":""}><summary>Rendimiento por categoría · ${esc(etP)} · ${etO}</summary><table><thead><tr><th>Categoría</th><th>Total</th><th>Aciertos</th><th>Fallos</th><th>Pend.</th><th>% acierto</th></tr></thead><tbody>${filas}</tbody></table><p class="mute">El % se calcula solo sobre los resueltos: los pendientes no cuentan como fallos.</p></details>`:"";
  const n=[...PRED381.datos.values()],sin=n.filter(d=>!d.pend&&!d.s).length;
  $("predNota").textContent=`${V35.names[motor35]}${H382.vista==="hoy"?` · ${PRED381.total} partidos hoy${PRED381.corriendo?` · analizando ${Math.min(PRED381.hechos,PRED381.total)} de ${PRED381.total}`:""}${sin?` · ${sin} sin cálculo`:""}`:""}. Se analizan todos los candidatos del motor, sin depender de la Rey ni del Top 5. Mínimos: ambos marcan (sí) ${pct(UMBRAL382.btts)}, más de 2,5 ${pct(UMBRAL382.o25)}, más de 1,5 ${pct(UMBRAL382.o15)}, victoria ${pct(UMBRAL382.victoria)}, resto ${pct(UMBRAL382.doble)}; cuota mínima 1,20 (real previa si existe; si no, justa); se excluyen los mercados que la fiabilidad marca como «no fiarse». Un pronóstico por partido y categoría; en «Mejores», uno por partido. Los registrados se guardan antes del inicio y no se modifican. «Solo reconstruidos» muestra solo lo no registrado en esta pestaña. En días anteriores, «Todos» añade los partidos sin registro: su previa guardada antes del partido o, si no existe, una reconstrucción con solo los datos anteriores a su inicio; el resultado solo se usa para marcar acierto o fallo.${PRED381.error?" "+PRED381.error:""}`}
-$("cats381").addEventListener("click",e=>{const b=e.target.closest("button[data-c381]");if(b){PRED381.cat=b.dataset.c381;pintaPred381()}});
+ if(SEC.id==="alt")$("predNota").textContent=`${V35.names[motor35]} · Cuotas altas. Se analizan todos los candidatos del motor, sin depender de Predicciones, la Rey ni el Top 5. Probabilidad mínima ${pct(CFG385.p)} y cuota mínima ${CFG385.q.toFixed(2)} (configurables). Con cuota real previa se evalúa esa cuota sin límite de probabilidad; sin ella, la cuota justa (1/p) debe llegar al mínimo, así que la probabilidad no pasa del ${pct(1/CFG385.q)}. Se excluyen los mercados que la fiabilidad marca como «no fiarse»; ningún mercado ni liga se excluye por su acierto pasado. Un pronóstico por partido en la vista general y en cada mercado. El % de acierto mide precisión; la rentabilidad solo se calcula con cuotas reales registradas antes del partido.${PRED381.error?" "+PRED381.error:""}`;
+$("cats381").addEventListener("click",e=>{const b=e.target.closest("button[data-c381]");if(b){SEC.cat=b.dataset.c381;pintaPred381()}});
+$("sec385").addEventListener("click",e=>{const b=e.target.closest("button[data-s385]");if(b){SEC=SEC382[b.dataset.s385];pintaPred381()}});
+$("cfg385").addEventListener("change",e=>{const q=parseFloat(String($("q385")?.value).replace(",",".")),p=parseFloat($("p385")?.value)/100;
+ if(q>=1.2&&q<=10)CFG385.q=q;if(p>=.4&&p<.99)CFG385.p=p;try{localStorage.setItem("alt385cfg",JSON.stringify(CFG385))}catch(_){}
+ $("cfg385").innerHTML="";pintaPred381()});
 $("origen382").addEventListener("click",e=>{const b=e.target.closest("button[data-o382]");if(b){D382.fuente=b.dataset.o382;pintaPred381()}});
 $("fecha382").addEventListener("click",async e=>{const b=e.target.closest("button[data-v382]");if(!b)return;H382.vista=b.dataset.v382;await pintaPred381();if(H382.vista!=="hoy")resuelve382(dias382()).then(()=>pintaPred381())});
 $("fecha382").addEventListener("change",async e=>{if(e.target.id!=="dia382"||!e.target.value)return;H382.vista="dia";H382.dia=e.target.value;await pintaPred381();resuelve382(dias382()).then(()=>pintaPred381())});
@@ -2862,7 +2906,7 @@ $("go34").onclick=async()=>{
   worker34={terminate(){Export36.cancel()}};
   if(engines.includes(7)){$("msg34").textContent="Completando el historial V38…";await programa38()}
   const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines,modo,hist38:engines.includes(7)?V38.historial():null},pool:pool35(),queue,names:V35.names,
-   newWorker:()=>new Worker("audit34.js?v=384"),hidden:()=>document.hidden,
+   newWorker:()=>new Worker("audit34.js?v=385"),hidden:()=>document.hidden,
    store:store36(),partMB:60,
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;
@@ -2890,7 +2934,7 @@ async function inicia38(){
  await abre38();
  let lista=await op38("base","readonly",s=>s.getAll())||[];
  if(!lista.length){
-  try{const r=await fetch("historial38.json?v=384");if(r.ok){lista=(await r.json()).map(x=>({...x,o:"semilla"}));if(!await guarda38(lista))H38.error="No se pudo guardar el historial V38 en este móvil."}}
+  try{const r=await fetch("historial38.json?v=385");if(r.ok){lista=(await r.json()).map(x=>({...x,o:"semilla"}));if(!await guarda38(lista))H38.error="No se pudo guardar el historial V38 en este móvil."}}
   catch(e){H38.error="Sin historial inicial: se calculará en este móvil."}
   H38.origen=lista.length?"semilla":"vacío";
  }else H38.origen="guardado";
@@ -2904,7 +2948,7 @@ const difiere38=(a,b)=>{const n=x=>x==null?[]:Array.isArray(x)?x:[x];
 let w38=null,pide38=0;
 function trabajo38(code,rows,ids){
  return new Promise((resolve,reject)=>{
-  try{if(!w38)w38=new Worker("audit34.js?v=384")}catch(e){return reject(e)}
+  try{if(!w38)w38=new Worker("audit34.js?v=385")}catch(e){return reject(e)}
   const id=++pide38;
   const base=H38.hechos;
   w38.onmessage=({data})=>{if(data.base38progreso){H38.hechos=base+data.hechos;return}if(data.base38&&data.id===id){H38.hechos=base+ids.length;resolve(data.base38)}else if(data.fatal)reject(new Error(data.fatal))};
@@ -3002,7 +3046,7 @@ function calculaPrevia37(m){
 let worker37=null,pide37=0;
 function previasWorker37(code,fixtures){
  return new Promise((resolve,reject)=>{
-  try{if(!worker37)worker37=new Worker("audit34.js?v=384")}catch(e){return reject(e)}
+  try{if(!worker37)worker37=new Worker("audit34.js?v=385")}catch(e){return reject(e)}
   const id=++pide37,rows=CACHE[code]||[],t=setTimeout(()=>{worker37.terminate();worker37=null;reject(new Error("tiempo agotado"))},180e3);
   worker37.onmessage=({data})=>{if(data.previa&&data.id===id){clearTimeout(t);resolve(data.previa)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   worker37.onerror=e=>{clearTimeout(t);worker37=null;reject(new Error(e.message||"worker"))};
@@ -3049,7 +3093,7 @@ async function autoGuarda37(){
 }
 setInterval(()=>{if(Date.now()-AUTO37.ultimo>=5*60e3)autoGuarda37()},30e3);
 // Solo para las pruebas automáticas (?prueba38): expone funciones internas para comprobarlas desde fuera; no cambia nada más.
-if(/[?&]prueba38\b/.test(location.search))window.__app={abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,PRED381,listas382,H382,D382,calculaDias382,registra382,resuelve382,lee382,vivo382,UMBRAL382,actualizaPred381,pintaPred381,real22,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
+if(/[?&]prueba38\b/.test(location.search))window.__app={abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,PRED381,listas382,H382,D382,SEC382,CFG385,mercado33,cuota381,elegibles385,secc:v=>{SEC=SEC382[v]},calculaDias382,registra382,resuelve382,lee382,vivo382,UMBRAL382,actualizaPred381,pintaPred381,real22,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
 inicio22().then(()=>autoGuarda37()).catch(()=>{$("hoyNota").textContent="No se ha podido actualizar. Prueba de nuevo con Actualizar."});
 setInterval(pulso,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){pulso();if(seleccion?.ok)completar(seleccion,true)}});

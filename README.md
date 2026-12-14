@@ -1,3 +1,12 @@
+# Pronósticos de fútbol · V38.5
+
+## Novedades de V38.5
+- **Cuotas altas** (selector «Predicciones | Cuotas altas» dentro de la pestaña): misma infraestructura que Predicciones (periodos, historial propio `alt385|…`, registro antes del partido, reconstrucciones, filtros de origen y mercado, tabla por periodo, «¿Por qué este pronóstico?», caché con reanudación).
+- Selección: probabilidad ≥ 55 % y cuota ≥ 1,60 (configurables en la sección). Con cuota real previa se evalúa esa cuota sin límite de probabilidad; con cuota justa, 1/p ≥ mínima. Fuera los mercados «no fiarse»; ningún mercado ni liga se excluye por su acierto. Un pronóstico por partido en la vista general y en cada mercado.
+- Resultados separados: con cuota real (acierto y rendimiento real) y con cuota teórica (solo acierto).
+- La caché de candidatos guarda todos los mercados desde el 40 % sin límite superior (se recalcula una vez).
+- Un pronóstico registrado sin datos para resolverse (p. ej. sin córners en la fuente) se vuelve a intentar cada 6 h.
+
 # Pronósticos de fútbol · V38.4
 
 ## Novedades de V38.4 (solo pestaña Predicciones)
