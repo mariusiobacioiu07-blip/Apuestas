@@ -96,7 +96,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 </section>
 
 <section class="card" id="predCard" hidden>
-<div class="f382" id="fecha382" role="group" aria-label="Fecha"></div><div class="cat381" id="cats381" role="group" aria-label="Categorías de pronósticos"></div><div id="stats382"></div>
+<div class="f382" id="fecha382" role="group" aria-label="Fecha"></div><div class="cat381" id="cats381" role="group" aria-label="Categorías de pronósticos"></div><div class="f382" id="origen382"></div><div id="stats382"></div>
 <div id="predList"><p class="mute">Analizando los partidos de hoy…</p></div>
 <div id="acum382"></div><p class="mute" id="predNota" style="margin:10px 0 0"></p>
 </section>
@@ -249,7 +249,7 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
 <select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select>
 <p class="mute" id="explain34"></p>
-<p class="mute" id="version36">Versión de la app: V38.2</p>
+<p class="mute" id="version36">Versión de la app: V38.4</p>
 <details><summary>Exportar auditoría estadística</summary>
 <label>Comparación<select id="eng34"><option value="-1">Los ocho motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select></label>
 <label>Periodo<select id="days34"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
@@ -621,12 +621,12 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 #acum382 summary{padding:10px 0;font-weight:600;cursor:pointer}#acum382 table{width:100%;font-size:13px}#acum382 td,#acum382 th{text-align:right;padding:4px 3px}#acum382 td:first-child,#acum382 th:first-child{text-align:left}
 </style>
 <script src="ajustes35.js"></script>
-<script src="motores35.js?v=382"></script>
-<script src="motor38.js?v=382"></script>
-<script src="nucleo37.js?v=382"></script>
+<script src="motores35.js?v=384"></script>
+<script src="motor38.js?v=384"></script>
+<script src="nucleo37.js?v=384"></script>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
-<script src="export36.js?v=382"></script>
+<script src="export36.js?v=384"></script>
 <script>
 {
 /* ---------------- configuración ---------------- */
@@ -1442,7 +1442,7 @@ function hoy381(){
  return out}
 function trabajo381(msg){
  return new Promise((resolve,reject)=>{
-  try{if(!w381)w381=new Worker("audit34.js?v=382")}catch(e){return reject(e)}
+  try{if(!w381)w381=new Worker("audit34.js?v=384")}catch(e){return reject(e)}
   const id=++pide381,t=setTimeout(()=>{w381.terminate();w381=null;reject(new Error("tiempo agotado"))},300e3);
   w381.onmessage=({data})=>{if((data.previa||data.pred381)&&data.id===id){clearTimeout(t);resolve(data.previa||data.pred381)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   w381.onerror=e=>{clearTimeout(t);w381=null;reject(new Error(e.message||"worker"))};
@@ -1567,17 +1567,104 @@ function dias382(){
  if(v==="d7"||v==="d30"){const n=v==="d7"?7:30,o=[];for(let i=n-1;i>=0;i--)o.push(iso(desplaza31(H0,-i)));return o}
  return [H382.dia||iso(H0)]}
 // Lista de una categoría: hoy combina lo registrado con lo calculado en directo (identificado); otros días, solo lo registrado.
+// V38.3 · Días anteriores sin registro: se calculan como en la ficha de un partido antiguo, con solo los datos anteriores a su inicio.
+// Primero la previa guardada antes del partido (guardado automático); si no existe, reconstrucción. El resultado no entra en el cálculo:
+// solo se usa después para marcar acierto o fallo. Se guarda por día y motor para no repetir el cálculo.
+// V38.4 · Caché de días anteriores: por cada partido se guarda lo que calculó el motor antes de su inicio (candidatos de las
+// categorías, fiabilidad, cuota real capturada) y su evaluación con el resultado. Las listas se derivan al mostrarlas, así que
+// cambiar los umbrales no obliga a recalcular. La caché se invalida al cambiar de motor/núcleo o los datos históricos (firma de
+// todas las filas anteriores al final del día). Se guarda liga a liga: un cálculo interrumpido continúa donde se quedó.
+const D382={der:new Map(),corriendo:null,hechos:0,total:0,fuente:"todo",firmas:new Map(),firmaGen:-1};
+const claveDer382=dia=>["rec384",V35.names[motor35],NUCLEO37,dia].join("|");
+function firmas382(dias){
+ // un recorrido por liga: hash acumulado de las filas (identidad y datos) hasta el final de cada día pedido
+ if(Date.now()-(D382.genAt||0)>5000){ // como mucho cada 5 s: cualquier cambio de datos rehace las firmas
+  let gen=2166136261>>>0;const mz=s=>{for(let i=0;i<s.length;i++){gen^=s.charCodeAt(i);gen=Math.imul(gen,16777619)>>>0}};
+  for(const c of Object.keys(CACHE).sort()){mz(c);for(const r of CACHE[c]||[])mz(r.t+"|"+r.hg+"|"+r.ag+"|"+V38.firmaObs(r))}
+  D382.genAt=Date.now();if(D382.firmaGen!==gen){D382.firmas.clear();D382.firmaGen=gen}}
+ const pide=dias.filter(d=>!D382.firmas.has(d)).sort();if(!pide.length)return;
+ const fin=pide.map(d=>new Date(d+"T00:00:00").getTime()+864e5),acc=pide.map(()=>2166136261>>>0);
+ const mezcla=(x,s)=>{for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)>>>0}return x};
+ for(const c of Object.keys(CACHE).sort()){
+  const rows=(CACHE[c]||[]).slice().sort((a,b)=>a.t-b.t);let x=mezcla(2166136261>>>0,c),j=0;
+  for(let k=0;k<pide.length;k++){while(j<rows.length&&rows[j].t<fin[k]){const r=rows[j++];x=mezcla(x,firma(c,r)+"|"+r.hg+"|"+r.ag+"|"+V38.firmaObs(r))}acc[k]=mezcla(acc[k],c+":"+x)}}
+ pide.forEach((d,k)=>D382.firmas.set(d,String(acc[k])))}
+async function leeDer382(dia,firmaV){
+ const k=claveDer382(dia);let r=D382.der.get(k);if(!r){r=await disco("datos","get",k);if(r)D382.der.set(k,r)}
+ if(!r)return null;if(firmaV&&r.firma!==firmaV)return null;return r}
+function partidosDia382(dia){
+ const out=[],ya=new Set();
+ for(const c in CACHE)for(const r of CACHE[c]||[]){if(isoLocal(r.t)!==dia||!Number.isFinite(r.hg)||!Number.isFinite(r.ag))continue;
+  const m=enriquece(c,{code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{},ok:true,hg:r.hg,ag:r.ag,s:r.s});if(m?.key&&!ya.has(m.key)){ya.add(m.key);m.real=real22(m)||r;out.push(m)}}
+ return out}
+// lo mínimo para derivar las listas sin recalcular: candidatos de categorías de la pestaña y su evaluación
+function compacta382(m,s,ev,src){
+ const C=(s.candidatos||[]).filter(c=>cat382(c[0],c[2])),cats=new Set(C.map(c=>c[2]));
+ return {m:{key:m.key,code:m.code,h:m.h,a:m.a,t:m.t,tm:m.tm||"",s:m.s??null},src,real:[m.real.hg,m.real.ag],ev:C.map(c=>[c[0],ev.get(c[0])??null]),
+  s:{candidatos:C,fi:Object.fromEntries([...cats].map(k=>[k,s.fi?.[k]]).filter(x=>x[1])),captura:s.captura?.prices?{prices:s.captura.prices}:null,lh:s.lh??null,la:s.la??null,motor:s.motor,nucleo:s.nucleo,at:s.at,sa:s.sa??m.s??null}}}
+function calculaDias382(dias){
+ if(D382.corriendo)return D382.corriendo;
+ D382.corriendo=(async()=>{
+  await archivoListo;if(motor35===7)await programa38();
+  const hoy=isoLocal(diaLocal(Date.now())),motor=motor35,nombre=V35.names[motor],pasados=dias.filter(d=>d<hoy);
+  firmas382(pasados);
+  const lotes=[];
+  for(const dia of pasados){const fv=D382.firmas.get(dia);let rec=await leeDer382(dia,fv);if(rec?.completo)continue;
+   if(!rec)rec={dia,motor:nombre,firma:fv,ligas:{},completo:false};lotes.push([dia,rec,partidosDia382(dia)])}
+  D382.total=lotes.reduce((s,[,rec,ms])=>s+ms.filter(m=>!rec.ligas[m.code]).length,0);D382.hechos=0;
+  for(const [dia,rec,ms] of lotes){
+   const porLiga=new Map();
+   for(const m of ms){if(rec.ligas[m.code])continue;const s=registro.get(nombre+"|"+m.key),pre=s&&s.at<instante(m)?s:null;(porLiga.get(m.code)||porLiga.set(m.code,[]).get(m.code)).push({m,s:pre})}
+   for(const [code,L] of porLiga){
+    if(motor35!==motor)return;
+    const out={partidos:[],sin:0};
+    try{
+     const conS=L.filter(x=>x.s),sinS=L.filter(x=>!x.s);
+     const r1=conS.length?await trabajo381({pred381:true,code,motor,items:conS.map(x=>({...x.m,modo:"evaluar"}))}):[];
+     const r2=sinS.length?await trabajo381({pred381:true,code,motor,items:sinS.map(x=>({...x.m,modo:"reconstruir"}))}):[];
+     for(const [lista,res,src] of [[conS,r1,"guardada"],[sinS,r2,"reconstruccion"]])for(const r of res){
+      const x=lista.find(z=>z.m.key===r.key);if(!x)continue;const s=x.s||r.s;
+      if(!s||!r.ev){out.sin++;continue}
+      out.partidos.push(compacta382(x.m,s,new Map(r.ev),src))}
+    }catch(e){D382.error="No se pudo calcular "+(NOMBRE[code]||code)+": "+e.message;D382.hechos+=L.length;continue}
+    if(motor35!==motor)return;
+    rec.ligas[code]=out;await disco("datos","put",claveDer382(dia),rec);D382.der.set(claveDer382(dia),rec);
+    D382.hechos+=L.length;if(VISTA==="pred")pintaPred381();
+    await new Promise(r=>setTimeout(r,0)); // deja respirar a la interfaz
+   }
+   if(motor35===motor&&!D382.error){rec.completo=true;await disco("datos","put",claveDer382(dia),rec)}
+  }
+ })().finally(()=>{D382.corriendo=null;D382.error="";if(VISTA==="pred")pintaPred381()});
+ return D382.corriendo}
+// Pronósticos derivados de un día de la caché con los umbrales actuales.
+const DERIV382=new WeakMap();
+function deriva382(rec){
+ if(!rec)return {items:[],sin:0};
+ const n=Object.keys(rec.ligas||{}).length,c=DERIV382.get(rec);if(c&&c.n===n)return c.v;
+ const v=deriva0382(rec);DERIV382.set(rec,{n,v});return v}
+function deriva0382(rec){
+ const out=[];let sin=0;
+ for(const g of Object.values(rec?.ligas||{})){sin+=g.sin||0;
+  for(const p of g.partidos){const ev=new Map(p.ev),d={m:p.m,s:p.s,src:p.src};
+   for(const it of vivo382(d)){const o=ev.get(it.sel);it.src=p.src;it.res=p.real;it.o=o===true||o===false?o:null;out.push(it)}}}
+ return {items:out,sin}}
 async function listas382(){
- const nombre=V35.names[motor35],dias=dias382(),hoy=isoLocal(diaLocal(Date.now())),L=Object.fromEntries(CATS381.map(([k])=>[k,[]]));
+ const nombre=V35.names[motor35],dias=dias382(),hoy=isoLocal(diaLocal(Date.now())),L=Object.fromEntries(CATS381.map(([k])=>[k,[]]));let sin=0;
+ firmas382(dias.filter(d=>d<hoy));
  for(const dia of dias){
   const rec=await lee382(dia),reg=rec.items.filter(x=>x.motor===nombre);
   for(const x of reg)L[x.cat]?.push({x,src:"registrada",res:x.res,o:x.o});
-  if(dia!==hoy)continue;
+  if(dia!==hoy){
+   const der=deriva382(await leeDer382(dia,D382.firmas.get(dia))),con=new Set(reg.map(x=>x.key));sin+=der.sin;
+   for(const x of der.items)if(!con.has(x.key))L[x.cat]?.push({x,src:x.src,res:x.res,o:x.o});
+   continue}
   const con=new Set(reg.map(x=>x.key));
   for(const d of PRED381.datos.values()){
    if(con.has(d.m.key)||isoLocal(d.m.t)!==dia)continue;
    for(const x of vivo382(d)){const o=d.ev?.get(x.sel);L[x.cat].push({x,src:d.src,d,res:d.real?[d.real.hg,d.real.ag]:null,o:o===true||o===false?o:null})}}}
- for(const k in L)L[k].sort((a,b)=>a.x.dia<b.x.dia?1:a.x.dia>b.x.dia?-1:b.x.sc-a.x.sc);
+ if(dias.includes(hoy))sin+=[...PRED381.datos.values()].filter(d=>!d.pend&&!d.s).length;H382.sin=sin;
+ const F=D382.fuente,vale=e=>F==="todo"||(F==="reg"?e.src==="registrada":e.src!=="registrada");
+ for(const k in L)L[k]=L[k].filter(vale).sort((a,b)=>a.x.dia<b.x.dia?1:a.x.dia>b.x.dia?-1:b.x.sc-a.x.sc);
  return L}
 function porque382(x,cat){
  const nc=CATS381.find(y=>y[0]===x.cp)?.[1]||x.catM,u=UMBRAL382[x.cp];
@@ -1589,23 +1676,24 @@ function porque382(x,cat){
   :`En «${esc(x.catM)}» hay menos de 15 casos en la liga esta temporada: la confianza resta 0,05.`;
  const g=Number.isFinite(x.lh)?` Goles esperados: ${x.lh.toFixed(1)} – ${x.la.toFixed(1)}.`:"";
  return `<p>${a} ${b}</p><p>${fi}${g}</p>`}
-const fuente382={registrada:"Registrada antes del partido",guardada:"Previa guardada · sin registrar",antes:"Calculada antes del inicio",reconstruccion:"Reconstrucción"};
+const fuente382={registrada:"Registrada antes del partido",guardada:"Previa guardada antes del partido",antes:"Calculada antes del inicio",reconstruccion:"Reconstrucción con datos anteriores al partido"};
 const resumen382=L=>{const ac=L.filter(e=>e.o===true).length,fa=L.filter(e=>e.o===false).length;return {n:L.length,ac,fa,pe:L.length-ac-fa,pc:ac+fa?ac/(ac+fa):null}};
-async function acumulado382(){
- const idx=(await disco("datos","get","pred382|indice"))||[],nombre=V35.names[motor35],R={};
- for(const dia of idx){const rec=await lee382(dia);for(const x of rec.items){if(x.motor!==nombre)continue;(R[x.cat]||=[]).push({o:x.o})}}
- return R}
 let pinta382=0;
 async function pintaPred381(){
  if(!$("predList"))return;const yo=++pinta382;
- const L=await listas382(),acu=await acumulado382();if(yo!==pinta382)return;
+ const L=await listas382();if(yo!==pinta382)return;
+ const T382={hoy:"Predicciones de hoy",ayer:"Predicciones de ayer",d7:"Predicciones · últimos 7 días",d30:"Predicciones · últimos 30 días"};
+ if(VISTA==="pred")document.querySelector("header h1").textContent=T382[H382.vista]||"Predicciones · "+new Date(H382.dia+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"});
  if(!CATS381.some(([k])=>k===PRED381.cat))PRED381.cat="mejores";
  const vistas=[["hoy","Hoy"],["ayer","Ayer"],["d7","7 días"],["d30","30 días"]];
+ const pasado=H382.vista!=="hoy";
+ if(pasado&&D382.fuente!=="reg"&&!D382.corriendo){const hoyI=isoLocal(diaLocal(Date.now()));firmas382(dias382().filter(d=>d<hoyI));
+  for(const dia of dias382())if(dia<hoyI){const r=D382.der.get(claveDer382(dia));if(!r||!r.completo||r.firma!==D382.firmas.get(dia)){calculaDias382(dias382());break}}}
  $("fecha382").innerHTML=vistas.map(([k,n])=>`<button data-v382="${k}" aria-pressed="${H382.vista===k}">${n}</button>`).join("")+
   `<input type="date" id="dia382" aria-label="Elegir fecha" value="${H382.vista==="dia"?H382.dia:""}" max="${isoLocal(diaLocal(Date.now()))}">`;
  $("cats381").innerHTML=CATS381.map(([k,n])=>`<button data-c381="${k}" aria-pressed="${k===PRED381.cat}">${n}<small>${L[k].length}</small></button>`).join("");
  const lista=L[PRED381.cat],r=resumen382(lista),varios=H382.vista==="d7"||H382.vista==="d30";
- $("stats382").innerHTML=`<div class="st382"><span><b>${r.n}</b> pronósticos</span><span class="ok382"><b>${r.ac}</b> aciertos</span><span class="ko382"><b>${r.fa}</b> fallos</span><span><b>${r.pe}</b> pendientes</span><span><b>${r.pc==null?"–":pct(r.pc)}</b> acierto</span></div>`;
+ $("stats382").innerHTML=`<div class="st382"><span><b>${r.n}</b> pronósticos</span><span class="ok382"><b>${r.ac}</b> aciertos</span><span class="ko382"><b>${r.fa}</b> fallos</span><span><b>${r.pe}</b> pendientes</span><span><b>${r.pc==null?"–":pct(r.pc)}</b> acierto</span>${H382.sin?`<span class="dim">${H382.sin} partidos sin datos suficientes</span>`:""}</div>`;
  $("predList").innerHTML=lista.length?`<div class="lg"><div class="lgh"><span>${esc(CATS381.find(x=>x[0]===PRED381.cat)[1])}</span><span class="lgn">${lista.length}</span></div>`+lista.map((e,i)=>{
   const x=e.x,hora=horaES(x.tm)||"",fecha=varios?new Date(x.t).toLocaleDateString("es-ES",{day:"numeric",month:"short"})+" · ":"";
   const est=e.res?`<span>Resultado <span class="marcador381">${e.res[0]}-${e.res[1]}</span> ${e.o===true||e.o===false?mk(e.o):`<span class="dim">pendiente</span>`}</span>`:`<span class="dim">Pendiente</span>`;
@@ -1614,11 +1702,15 @@ async function pintaPred381(){
    <details class="pw381"><summary>¿Por qué este pronóstico?</summary>${porque382(x,PRED381.cat)}</details></div>`}).join("")+`</div>`
   :`<p class="mute">${PRED381.corriendo&&H382.vista==="hoy"?"Analizando…":"Ningún pronóstico cumple los requisitos de esta categoría en estas fechas."}</p>`;
  H382.lista=lista;
- const filas=CATS381.map(([k,n])=>{const s=resumen382(acu[k]||[]);return s.n?`<tr><td>${esc(n)}</td><td>${s.n}</td><td>${s.ac}</td><td>${s.fa}</td><td>${s.pc==null?"–":pct(s.pc)}</td></tr>`:""}).join("");
- $("acum382").innerHTML=filas?`<details><summary>Rendimiento acumulado por categoría (registrados, ${esc(V35.names[motor35])})</summary><table><thead><tr><th>Categoría</th><th>Total</th><th>Aciertos</th><th>Fallos</th><th>% resueltos</th></tr></thead><tbody>${filas}</tbody></table></details>`:"";
+ $("origen382").innerHTML=`<button data-o382="todo" aria-pressed="${D382.fuente==="todo"}">Todos</button><button data-o382="reg" aria-pressed="${D382.fuente==="reg"}">Solo registrados</button><button data-o382="rec" aria-pressed="${D382.fuente==="rec"}">Solo reconstruidos</button>${D382.corriendo?`<span class="dim">Calculando días anteriores: ${D382.hechos} de ${D382.total} partidos…</span>`:""}`;
+ const etO={todo:"todos",reg:"solo registrados",rec:"solo reconstruidos"}[D382.fuente],etP={hoy:"hoy",ayer:"ayer",d7:"últimos 7 días",d30:"últimos 30 días"}[H382.vista]||H382.dia;
+ const filas=CATS381.map(([k,n])=>{const s=resumen382(L[k]);return s.n?`<tr><td>${esc(n)}</td><td>${s.n}</td><td>${s.ac}</td><td>${s.fa}</td><td>${s.pe}</td><td>${s.pc==null?"–":pct(s.pc)}</td></tr>`:""}).join("");
+ const abierto=$("acum382").querySelector("details")?.open;
+ $("acum382").innerHTML=filas?`<details${abierto?" open":""}><summary>Rendimiento por categoría · ${esc(etP)} · ${etO}</summary><table><thead><tr><th>Categoría</th><th>Total</th><th>Aciertos</th><th>Fallos</th><th>Pend.</th><th>% acierto</th></tr></thead><tbody>${filas}</tbody></table><p class="mute">El % se calcula solo sobre los resueltos: los pendientes no cuentan como fallos.</p></details>`:"";
  const n=[...PRED381.datos.values()],sin=n.filter(d=>!d.pend&&!d.s).length;
- $("predNota").textContent=`${V35.names[motor35]}${H382.vista==="hoy"?` · ${PRED381.total} partidos hoy${PRED381.corriendo?` · analizando ${Math.min(PRED381.hechos,PRED381.total)} de ${PRED381.total}`:""}${sin?` · ${sin} sin cálculo`:""}`:""}. Se analizan todos los candidatos del motor, sin depender de la Rey ni del Top 5. Mínimos: ambos marcan (sí) ${pct(UMBRAL382.btts)}, más de 2,5 ${pct(UMBRAL382.o25)}, más de 1,5 ${pct(UMBRAL382.o15)}, victoria ${pct(UMBRAL382.victoria)}, resto ${pct(UMBRAL382.doble)}; cuota mínima 1,20 (real previa si existe; si no, justa); se excluyen los mercados que la fiabilidad marca como «no fiarse». Un pronóstico por partido y categoría; en «Mejores», uno por partido. Los registrados se guardan antes del inicio y no se modifican.${PRED381.error?" "+PRED381.error:""}`}
+ $("predNota").textContent=`${V35.names[motor35]}${H382.vista==="hoy"?` · ${PRED381.total} partidos hoy${PRED381.corriendo?` · analizando ${Math.min(PRED381.hechos,PRED381.total)} de ${PRED381.total}`:""}${sin?` · ${sin} sin cálculo`:""}`:""}. Se analizan todos los candidatos del motor, sin depender de la Rey ni del Top 5. Mínimos: ambos marcan (sí) ${pct(UMBRAL382.btts)}, más de 2,5 ${pct(UMBRAL382.o25)}, más de 1,5 ${pct(UMBRAL382.o15)}, victoria ${pct(UMBRAL382.victoria)}, resto ${pct(UMBRAL382.doble)}; cuota mínima 1,20 (real previa si existe; si no, justa); se excluyen los mercados que la fiabilidad marca como «no fiarse». Un pronóstico por partido y categoría; en «Mejores», uno por partido. Los registrados se guardan antes del inicio y no se modifican. «Solo reconstruidos» muestra solo lo no registrado en esta pestaña. En días anteriores, «Todos» añade los partidos sin registro: su previa guardada antes del partido o, si no existe, una reconstrucción con solo los datos anteriores a su inicio; el resultado solo se usa para marcar acierto o fallo.${PRED381.error?" "+PRED381.error:""}`}
 $("cats381").addEventListener("click",e=>{const b=e.target.closest("button[data-c381]");if(b){PRED381.cat=b.dataset.c381;pintaPred381()}});
+$("origen382").addEventListener("click",e=>{const b=e.target.closest("button[data-o382]");if(b){D382.fuente=b.dataset.o382;pintaPred381()}});
 $("fecha382").addEventListener("click",async e=>{const b=e.target.closest("button[data-v382]");if(!b)return;H382.vista=b.dataset.v382;await pintaPred381();if(H382.vista!=="hoy")resuelve382(dias382()).then(()=>pintaPred381())});
 $("fecha382").addEventListener("change",async e=>{if(e.target.id!=="dia382"||!e.target.value)return;H382.vista="dia";H382.dia=e.target.value;await pintaPred381();resuelve382(dias382()).then(()=>pintaPred381())});
 $("predList").addEventListener("click",e=>{const b=e.target.closest("button.pm381");if(!b)return;const x=H382.lista?.[+b.dataset.pi]?.x;if(!x)return;
@@ -2770,7 +2862,7 @@ $("go34").onclick=async()=>{
   worker34={terminate(){Export36.cancel()}};
   if(engines.includes(7)){$("msg34").textContent="Completando el historial V38…";await programa38()}
   const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines,modo,hist38:engines.includes(7)?V38.historial():null},pool:pool35(),queue,names:V35.names,
-   newWorker:()=>new Worker("audit34.js?v=382"),hidden:()=>document.hidden,
+   newWorker:()=>new Worker("audit34.js?v=384"),hidden:()=>document.hidden,
    store:store36(),partMB:60,
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;
@@ -2798,7 +2890,7 @@ async function inicia38(){
  await abre38();
  let lista=await op38("base","readonly",s=>s.getAll())||[];
  if(!lista.length){
-  try{const r=await fetch("historial38.json?v=382");if(r.ok){lista=(await r.json()).map(x=>({...x,o:"semilla"}));if(!await guarda38(lista))H38.error="No se pudo guardar el historial V38 en este móvil."}}
+  try{const r=await fetch("historial38.json?v=384");if(r.ok){lista=(await r.json()).map(x=>({...x,o:"semilla"}));if(!await guarda38(lista))H38.error="No se pudo guardar el historial V38 en este móvil."}}
   catch(e){H38.error="Sin historial inicial: se calculará en este móvil."}
   H38.origen=lista.length?"semilla":"vacío";
  }else H38.origen="guardado";
@@ -2812,7 +2904,7 @@ const difiere38=(a,b)=>{const n=x=>x==null?[]:Array.isArray(x)?x:[x];
 let w38=null,pide38=0;
 function trabajo38(code,rows,ids){
  return new Promise((resolve,reject)=>{
-  try{if(!w38)w38=new Worker("audit34.js?v=382")}catch(e){return reject(e)}
+  try{if(!w38)w38=new Worker("audit34.js?v=384")}catch(e){return reject(e)}
   const id=++pide38;
   const base=H38.hechos;
   w38.onmessage=({data})=>{if(data.base38progreso){H38.hechos=base+data.hechos;return}if(data.base38&&data.id===id){H38.hechos=base+ids.length;resolve(data.base38)}else if(data.fatal)reject(new Error(data.fatal))};
@@ -2910,7 +3002,7 @@ function calculaPrevia37(m){
 let worker37=null,pide37=0;
 function previasWorker37(code,fixtures){
  return new Promise((resolve,reject)=>{
-  try{if(!worker37)worker37=new Worker("audit34.js?v=382")}catch(e){return reject(e)}
+  try{if(!worker37)worker37=new Worker("audit34.js?v=384")}catch(e){return reject(e)}
   const id=++pide37,rows=CACHE[code]||[],t=setTimeout(()=>{worker37.terminate();worker37=null;reject(new Error("tiempo agotado"))},180e3);
   worker37.onmessage=({data})=>{if(data.previa&&data.id===id){clearTimeout(t);resolve(data.previa)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   worker37.onerror=e=>{clearTimeout(t);worker37=null;reject(new Error(e.message||"worker"))};
@@ -2957,7 +3049,7 @@ async function autoGuarda37(){
 }
 setInterval(()=>{if(Date.now()-AUTO37.ultimo>=5*60e3)autoGuarda37()},30e3);
 // Solo para las pruebas automáticas (?prueba38): expone funciones internas para comprobarlas desde fuera; no cambia nada más.
-if(/[?&]prueba38\b/.test(location.search))window.__app={abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,PRED381,listas382,H382,registra382,resuelve382,lee382,vivo382,UMBRAL382,actualizaPred381,pintaPred381,real22,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
+if(/[?&]prueba38\b/.test(location.search))window.__app={abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,PRED381,listas382,H382,D382,calculaDias382,registra382,resuelve382,lee382,vivo382,UMBRAL382,actualizaPred381,pintaPred381,real22,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
 inicio22().then(()=>autoGuarda37()).catch(()=>{$("hoyNota").textContent="No se ha podido actualizar. Prueba de nuevo con Actualizar."});
 setInterval(pulso,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){pulso();if(seleccion?.ok)completar(seleccion,true)}});

@@ -1,3 +1,15 @@
+# Pronósticos de fútbol · V38.4
+
+## Novedades de V38.4 (solo pestaña Predicciones)
+- Periodos (hoy, ayer, 7 días, 30 días, fecha): pronósticos con resultado, acierto/fallo, pendientes y partidos sin datos suficientes; título según el periodo.
+- Origen: Todos / Solo registrados / Solo reconstruidos. La tabla de rendimiento por categoría usa el periodo y el origen elegidos (total, aciertos, fallos, pendientes y % sobre resueltos).
+- Caché de días anteriores guardada liga a liga (un cálculo interrumpido continúa), invalidada al cambiar motor, núcleo o datos históricos; los umbrales se aplican al mostrar, sin recalcular. Los registros originales no se tocan.
+
+# Pronósticos de fútbol · V38.3
+
+## Novedades de V38.3
+- Predicciones · días anteriores (Ayer, 7 días, 30 días, fecha): además de lo registrado, «Todos» muestra los partidos sin registro con su previa guardada antes del partido o, si no existe, una reconstrucción con solo los datos anteriores a su inicio (como la ficha de un partido antiguo). El resultado solo marca acierto o fallo. «Solo registrados» los oculta. Cada día se calcula una vez y queda guardado.
+
 # Pronósticos de fútbol · V38.2
 
 ## Novedades de V38.2 (sin cambios en el cálculo, la Rey ni el Top 5)
