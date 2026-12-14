@@ -540,13 +540,19 @@ const ESPEC_CREAR={ubicacion:"ficha del partido, debajo de Apuesta Rey y Top 5",
  sinCuotaMaxima:true,sinMinimoIndividual120:true,sinMercadosObligatorios:true,
  limitacion:"Probabilidad conjunta validada solo para pares concretos; para 3–10 selecciones no hay modelo validado."};
 const n2=x=>x.toFixed(2).replace(".",",");
-function crearApuestaHTML(code,card,v,res,motivo){
+function crearApuestaHTML(code,card,v,res,motivo,marcaPronostico){
  if(!LIGAS8.has(code))return"";
  if(!v)return card("Crear apuesta","",`<p class="sub" style="margin:0">${motivo?"Reconstrucción no disponible. "+esc(motivo):"Sin selección guardada antes del inicio del partido."}</p>`);
- const marca=o=>o==null||o==="pendiente"||o==="sin datos"?(o==="sin datos"?'<span class="ca-r dim">sin datos</span>':""):o==="anulada"?'<span class="ca-r ca-nula">anulada</span>':(o===true||o==="acierto")?'<span class="ca-r ok382">✓</span>':'<span class="ca-r ko382">✗</span>';
- const fila=(x,r)=>{const ind=x.tipo==="individual",suj=x.sujeto||(x.t.includes(": ")?x.t.split(": ")[0]:"Partido"),mer=x.mercado||(x.t.includes(": ")?x.t.split(": ").slice(1).join(": "):x.t);
-  return`<li class="ca-f"><div class="ca-i"><b class="ca-s">${esc(suj)}${marca(r)}</b><span class="ca-m">${esc(mer)}</span><span class="ca-t">${ind?"Jugador"+(x.equipo?" · "+esc(x.equipo):"")+' · <span class="ca-sp">Sustituto+</span>':"Equipo / partido"}${x.motivo?` · <i>no incluida: ${esc(x.motivo)}</i>`:""}${x.dep&&x.dep.length?` · <span class="ca-d" title="${esc(x.dep.map(d=>d.motivo).join("; "))}">dependiente</span>`:""}</span></div>
-   <div class="ca-p"><strong>${pct(x.p)}</strong>${x.pTit!=null?`<span class="ca-q">titular ${pct(x.pTit)}</span>`:""}<span class="ca-q">${x.q?`<b>real ${n2(x.q)}</b>`:`teórica ${cuota(x.p).replace(".",",")}`}</span></div></li>`};
+ const marca=o=>{
+  if(o===true||o==="acierto")return `<span class="ca-r ok"><span aria-hidden="true">${marcaPronostico(true)}</span>Acierto</span>`;
+  if(o===false||o==="fallo")return `<span class="ca-r ko"><span aria-hidden="true">${marcaPronostico(false)}</span>Fallo</span>`;
+  if(o==="anulada")return '<span class="ca-r ca-nula">Anulada</span>';
+  if(o==="sin datos")return '<span class="ca-r ca-sin-datos">Sin datos</span>';
+  return '<span class="ca-r ca-pendiente">Pendiente</span>';
+ };
+ const fila=(x,r,seleccionada=true)=>{const ind=x.tipo==="individual",suj=x.sujeto||(x.t.includes(": ")?x.t.split(": ")[0]:"Partido"),mer=x.mercado||(x.t.includes(": ")?x.t.split(": ").slice(1).join(": "):x.t);
+  return`<li class="ca-f"><div class="ca-i"><b class="ca-s">${esc(suj)}</b><span class="ca-m">${esc(mer)}</span><span class="ca-t">${ind?"Jugador"+(x.equipo?" · "+esc(x.equipo):"")+' · <span class="ca-sp">Sustituto+</span>':"Equipo / partido"}${x.motivo?` · <i>no incluida: ${esc(x.motivo)}</i>`:""}${x.dep&&x.dep.length?` · <span class="ca-d" title="${esc(x.dep.map(d=>d.motivo).join("; "))}">dependiente</span>`:""}</span></div>
+   <div class="ca-p">${seleccionada?marca(r):""}<strong>${pct(x.p)}</strong>${x.pTit!=null?`<span class="ca-q">titular ${pct(x.pTit)}</span>`:""}<span class="ca-q">${x.q?`<b>real ${n2(x.q)}</b>`:`teórica ${cuota(x.p).replace(".",",")}`}</span></div></li>`};
  const bloque=(M,cfg,k)=>{const S=v.modalidades[k];if(!S)return"";
   const dep=S.sel.filter(x=>x.dep&&x.dep.length).length;
   return`<section class="card ca-mod"><div class="ca-h"><h3>${esc(M.nombre)}</h3><span class="ca-b ${S.alcanza?"si":"no"}">${S.alcanza?"Alcanza la referencia":"No alcanza la referencia"}</span></div>
@@ -557,7 +563,7 @@ function crearApuestaHTML(code,card,v,res,motivo){
     return`<div class="ca-res"><span>${c("acierto")} aciertos · ${c("fallo")} fallos · ${an} anuladas${c("sin datos")?` · ${c("sin datos")} sin datos`:""}</span><span>${an&&S.sel.length-an?`Sin las anuladas: <b>${n2(S.sel.filter((x,i)=>r[i]!=="anulada").reduce((q,x)=>q*(x.q&&x.q>1?x.q:1/x.p),1))}</b>`:""}</span></div>`})():""}
    ${S.alcanza?"":`<p class="ca-a">No hay suficientes selecciones válidas para llegar a ${n2(cfg.q)}: no se rellena con otras de menos confianza.</p>`}`
    :`<p class="ca-a">Ningún mercado llega al ${pct(cfg.p)} en este partido. No se fuerzan selecciones.</p>`}
-   ${S.extra&&S.extra.length?`<details class="ca-x"><summary>${S.extra.length===1?"Otro candidato que supera":"Otros "+S.extra.length+" candidatos que superan"} el umbral (no incluidos)</summary><ol class="ca-l">${S.extra.map(x=>fila(x,null)).join("")}</ol></details>`:""}</section>`};
+   ${S.extra&&S.extra.length?`<details class="ca-x"><summary>${S.extra.length===1?"Otro candidato que supera":"Otros "+S.extra.length+" candidatos que superan"} el umbral (no incluidos)</summary><ol class="ca-l">${S.extra.map(x=>fila(x,null,false)).join("")}</ol></details>`:""}</section>`};
  const nInd=v.diag?v.diag.mercados_individuales_evaluados:null,nCol=v.diag?v.diag.mercados_colectivos_evaluados:null,nJ=v.diag?v.diag.jugadores_por_equipo.reduce((s,d)=>s+d.evaluados,0):null;
  return`<section class="card ca"><div class="ca-h"><h3>Crear apuesta</h3><small class="dim">${v.version==="reconstruido_oficial"?"Reconstruido con alineación oficial":v.version==="reconstruido"?"Reconstruido":v.version==="recalculado"?"recalculada":"original"} · ${fmtF(v.at)}</small></div>
   ${v.version.startsWith("reconstruido")?`<p class="ca-c">${esc(v.motor||"Motor guardado")} · configuración del cálculo · cuotas teóricas</p>`:""}<p class="ca-c">Alineación ${esc(v.fuente)}${nJ!=null?` · ${nJ} jugadores · ${nInd} mercados individuales y ${nCol} colectivos evaluados`:""}</p></section>`

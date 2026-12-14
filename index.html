@@ -36,7 +36,11 @@ button,select,input,.btn{font:inherit;font-size:16px;min-height:46px;border-radi
 .ca-f:before{content:counter(ca);width:20px;height:20px;border-radius:50%;background:var(--bar);color:var(--mute);font-size:11px;font-weight:700;display:grid;place-items:center}
 .ca-i{display:flex;flex-direction:column;min-width:0;gap:1px}.ca-s{font-size:var(--size,15px);line-height:1.25;overflow-wrap:anywhere}
 .ca-m{font-size:max(12px,calc(var(--size,15px) - 1px));line-height:1.3}.ca-t{font-size:11px;color:var(--mute)}
-.ca-d{color:#c27b00;font-weight:600}.ca-r{margin-left:6px}.ca-sp{font-weight:600;color:var(--g2,var(--g))}.ca-nula{font-size:11px;font-weight:700;color:var(--mute);background:var(--bar);border-radius:6px;padding:1px 6px}
+.ca-d{color:#c27b00;font-weight:600}.ca-sp{font-weight:600;color:var(--g2,var(--g))}.ca-r{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin-bottom:3px;font-size:12px;font-weight:700;line-height:1.25}
+.ca-nula,.ca-sin-datos{border-radius:6px;padding:2px 6px}
+.ca-nula{color:var(--mute);background:var(--bar)}
+.ca-sin-datos{color:var(--gold);background:var(--sand)}
+.ca-pendiente{color:var(--mute);font-weight:500}
 .ca-p{display:flex;flex-direction:column;align-items:flex-end;text-align:right;min-width:64px}.ca-p strong{font-size:calc(var(--size,15px) + 3px);font-variant-numeric:tabular-nums;line-height:1.1}
 .ca-q{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}.ca-q b{color:var(--g2,var(--g))}
 .ca-res{display:flex;justify-content:space-between;gap:8px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}.ca-res b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -590,7 +594,8 @@ body:has(#ordenLigas29[open]){overflow:hidden}
 svg.marca30{display:inline-block;width:18px;height:18px;vertical-align:middle;margin:-2px 1px 0 5px;border-radius:50%;box-shadow:0 0 0 1px #08244452;flex:none}
 svg.marca30.acierto30{background:#00ee78;color:#002e19;box-shadow:0 0 0 1px #008642}
 svg.marca30.fallo30{background:#ed0033;color:#fff}
-.t5h .marca30{width:20px;height:20px}
+.t5h .marca30,.ca-r .marca30{width:20px;height:20px}
+.ca-r .marca30{margin:0}
 .rey .rt .marca30{width:22px;height:22px}
 .rey svg.marca30,:root[data-tono=noche] svg.marca30{box-shadow:0 0 0 1.5px #fff,0 1px 4px #04132766}
 .ou svg.marca30,.row svg.marca30{width:15px;height:15px;margin-left:3px}
@@ -689,7 +694,7 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
 <script src="v39_modulos.js?v=3930"></script>
-<script src="v39app.js?v=3941"></script>
+<script src="v39app.js?v=3942"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
 {
@@ -1397,7 +1402,7 @@ async function crearApuesta39(m){
   }
  }
  const res=ver&&!antes?await resultadoCrear39(ver,m,clave).catch(()=>null):null;
- return V39APP.crearApuestaHTML(m.code,card,ver?{...ver,cfgActual:V39APP.cfgCrear()}:null,res,motivo);
+ return V39APP.crearApuestaHTML(m.code,card,ver?{...ver,cfgActual:V39APP.cfgCrear()}:null,res,motivo,mk);
 }
 // Los datos de jugador se guardan por partido terminado, con fecha de captura.
 // Un dato capturado después del encuentro objetivo nunca entra en su previa.
