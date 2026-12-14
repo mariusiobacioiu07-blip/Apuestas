@@ -363,15 +363,16 @@ function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag){
   if(!P){D.sin_alineacion++;continue}                        // no está en las últimas hojas del equipo
   if(P.gk||j.grupo==="Portero"){D.porteros++;continue}      // porteros: sin mercados individuales validados
   if(!j.ews){D.sin_datos++;continue}
-  const L=oficial?(oficial.has(j.id)?{pTit:1,pSup:0,mTit:P.mTit,mSup:P.mSup}:{pTit:0,pSup:P.pSup,mTit:P.mTit,mSup:P.mSup}):P;
-  D.evaluados++;let posOk=true;
+  // Regla de bet365 (confirmada): si el jugador no es titular, la selección se ANULA. Por eso la probabilidad que cuenta es la
+  // condicionada a ser titular (modelo del titular validado, mismas constantes). La titularidad se muestra aparte.
+  const pTit=oficial?(oficial.has(j.id)?1:0):P.pTit;
+  D.evaluados++;if(pTit<0.5){D.titularidad_baja=(D.titularidad_baja||0)+1;continue}
+  const L={pTit:1,pSup:0,mTit:P.mTit,mSup:P.mSup};let posOk=true;
   for(const M of MERC_J){
    const tp=tasaPos(M.st,j.pos);if(!tp.ok)posOk=false;if(!(tp.r>0))continue;
    const p=V39.probJugador({ew:j.ews,mt:j.mt_p||80},M.st,M.k,tp.r,f,local,L);D.mercados++;
    if(!(p>0))continue;
-   // informativa: probabilidad si es titular (modelo del titular validado); la selección usa siempre p
-   const pT=L.pTit>=1?null:V39.probJugador({ew:j.ews,mt:j.mt_p||80},M.st,M.k,tp.r,f,local,{pTit:1,pSup:0,mTit:P.mTit,mSup:P.mSup});
-   out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pT,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a",pTit:L.pTit});
+   out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pTit,anulable:true,sustituto:true,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a"});
   }
   if(!posOk)D.posicion_desconocida++;
  }
@@ -455,16 +456,18 @@ const n2=x=>x.toFixed(2).replace(".",",");
 function crearApuestaHTML(code,card,v,res){
  if(!LIGAS8.has(code))return"";
  if(!v)return card("Crear apuesta","",'<p class="sub" style="margin:0">Sin selección guardada antes del inicio del partido.</p>');
- const marca=o=>o==null?"":o?'<span class="ca-r ok382">✓</span>':'<span class="ca-r ko382">✗</span>';
+ const marca=o=>o==null||o==="pendiente"||o==="sin datos"?(o==="sin datos"?'<span class="ca-r dim">sin datos</span>':""):o==="anulada"?'<span class="ca-r ca-nula">anulada</span>':(o===true||o==="acierto")?'<span class="ca-r ok382">✓</span>':'<span class="ca-r ko382">✗</span>';
  const fila=(x,r)=>{const ind=x.tipo==="individual",suj=x.sujeto||(x.t.includes(": ")?x.t.split(": ")[0]:"Partido"),mer=x.mercado||(x.t.includes(": ")?x.t.split(": ").slice(1).join(": "):x.t);
-  return`<li class="ca-f"><div class="ca-i"><b class="ca-s">${esc(suj)}${marca(r)}</b><span class="ca-m">${esc(mer)}</span><span class="ca-t">${ind?"Jugador"+(x.equipo?" · "+esc(x.equipo):""):"Equipo / partido"}${x.motivo?` · <i>no incluida: ${esc(x.motivo)}</i>`:""}${x.dep&&x.dep.length?` · <span class="ca-d" title="${esc(x.dep.map(d=>d.motivo).join("; "))}">dependiente</span>`:""}</span></div>
-   <div class="ca-p"><strong>${pct(x.p)}</strong>${x.pT?`<span class="ca-q">si es titular ${pct(x.pT)}</span>`:""}<span class="ca-q">${x.q?`<b>real ${n2(x.q)}</b>`:`teórica ${cuota(x.p).replace(".",",")}`}</span></div></li>`};
+  return`<li class="ca-f"><div class="ca-i"><b class="ca-s">${esc(suj)}${marca(r)}</b><span class="ca-m">${esc(mer)}</span><span class="ca-t">${ind?"Jugador"+(x.equipo?" · "+esc(x.equipo):"")+' · <span class="ca-sp">Sustituto+</span>':"Equipo / partido"}${x.motivo?` · <i>no incluida: ${esc(x.motivo)}</i>`:""}${x.dep&&x.dep.length?` · <span class="ca-d" title="${esc(x.dep.map(d=>d.motivo).join("; "))}">dependiente</span>`:""}</span></div>
+   <div class="ca-p"><strong>${pct(x.p)}</strong>${x.pTit!=null?`<span class="ca-q">titular ${pct(x.pTit)}</span>`:""}<span class="ca-q">${x.q?`<b>real ${n2(x.q)}</b>`:`teórica ${cuota(x.p).replace(".",",")}`}</span></div></li>`};
  const bloque=(M,cfg,k)=>{const S=v.modalidades[k];if(!S)return"";
   const dep=S.sel.filter(x=>x.dep&&x.dep.length).length;
   return`<section class="card ca-mod"><div class="ca-h"><h3>${esc(M.nombre)}</h3><span class="ca-b ${S.alcanza?"si":"no"}">${S.alcanza?"Alcanza la referencia":"No alcanza la referencia"}</span></div>
    <p class="ca-c">Confianza individual ≥ ${pct(cfg.p)} · referencia ≥ ${n2(cfg.q)}</p>
    ${S.sel.length?`<ol class="ca-l">${S.sel.map((x,i)=>fila(x,res?.[k]?.[i])).join("")}</ol>
    <div class="ca-res"><span>${S.sel.length} ${S.sel.length===1?"selección":"selecciones"}${dep?` · ${dep} con dependencia`:""}</span><span>Producto de cuotas <b>${n2(S.producto)}</b></span></div>
+   ${res?.[k]?(()=>{const r=res[k],c=v=>r.filter(x=>x===v||(v==="acierto"&&x===true)||(v==="fallo"&&x===false)).length,an=c("anulada");
+    return`<div class="ca-res"><span>${c("acierto")} aciertos · ${c("fallo")} fallos · ${an} anuladas${c("sin datos")?` · ${c("sin datos")} sin datos`:""}</span><span>${an&&S.sel.length-an?`Sin las anuladas: <b>${n2(S.sel.filter((x,i)=>r[i]!=="anulada").reduce((q,x)=>q*(x.q&&x.q>1?x.q:1/x.p),1))}</b>`:""}</span></div>`})():""}
    ${S.alcanza?"":`<p class="ca-a">No hay suficientes selecciones válidas para llegar a ${n2(cfg.q)}: no se rellena con otras de menos confianza.</p>`}`
    :`<p class="ca-a">Ningún mercado llega al ${pct(cfg.p)} en este partido. No se fuerzan selecciones.</p>`}
    ${S.extra&&S.extra.length?`<details class="ca-x"><summary>${S.extra.length===1?"Otro candidato que supera":"Otros "+S.extra.length+" candidatos que superan"} el umbral (no incluidos)</summary><ol class="ca-l">${S.extra.map(x=>fila(x,null)).join("")}</ol></details>`:""}</section>`};
@@ -476,7 +479,8 @@ function crearApuestaHTML(code,card,v,res){
    <li>La probabilidad de cada fila es individual. La conjunta de 3–10 selecciones del mismo partido <b>no está validada</b>.</li>
    <li>El producto de cuotas supone independencia: es una referencia teórica, no la cuota de bet365.</li>
    <li>«Dependiente»: la selección está relacionada con otra de la lista. Lo incompatible o redundante se descarta.</li>
-   <li>Jugadores: un solo mercado por jugador. La probabilidad grande incluye que no juegue (entonces cuenta como no ocurrido) y es la que decide la selección. «Si es titular» es solo informativa.</li>
+   <li>Jugadores: un solo mercado por jugador. Si no es titular, bet365 <b>anula</b> esa selección (no es fallo) y recalcula la cuota; por eso la probabilidad mostrada es la condicionada a ser titular y la titularidad estimada aparece aparte. Solo se proponen jugadores con titularidad ≥ 50 %.</li>
+   <li>Sustituto+: si el jugador es sustituido, el que entra hereda la selección. No se suma ninguna probabilidad por ello (no está validado): la probabilidad mostrada es prudente.</li>
    <li>Cuota «real» solo cuando la fuente la tiene; si no, «teórica» = 1 / probabilidad.</li>
    <li>Tarjetas del equipo o del partido: amarilla 1 y roja 2, como en el resto de la app.</li></ul>
    <div class="cfg385"><label>M1 ≥ <input data-c39="m1p" inputmode="decimal" value="${Math.round(v.cfgActual.m1.p*100)}"> %</label><label>ref. ≥ <input data-c39="m1q" inputmode="decimal" value="${v.cfgActual.m1.q}"></label><label>M2 ≥ <input data-c39="m2p" inputmode="decimal" value="${Math.round(v.cfgActual.m2.p*100)}"> %</label><label>ref. ≥ <input data-c39="m2q" inputmode="decimal" value="${v.cfgActual.m2.q}"></label></div><p class="sub">Los ajustes afectan a los partidos sin selección guardada.</p></details>`;
