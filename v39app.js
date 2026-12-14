@@ -112,6 +112,18 @@ async function previsionUEFASemilla(H,A,code,dia){
  if(dia!==primer)return null;
  return V39.conSemillaEuropa(EUseed,()=>mercadosPreviosUEFA(H,A,code));
 }
+async function previsionUEFAArchivo(H,A,code,dia){
+ await listo();
+ const E=await V39HIST.archivo("europa394");
+ if(dia<E.inicio||dia>E.fin)return null;
+ return V39.conSemillaEuropa(E.base,()=>{
+  for(const [f,id,local,visitante,ligaLocal,ligaVisitante,europa,neutral,stats] of E.partidos){
+   if(f>=dia)break;
+   V39.actualizaEuropa({id,local,visitante,ligaLocal,ligaVisitante,europa,neutral,stats});
+  }
+  return mercadosPreviosUEFA(H,A,code);
+ });
+}
 // Selección con las mismas reglas que V38: Top 5 entre 62 % y 93 % con cuota justa ≥ 1,20; Rey ≥ 66 %. SOLO mercados validados.
 function seleccionUEFA(lista){
  const val=lista.filter(x=>x.estado==="validado"&&x.p>=0.62&&x.p<=0.93&&1/x.p>=1.20).sort((a,b)=>b.p-a.p);
@@ -158,7 +170,7 @@ async function guardaVersion(tipo,motor,key,v){
 }
 // Usa la clave real de cada versión para leer también su evaluación.
 async function listaVersiones(){
- const claves=await ctx.clavesVersion(["eu39o","ca39","rc39","ca393"]),out=[];
+ const claves=await ctx.clavesVersion(["eu39o","ca39","rc39","ca393","ca394"]),out=[];
  for(const k of claves){const v=await ctx.disco("datos","get",k);if(v)out.push([k,v])}
  return out;
 }
@@ -243,22 +255,91 @@ function estimada(doc,fecha,bajas){
 // Alineación de la API: [{confirmada, nombres[]}, …] del proxy (lineups) y, si existe, detalle de posiciones (api/v39 alineacion)
 function apiLineups(arr){return (arr||[]).map(t=>t&&Array.isArray(t.names)&&t.names.length>=11?{confirmada:t.confirmed===true,nombres:t.names,formacion:t.formation||null}:null)}
 function asignaNombres(nombres,doc){if(!doc)return nombres.map(()=>null);return V39.V39N.asigna(nombres,doc.jugadores.map(j=>({id:j.id,nombre:j.n})))}
+// Presentación: los onces ya calculados se distribuyen por líneas sin cambiar sus integrantes.
+function rolCampo394(pos,grupo,gk){
+ if(gk||/goalkeeper|portero/i.test(pos+" "+grupo))return 0;
+ const r=String(pos||"").toLowerCase(),g=String(grupo||"").toLowerCase();
+ if(/defender|wing back/.test(r)||/defensa|lateral/.test(g))return 1;
+ if(/defensive midfielder/.test(r)||/medio defensivo/.test(g))return 2;
+ if(/attacking midfielder|winger/.test(r)||/mediapunta|extremo/.test(g))return 4;
+ if(/midfielder/.test(r)||/centrocampista/.test(g))return 3;
+ if(/striker|forward/.test(r)||/delantero/.test(g))return 5;
+ return null;
+}
+function formCampo394(f){
+ const t=String(f||"").trim().replace(/[–—]/g,"-").replace(/\s/g,"");
+ if(!/^[1-5](?:-[1-5]){2,4}$/.test(t))return null;
+ const n=t.split("-").map(Number);return n.reduce((a,b)=>a+b,0)===10?n:null;
+}
+function graficoOnce394(jugadores,form,tipo){
+ if(!jugadores.length)return '<p class="ali-vacio394">Alineación no disponible</p>';
+ const P=jugadores.slice(0,11),keeper=P.findIndex(j=>j.rol===0);
+ const [gk]=P.splice(keeper<0?0:keeper,1);
+ const salen=formCampo394(form);
+ const roles=[1,2,3,4,5].map(r=>P.filter(x=>x.rol===r).length);
+ const modelo=[roles[0],roles.slice(1,4).reduce((a,b)=>a+b,0),roles[4]];
+ const medios=roles.slice(1,4).filter(Boolean);
+ let estructura=[modelo[0],...medios,modelo[2]];
+ if(estructura.length<3||estructura.some(n=>n<1||n>5))estructura=modelo;
+ const base=salen||(formCampo394(estructura.join("-"))||[4,3,3]);
+ const orden=P.map((j,i)=>({j,i})).sort((a,b)=>{
+  const fila=x=>{if(x.j.rol!==null)return x.j.rol;
+   let at=0;const k=base.findIndex(n=>{at+=n;return x.i<at});
+   return 1+4*Math.max(k,0)/(base.length-1)
+  };
+  return fila(a)-fila(b)||a.i-b.i;
+ }).map(x=>x.j);
+ const N=base.length,filas=base.map((n,i)=>orden.splice(0,n).map((j,k)=>({
+  j,x:(k+.5)*100/n,y:N===1?48:68-55*i/(N-1),w:Math.min(58,94/n)
+ }))).flat();
+ filas.push({j:gk,x:50,y:87,w:52});
+ const ficha=({j,x,y,w})=>{
+  const partes=j.nombre.split(/\s+/).filter(Boolean);
+  const apellido=partes.slice(-1)[0],breve=w<25&&partes.length>1&&jugadores.filter(x=>x.nombre.split(/\s+/).slice(-1)[0]===apellido).length===1;
+  const nombre=breve?apellido:partes.length>1&&!/^[A-ZÁÉÍÓÚÜÑ]\.$/.test(partes[0])?`${partes[0][0]}. ${partes.slice(1).join(" ")}`:j.nombre;
+  const n=j.numero??"",p=j.prob==null?"":" · titular "+pct(j.prob);
+  const completo=(n===""?"":n+" · ")+j.nombre+p;
+  return `<button class="ali-j394" type="button" style="--ax:${x}%;--ay:${y}%;--aw:${w}%" data-ficha394="${esc(completo)}" aria-label="${esc(completo)}" title="${esc(completo)}">${n===""?"":`<small>${esc(n)}</small>`}<span>${esc(nombre)}</span></button>`;
+ };
+ return `<p class="ali-form394"><b>${base.join("-")}</b>${!salen?" · aproximada":""}</p>
+  <div class="ali-campo394 ${tipo}" role="group" aria-label="Jugadores sobre el campo">
+    <i class="ali-lineas394" aria-hidden="true"></i><i class="ali-area394" aria-hidden="true"></i><i class="ali-area394 propia" aria-hidden="true"></i>
+    ${filas.map(ficha).join("")}
+  </div>`;
+}
 async function alineacionesHTML(m,code,lineups,post){
- const [dh,da]=(await Promise.all([equipoDoc(m.h,code).catch(()=>null),equipoDoc(m.a,code).catch(()=>null)])).map((d,i)=>aplicaPost(d,post&&post[i]));
- const api=apiLineups(lineups),fecha=m.t;
- const bloque=(doc,nombre,ap)=>{
-  let est="";
-  if(doc){const E=estimada(doc,fecha,null),pos=id=>E.jug[id]?.grupo||"";
-   const tit=E.once.map(id=>`<li><span>${esc(E.jug[id]?.n||id)}</span><span class="dim">${esc(pos(id))} · ${pct(E.P[id].pTit)}</span></li>`).join("");
-   const sup=Object.entries(E.P).filter(([id,p])=>!E.once.includes(id)&&E.jug[id]).sort((a,b)=>b[1].pTit-a[1].pTit).slice(0,9).map(([id,p])=>`<li><span>${esc(E.jug[id].n)}</span><span class="dim">${esc(pos(id))} · titular ${pct(p.pTit)} · entra ${pct(p.pSup)}</span></li>`).join("");
-   est=`<div class="rotulo">Estimada por nuestro modelo</div><p class="sub" style="margin:0 0 6px">Con las últimas 10 hojas del equipo hasta el ${esc(doc.corteReal||doc.corte)}. Probabilidad de ser titular.</p><ul class="lst">${tit}</ul><details class="pw381"><summary>Suplentes disponibles</summary><ul class="lst">${sup}</ul></details>`;
-  }else est=`<p class="sub">Sin datos de jugadores para estimar la alineación de ${esc(nombre)}.</p>`;
-  let apiH='<p class="sub">La API todavía no ha publicado alineación.</p>';
-  if(ap){const ids=asignaNombres(ap.nombres,doc),pos=i=>ids[i]&&doc?(doc.jugadores.find(j=>j.id===ids[i])?.grupo||""):"";
-   apiH=`<div class="rotulo">${ap.confirmada?"<b>Alineación oficial confirmada</b>":"Alineación probable de la API (no confirmada)"}${ap.formacion?" · "+esc(ap.formacion):""}</div><ul class="lst">${ap.nombres.map((n,i)=>`<li><span>${esc(n)}</span><span class="dim">${esc(pos(i))}</span></li>`).join("")}</ul>`}
-  return`<section class="card"><h3>${esc(nombre)}</h3>${apiH}${est}</section>`};
+ const docs=(await Promise.all([equipoDoc(m.h,code).catch(()=>null),equipoDoc(m.a,code).catch(()=>null)])).map((d,i)=>aplicaPost(d,post&&post[i]));
+ const api=apiLineups(lineups);
+ const bloque=(nombre,i)=>{
+  const doc=docs[i],ap=api[i],raw=lineups?.[i];
+  const liga=doc?new Map(doc.jugadores.map(j=>[j.id,j])):new Map();
+  const ids=ap?asignaNombres(ap.nombres,doc):[];
+  const remoto=ap?ap.nombres.map((nombre,j)=>{
+   const d=liga.get(ids[j]),met=raw?.starters?.find(p=>p.name===nombre),n=met?.number??met?.shirt_number??raw?.numbers?.[j]??d?.numero;
+   return {nombre,numero:n,rol:rolCampo394(met?.position||d?.pos,d?.grupo)};
+  }):[];
+  const E=doc?estimada(doc,m.t,null):null;
+  const propio=E?E.once.map(id=>{
+   const j=E.jug[id],p=E.P[id];
+   return {nombre:j?.n||id,numero:j?.numero,rol:rolCampo394(j?.pos,j?.grupo,p.gk),prob:p.pTit};
+  }):[];
+  let suplentes="";
+  if(E){
+   const otros=Object.entries(E.P).filter(([id])=>!E.once.includes(id)&&E.jug[id]).sort((a,b)=>b[1].pTit-a[1].pTit).slice(0,9);
+   if(otros.length)suplentes=`<details class="ali-sup394"><summary>Suplentes del modelo</summary><div>${otros.map(([id,p])=>`<span><b>${esc(E.jug[id].n)}</b><small>Titular ${pct(p.pTit)} · entra ${pct(p.pSup)}</small></span>`).join("")}</div></details>`;
+  }
+  const estado=ap?ap.confirmada?"API confirmada":"API (no confirmada)":"API";
+  return `<section class="card ali-equipo394"><h3>${esc(nombre)} <small>${i===0?"Local":"Visitante"}</small></h3>
+   <div class="ali-scroll394"><div class="ali-grid394">
+    <section><h4 class="ali-estado394 ${ap?(ap.confirmada?"confirmada":"probable"):""}">${estado}</h4>${graficoOnce394(remoto,ap?.formacion,"api")}</section>
+    <section><h4 class="ali-estado394 modelo">Nuestro modelo</h4>${graficoOnce394(propio,null,"modelo")}</section>
+   </div></div>
+   <output class="ali-det394" aria-live="polite" hidden></output>
+   ${suplentes}</section>`;
+ };
  const conf=api[0]?.confirmada&&api[1]?.confirmada;
- return`<p class="mute" style="margin:6px 0">${conf?"Alineaciones oficiales confirmadas. Los pronósticos originales no cambian: puedes generar una versión recalculada en Resumen.":"Sin alineaciones oficiales de ambos equipos. Los pronósticos usan la alineación estimada."}</p>`+bloque(dh,m.h,api[0])+bloque(da,m.a,api[1]);
+ const nota=conf?"Los dos onces son oficiales. El recálculo sigue disponible en Resumen antes del inicio.":"Cuando la API publica un once probable se distingue del confirmado.";
+ return bloque(m.h,0)+bloque(m.a,1)+`<p class="sub ali-nota394">${nota}</p>`;
 }
 /* ---------------- ajuste validado de remates con alineación OFICIAL (solo recálculo) ---------------- */
 // F = ln( Σ tasa_remates×minutos del once oficial / media de esa suma en las últimas 10 hojas ), λ_remates × exp(0,306·F).
@@ -353,10 +434,10 @@ const MERC_J=[
 const NO_VALIDADOS_J=["remates fuera","2 o más tiros a puerta","2 o más faltas recibidas","tarjeta roja"];
 const filasModelo=rows=>(rows||[]).map(r=>({...r,hs:r.th,as:r.ta,hst:r.ph,ast:r.pa}));
 // tasa de posición; si la posición del jugador no consta (≈3 % de los habituales), media de las posiciones de campo
-function tasaPos(st,pos){const T=COMUN.posicion[st]||{};if(T[pos]>0)return {r:T[pos],ok:true};
+function tasaPos(st,pos,prior){const T=(prior||COMUN.posicion)[st]||{};if(T[pos]>0)return {r:T[pos],ok:true};
  const L=["Defender","Midfielder","Striker","Attacking Midfielder","Defensive Midfielder","Wing Back"].map(x=>T[x]).filter(x=>x>0);return {r:L.reduce((a,b)=>a+b,0)/L.length,ok:false}}
 // mercados individuales con alineación estimada (o la oficial si se pasa «oficial»: Set de ids). diag (opcional) recibe los recuentos.
-function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag){
+function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag,prior){
  const D={equipo:eq,plantilla:doc?doc.jugadores.length:0,evaluados:0,porteros:0,sin_alineacion:0,sin_datos:0,posicion_desconocida:0,mercados:0};
  if(diag)diag.push(D);
  if(!doc||!COMUN)return [];
@@ -374,7 +455,8 @@ function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag){
   D.evaluados++;if(pTit<0.5){D.titularidad_baja=(D.titularidad_baja||0)+1;continue}
   const L={pTit:1,pSup:0,mTit:P.mTit,mSup:P.mSup};let posOk=true;
   for(const M of MERC_J){
-   const tp=tasaPos(M.st,j.pos);if(!tp.ok)posOk=false;if(!(tp.r>0))continue;
+   if(prior&&!j.cobertura?.includes(M.st))continue;
+   const tp=tasaPos(M.st,j.pos,prior);if(!tp.ok)posOk=false;if(!(tp.r>0))continue;
    const p=V39.probJugador({ew:j.ews,mt:j.mt_p||80},M.st,M.k,tp.r,f,local,L);D.mercados++;
    if(!(p>0))continue;
    out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pTit,anulable:true,sustituto:true,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a"});
@@ -477,8 +559,8 @@ function crearApuestaHTML(code,card,v,res,motivo){
    :`<p class="ca-a">Ningún mercado llega al ${pct(cfg.p)} en este partido. No se fuerzan selecciones.</p>`}
    ${S.extra&&S.extra.length?`<details class="ca-x"><summary>${S.extra.length===1?"Otro candidato que supera":"Otros "+S.extra.length+" candidatos que superan"} el umbral (no incluidos)</summary><ol class="ca-l">${S.extra.map(x=>fila(x,null)).join("")}</ol></details>`:""}</section>`};
  const nInd=v.diag?v.diag.mercados_individuales_evaluados:null,nCol=v.diag?v.diag.mercados_colectivos_evaluados:null,nJ=v.diag?v.diag.jugadores_por_equipo.reduce((s,d)=>s+d.evaluados,0):null;
- return`<section class="card ca"><div class="ca-h"><h3>Crear apuesta</h3><small class="dim">${v.version==="reconstruido"?"Reconstruido":v.version==="recalculado"?"recalculada":"original"} · ${fmtF(v.at)}</small></div>
-  ${v.version==="reconstruido"?`<p class="ca-c">${esc(v.motor||"Motor guardado")} · configuración del cálculo · cuotas teóricas</p>`:""}<p class="ca-c">Alineación ${esc(v.fuente)}${nJ!=null?` · ${nJ} jugadores · ${nInd} mercados individuales y ${nCol} colectivos evaluados`:""}</p></section>`
+ return`<section class="card ca"><div class="ca-h"><h3>Crear apuesta</h3><small class="dim">${v.version==="reconstruido_oficial"?"Reconstruido con alineación oficial":v.version==="reconstruido"?"Reconstruido":v.version==="recalculado"?"recalculada":"original"} · ${fmtF(v.at)}</small></div>
+  ${v.version.startsWith("reconstruido")?`<p class="ca-c">${esc(v.motor||"Motor guardado")} · configuración del cálculo · cuotas teóricas</p>`:""}<p class="ca-c">Alineación ${esc(v.fuente)}${nJ!=null?` · ${nJ} jugadores · ${nInd} mercados individuales y ${nCol} colectivos evaluados`:""}</p></section>`
   +bloque(ESPEC_CREAR.modalidades[0],v.cfg.m1,"m1")+bloque(ESPEC_CREAR.modalidades[1],v.cfg.m2,"m2")
   +`<details class="card ca-av"><summary>Avisos estadísticos</summary><ul>
    <li>La probabilidad de cada fila es individual. La conjunta de 3–10 selecciones del mismo partido <b>no está validada</b>.</li>
@@ -490,6 +572,6 @@ function crearApuestaHTML(code,card,v,res,motivo){
    <li>Tarjetas del equipo o del partido: amarilla 1 y roja 2, como en el resto de la app.</li></ul>
    <div class="cfg385"><label>M1 ≥ <input data-c39="m1p" inputmode="decimal" value="${Math.round(v.cfgActual.m1.p*100)}"> %</label><label>ref. ≥ <input data-c39="m1q" inputmode="decimal" value="${v.cfgActual.m1.q}"></label><label>M2 ≥ <input data-c39="m2p" inputmode="decimal" value="${Math.round(v.cfgActual.m2.p*100)}"> %</label><label>ref. ≥ <input data-c39="m2q" inputmode="decimal" value="${v.cfgActual.m2.q}"></label></div><p class="sub">Los ajustes afectan a los partidos sin selección guardada.</p></details>`;
 }
-return {UEFA,LIGAS8,CINCO,esUEFA,init,listo,filasUEFA,datosUEFA,equipoId,equipoDoc,actualizaEU,previsionUEFA,previsionUEFASemilla,seleccionUEFA,resuelveUEFA,pestanasUEFA,
+return {UEFA,LIGAS8,CINCO,esUEFA,init,listo,filasUEFA,datosUEFA,equipoId,equipoDoc,actualizaEU,previsionUEFA,previsionUEFASemilla,previsionUEFAArchivo,seleccionUEFA,resuelveUEFA,pestanasUEFA,
  leeVersion,guardaVersion,listaVersiones,claveV,jugadoresHTML,alineacionesHTML,apiLineups,factoresRemates,bajasHTML,crearApuestaHTML,ESPEC_CREAR,importancia,cfgCrear,guardaCfgCrear,mercadosJugadores,seleccionCrear,diagCrear,colectivo,relacion,aplicaPost,nombreMercado,estadoEU:()=>estadoEU};
 })();
