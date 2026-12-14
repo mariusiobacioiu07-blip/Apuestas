@@ -377,15 +377,39 @@ const V39N={
 /* ---------------- V39P · lectura de respuestas (campos documentados, PENDIENTE de verificar) ---------------- */
 const V39P={
  // PitchAPI /matches/{id}/players: grupos con stats[{key,value}] → {jugador:{clave:valor}}
- pitchPlayers(d){const out={},data=d&&d.data!==undefined?d.data:d;
-  const visita=(x,ctx,lado)=>{if(Array.isArray(x)){x.forEach(y=>visita(y,ctx,lado));return}if(!x||typeof x!=="object")return;
-   if((x.player_id||x.id)&&(x.name||x.player_name)&&(x.stats||x.groups)){ctx={id:x.player_id||x.id,nombre:x.name||x.player_name};out[ctx.id]=out[ctx.id]||{nombre:ctx.nombre,lado:lado||null,titular:x.starter===undefined?null:!!x.starter,st:{}}}
-   if(ctx&&typeof x.key==="string"&&("value" in x))out[ctx.id].st[x.key]=x.value;
-   for(const [k,v] of Object.entries(x))if(v&&typeof v==="object")visita(v,ctx,(k==="home"||k==="away")?k:lado)};
-  visita(data,null,null);return out},
- // mapa de claves de PitchAPI → estadísticas del modelo (a confirmar con el diagnóstico; las no confirmadas quedan sin dato)
- CLAVES_PITCH:{sh:["total_shots"],sot:["shots_on_target","on_target"],fo:["fouls_committed","fouls"],fw:["fouls_won","was_fouled"],g:["goals"],a:["assists"],min:["minutes_played"],yc:["yellow_cards","yellow_card"],rc:["red_cards","red_card"]},
- // v3: una clave ausente o no numérica queda null (no 0)
+ // PitchAPI /matches/{id}/players. V39.1: lector tolerante (la estructura exacta se confirma con el diagnóstico 3.2).
+ // Detecta nodos de jugador (id + nombre, directo o en .player) y recoge sus estadísticas en cualquier forma:
+ // {key,value} · {key,stat:{value}} · {etiqueta:{key,stat:{value}}} · campos numéricos directos · objetos anidados (shots.total).
+ // Claves normalizadas (minúsculas, sin signos). Valores no numéricos (p. ej. "3/5") se ignoran; nunca se rellena con 0.
+ norm(k){return String(k).toLowerCase().replace(/[^a-z0-9]/g,"")},
+ pitchPlayers(d){const out={},data=d&&d.data!==undefined?d.data:d,N=V39P.norm;
+  const num=v=>{if(v&&typeof v==="object"){if("value" in v)return num(v.value);return null}if(typeof v==="boolean"||v===null||v===undefined||v==="")return null;const x=Number(v);return Number.isFinite(x)?x:null};
+  const nombreDe=x=>{const n=x.name??x.player_name??x.full_name??x.fullName??x.short_name??x.shortName;if(typeof n==="string")return n;if(n&&typeof n==="object")return n.fullName||n.full||n.name||[n.firstName,n.lastName].filter(Boolean).join(" ")||null;return null};
+  const esJug=x=>{if(Array.isArray(x)||!x||typeof x!=="object")return null;const pl=x.player&&typeof x.player==="object"?x.player:null,base=pl||x;
+   const id=base.player_id??base.playerId??base.id??x.player_id??x.playerId,nom=nombreDe(base)||nombreDe(x);
+   if(id===undefined||id===null||!nom)return null;
+   const tiene=["stats","statistics","groups","stat","performance","minutes_played","minutesPlayed","minutes"].some(k=>x[k]!==undefined);
+   return tiene?{id:String(id),nombre:nom,base}:null};
+  const junta=(x,st,pref,prof)=>{if(prof>6||x===null||x===undefined)return;
+   if(Array.isArray(x)){x.forEach(y=>junta(y,st,pref,prof+1));return}
+   if(typeof x!=="object")return;
+   if(typeof x.key==="string"){const v=num(x.stat!==undefined?x.stat:x.value);if(v!==null&&!(N(x.key) in st))st[N(x.key)]=v}
+   for(const [k,v] of Object.entries(x)){if(k==="key"||k==="player"||k==="name")continue;
+    if(v&&typeof v==="object"){if(!Array.isArray(v)&&typeof v.key!=="string"&&("value" in v||"stat" in v)){const n=num(v.stat!==undefined?v.stat:v.value);if(n!==null&&!(N(k) in st))st[N(k)]=n}
+     junta(v,st,pref?pref+"."+k:k,prof+1)}
+    else{const n=num(v);if(n!==null){const c=N(k);if(!(c in st))st[c]=n;const ult=pref?pref.split(".").pop():"";if(ult&&!/^(stats?|statistics|groups|items|data|\d+)$/i.test(ult)){const c2=N(ult+k);if(!(c2 in st))st[c2]=n}}}}};
+  const visita=(x,lado,tid,prof)=>{if(prof>8||!x||typeof x!=="object")return;if(Array.isArray(x)){x.forEach(y=>visita(y,lado,tid,prof+1));return}
+   const j=esJug(x);
+   if(j){const st={};junta(x,st,"",0);for(const k of["value","total","type","id","playerid","teamid","shirtnumber","shirt","number","positionid","countryid","optaid","age","height","rating"])delete st[k];
+    const tj=x.team_id??x.teamId??(x.team&&typeof x.team==="object"?x.team.id:undefined)??j.base.team_id??j.base.teamId;
+    const tit=x.starter??x.is_starter??x.isStarter??x.lineup??(x.substitute!==undefined?!x.substitute:undefined);
+    const o=out[j.id]||(out[j.id]={nombre:j.nombre,lado:lado||null,tid:tj!==undefined&&tj!==null?String(tj):(tid||null),titular:tit===undefined?null:!!tit,st:{}});
+    for(const [k,v] of Object.entries(st))if(!(k in o.st))o.st[k]=v;return}
+   const tidHere=x.team_id??x.teamId??(Array.isArray(x.players)&&x.id!==undefined?x.id:undefined);
+   for(const [k,v] of Object.entries(x))if(v&&typeof v==="object"){const kl=k.toLowerCase();visita(v,/^home/.test(kl)?"home":/^away/.test(kl)?"away":lado,tidHere!==undefined?String(tidHere):tid,prof+1)}};
+  visita(data,null,null,0);return out},
+ // claves normalizadas de PitchAPI → estadísticas del modelo (la primera presente gana; las ausentes quedan sin dato)
+ CLAVES_PITCH:{sh:["totalshots","shotstotal","shots","totalshot"],sot:["shotsontarget","ontarget","shotson","shotsontargets","ontargetscoringatt"],fo:["foulscommitted","fouls","foulcommitted","foulscommited","foulsfouls"],fw:["wasfouled","foulswon","foulsdrawn","fouled","foulsreceived"],g:["goals","goalstotal","goal"],a:["assists","goalsassists","goalassist","assist"],min:["minutesplayed","minutes","mins","gamesminutes","minsplayed"],yc:["yellowcards","yellowcard","cardsyellow","yellow"],rc:["redcards","redcard","cardsred","red"]},
  pitchAStats(st){const o={};for(const [k,cands] of Object.entries(V39P.CLAVES_PITCH)){const c=cands.find(x=>st[x]!==undefined&&st[x]!==null&&Number.isFinite(Number(st[x])));o[k]=c!==undefined?Number(st[c]):null}return o},
  // API-Football /fixtures/players
  afPlayers(resp){const out={};for(const t of (resp&&resp.response)||[])for(const p of t.players||[]){const s=(p.statistics||[])[0]||{};

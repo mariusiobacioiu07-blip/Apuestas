@@ -10,7 +10,8 @@ button,a.b{display:block;width:100%;font:inherit;font-weight:600;padding:12px;bo
 button[disabled]{opacity:.5}label{display:flex;gap:8px;align-items:center;margin:6px 0}
 #log{font:13px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:45vh;overflow:auto;background:#0f1b2d;color:#d8e6ff;border-radius:12px;padding:10px}
 .mute{color:#5b6b82;font-size:14px}
-</style></head><body><main>
+</style></head><body>
+<p style="margin:8px 0"><a href="index.html">← Volver a la app</a></p><main>
 <h1>Diagnóstico de PitchAPI y API-Football · V39.1</h1>
 <p class="mute">Herramienta aparte: no cambia la app ni sus datos. Usa las claves que ya guardaste en la app de este mismo dominio; nunca las muestra ni las incluye en el informe.</p>
 <div class="card">
@@ -29,14 +30,14 @@ button[disabled]{opacity:.5}label{display:flex;gap:8px;align-items:center;margin
 </main>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
-<script src="v39_modulos.js?v=39004"></script>
+<script src="v39_modulos.js?v=3911"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),L=[];
 const log=(...a)=>{const s=a.join(" ");L.push(s);$("log").textContent+=s+"\n";$("log").scrollTop=1e9};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 const RAW={pitch:{},af:{}};
-const R={version:"diag-3.2 (V39.1)",fecha:new Date().toISOString(),navegador:navigator.userAgent,pitch:{},apifootball:{},notas:[]};
+const R={version:"diag-3.3 (V39.1)",fecha:new Date().toISOString(),navegador:navigator.userAgent,pitch:{},apifootball:{},notas:[]};
 let KP="",KA="";const ORIG={pitch:"",af:""};
 function pintaClaves(){
  $("claves").innerHTML=`PitchAPI: <b>${KP?"clave encontrada":"no encontrada"}</b> · API-Football: <b>${KA?"clave encontrada":"no encontrada"}</b>`;
@@ -241,7 +242,9 @@ async function diagV39(){
    const [se,je]=await pitch(`matches/${ult.id}/events`);const ie=inventario(datos(je)??null,"events",{});
    C.estructura_jugadores=rutas;C.estructura_eventos=Object.entries(ie).slice(0,80).map(([k,v])=>[k,v.n,v.conValor,v.ej]);C.estado_eventos=se;
    C.jugadores={estado:sj,partido:(ult.h?.name||"")+" - "+(ult.a?.name||""),n:filas.length,claves:[...new Set(Object.values(P).flatMap(x=>Object.keys(x.st)))].slice(0,120),
-    relleno:Object.fromEntries(["sh","sot","fo","fw","g","a","min","cd"].map(k=>[k,filas.length?+(filas.filter(f=>f[k]!==null).length/filas.length).toFixed(2):null]))};
+    relleno:Object.fromEntries(["sh","sot","fo","fw","g","a","min","cd"].map(k=>[k,filas.length?+(filas.filter(f=>f[k]!==null).length/filas.length).toFixed(2):null])),
+    lados:Object.values(P).reduce((o,x)=>{const k=x.lado||(x.tid?"id_equipo":"desconocido");o[k]=(o[k]||0)+1;return o},{}),
+    ejemplo:Object.values(P).slice(0,4).map(x=>({nombre:x.nombre,lado:x.lado,tid:x.tid,titular:x.titular,modelo:V39.V39P.aModelo(V39.V39P.pitchAStats(x.st))}))};
    const [ss,st]=await pitch(`matches/${ult.id}/stats`);C.estadisticas_equipo={estado:ss,claves:st?Object.keys((datos(st)?.periods?.[0]?.groups||[]).flatMap(g=>g.items||[]).reduce((o,x)=>(o[x.key]=1,o),{})):[]}}
   const p0=prox.sort((a,b)=>String(a.utc).localeCompare(String(b.utc)))[0];
   if(p0){const [sa,ja]=await v39("alineacion",p0.id);const d=ja?.data;C.alineacion_proximo={estado:sa,partido:(p0.h?.name||"")+" - "+(p0.a?.name||""),confirmada:[d?.home?.confirmed??null,d?.away?.confirmed??null],tipo:[d?.home?.lineup_type??null,d?.away?.lineup_type??null],titulares:[(d?.home?.starters||[]).length,(d?.away?.starters||[]).length],campos:Object.keys(inventario(d||{},"lineups",{})).slice(0,60)}}

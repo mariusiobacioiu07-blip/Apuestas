@@ -23,7 +23,7 @@ function init(c){ctx=c}
 /* ---------------- carga perezosa ---------------- */
 function listo(){
  if(!cargando)cargando=(async()=>{
-  [EUseed,COMUN]=await Promise.all([json("v39/europa.json?v=39"),json("v39/comun.json?v=39")]);
+  [EUseed,COMUN]=await Promise.all([json("v39/europa.json?v=391"),json("v39/comun.json?v=391")]);
   V39.cargaAlineacion(COMUN.coef_alineacion);
   let g=null;try{g=await ctx.disco("datos","get","eu39")}catch{}
   estadoEU=g&&g.corte===EUseed.corte&&g.version===EUseed.version?g:JSON.parse(JSON.stringify(EUseed));
@@ -32,7 +32,7 @@ function listo(){
  })().catch(e=>{cargando=null;throw e});
  return cargando;
 }
-async function datosUEFA(){if(!UEFADATA)UEFADATA=await json("v39/uefa.json?v=39");return UEFADATA}
+async function datosUEFA(){if(!UEFADATA)UEFADATA=await json("v39/uefa.json?v=391");return UEFADATA}
 // filas históricas de una competición UEFA en el formato de la app (objetos con los CAMPOS)
 async function filasUEFA(code){
  const D=await datosUEFA();
@@ -50,8 +50,10 @@ function equipoId(nombre,code){
 }
 async function equipoDoc(nombre,code){
  await listo();const id=equipoId(nombre,code);if(!id)return null;
- if(!EQ.has(id))EQ.set(id,json("v39/eq/"+id+".json?v=39").catch(()=>null));
- return EQ.get(id);
+ // V39.1: los 641 equipos van en 8 archivos (v39/equipos_0…7.json) para poder subirlos uno a uno desde el iPhone
+ const k=[...id].reduce((s,c)=>s+c.charCodeAt(0),0)%8;
+ if(!EQ.has("parte"+k))EQ.set("parte"+k,json("v39/equipos_"+k+".json?v=3911").catch(()=>null));
+ const P=await EQ.get("parte"+k);return P&&P[id]?P[id]:null;
 }
 /* ---------------- actualización automática del modelo europeo ---------------- */
 // Recorre los partidos terminados posteriores a la semilla (ligas nacionales con equivalencia y competiciones UEFA) en orden de fecha.
@@ -155,6 +157,40 @@ async function listaVersiones(){
  for(const k of idx){const v=await ctx.disco("datos","get",k);if(v)out.push(v)}
  return out;
 }
+/* ---------------- actualización con PitchAPI (posterior a la semilla) ----------------
+ * post: [{fecha, mid, filas:[{nombre, titular, s:{sh,sot,fo,fw,g,a,cd,min}}]}] de los partidos TERMINADOS del equipo posteriores al corte.
+ * Se recalcula desde cero cada vez (el mismo partido nunca suma dos veces; una corrección del proveedor sustituye al dato anterior).
+ * Los datos ausentes no se convierten en 0. Campos de PitchAPI pendientes de verificar con el diagnóstico. */
+const HLJ={sh:20,sot:35,fo:20,fw:20,cd:60,g:60,a:60,ga:60};
+function aplicaPost(doc,post){
+ if(!doc||!post||!post.length)return doc;
+ const D=JSON.parse(JSON.stringify(doc));D.post={partidos:post.length,nuevos:[]};
+ const idx=V39.V39N.indicePorApellido(D.jugadores.map(j=>({id:j.id,nombre:j.n}))),porId=Object.fromEntries(D.jugadores.map(j=>[j.id,j]));
+ const temp=Object.keys(D.jugadores[0]?.tot||{}).sort().pop()||"2026-2027";
+ for(const p of post.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha))){
+  const asig=V39.V39N.asigna(p.filas.map(f=>f.nombre),D.jugadores.map(j=>({id:j.id,nombre:j.n})));
+  const hoja={f:p.fecha,c:"PitchAPI",j:{}};
+  p.filas.forEach((f,i)=>{
+   let id=asig[i];
+   if(!id){const g=V39.V39N.jugadorGlobal(f.nombre,idx);id=g&&g.id}
+   if(!id&&f.soloConocido)return;   // equipo del jugador desconocido: no se añade a esta plantilla
+   if(!id){id="n:"+V39.V39N.norm(f.nombre);if(!porId[id]){porId[id]={id,n:f.nombre,pos:"Sin posición",grupo:"Sin minutos",tot:{},ult:[],ew:[0,0],ews:{},mt_p:null,ms_p:null,am:0,imp:{ofe:0,def:0,por:0},st10:0,nuevo:true};D.jugadores.push(porId[id]);D.post.nuevos.push(f.nombre)}}
+   const j=porId[id],s=f.s,m=s.min;
+   if(m!==null)hoja.j[id]=[f.titular?1:0,m,0,j.grupo==="Portero"?1:0];
+   if(!(m>0))return;
+   const t=j.tot[temp]||(j.tot[temp]=Array(12).fill(0)),v=x=>x===null||x===undefined?0:x;
+   t[0]++;if(f.titular)t[1]++;t[2]+=m;t[3]+=v(s.sh);t[4]+=v(s.sot);t[5]+=s.sh!==null&&s.sot!==null?Math.max(0,s.sh-s.sot):0;t[6]+=v(s.fo);t[7]+=v(s.fw);t[10]+=v(s.g);t[11]+=v(s.a);
+   j.ult=(j.ult||[]).concat([[p.fecha,"PitchAPI","",0,m,f.titular?1:0,v(s.sh),v(s.sot),s.sh!==null&&s.sot!==null?s.sh-s.sot:0,v(s.fo),v(s.fw),0,0,v(s.g),v(s.a)]]).slice(-10);
+   for(const [k,hl] of Object.entries(HLJ)){const x=k==="ga"?(s.g===null||s.a===null?null:s.g+s.a):s[k];if(x===null||x===undefined)continue;   // ausente: sin actualizar
+    const l=Math.pow(0.5,1/hl),e=j.ews[k]||[0,0];j.ews[k]=[l*e[0]+x,l*e[1]+m]}
+   if(s.sh!==null){const l=Math.pow(0.5,1/20);j.ew=[l*j.ew[0]+s.sh,l*j.ew[1]+m]}
+  });
+  if(Object.keys(hoja.j).length)D.hojas=D.hojas.concat([hoja]).slice(-10);
+ }
+ for(const j of D.jugadores){const h10=D.hojas.slice(-10);j.st10=Math.round(100*h10.filter(h=>h.j[j.id]&&h.j[j.id][0]).length/Math.max(1,h10.length))/100}
+ D.corteReal=post.reduce((a,p)=>p.fecha>a?p.fecha:a,D.corte);
+ return D;
+}
 /* ---------------- jugadores ---------------- */
 const GRUPO_ORDEN=["Portero","Defensa","Lateral","Medio defensivo","Centrocampista","Mediapunta","Delantero","Sin minutos"];
 function importancia(doc){
@@ -174,8 +210,8 @@ function importancia(doc){
 }
 const T12=["PJ","Tit","Min","Rem","Puerta","Fuera","FC","FR","TA","TR","Gol","Asis"];
 function filaTot(a){return a?a.map(x=>x):Array(12).fill(0)}
-async function jugadoresHTML(nombre,code){
- const doc=await equipoDoc(nombre,code).catch(()=>null);
+async function jugadoresHTML(nombre,code,post){
+ const doc=aplicaPost(await equipoDoc(nombre,code).catch(()=>null),post);
  if(!doc)return`<section class="card"><h3>Jugadores</h3><p class="sub">Sin datos individuales para ${esc(nombre)} (no está entre los equipos con datos de jugadores).</p></section>`;
  const imp=importancia(doc),J=doc.jugadores.slice().sort((a,b)=>GRUPO_ORDEN.indexOf(a.grupo)-GRUPO_ORDEN.indexOf(b.grupo)||(b.tot["2026-2027"]?.[2]||0)-(a.tot["2026-2027"]?.[2]||0));
  const temp=Object.keys(J[0]?.tot||{}).sort().pop()||"2026-2027";
@@ -188,7 +224,7 @@ async function jugadoresHTML(nombre,code){
  const jugo=j=>(j.tot[temp]?.[2]||0)+(j.tot["2025-2026"]?.[2]||0)>0;
  const fila=j=>{const t=j.tot[temp]||Array(12).fill(0),I=imp[j.id];
   return`<details class="pw381" style="border-top:1px solid var(--line);padding:6px 0"><summary><b>${esc(j.n)}</b> <span class="dim">${esc(j.grupo)} · ${I.nivel}${I.det?" · det.":""}</span><br><small class="dim">${t[0]} PJ · ${t[1]} tit · ${t[2]}' · rem ${t[3]} (${t[4]} a puerta) · FC ${t[6]} · FR ${t[7]} · ${t[8]}🟨 ${t[9]}🟥 · ${t[10]} G · ${t[11]} A</small></summary>${det(j)}</details>`},rows=J.filter(jugo).map(fila).join("")+(J.some(j=>!jugo(j))?`<details class="pw381"><summary>Sin minutos en las dos temporadas (${J.filter(j=>!jugo(j)).length})</summary>${J.filter(j=>!jugo(j)).map(j=>`<p class="sub" style="margin:4px 0">${esc(j.n)}</p>`).join("")}</details>`:"");
- return`<section class="card"><h3>Jugadores · ${esc(doc.n)}</h3><p class="sub">Datos individuales hasta el ${esc(doc.corte)} (todas las competiciones). Toca un jugador para ver el detalle, el histórico y su importancia. Rem = remates, FC/FR = faltas cometidas/recibidas.</p>${rows}</section>`;
+ return`<section class="card"><h3>Jugadores · ${esc(doc.n)}</h3><p class="sub">Datos individuales hasta el ${esc(doc.corteReal||doc.corte)} (todas las competiciones)${doc.post?` · incluye ${doc.post.partidos} partido(s) posteriores de PitchAPI (campos pendientes de verificar)`:""}. Toca un jugador para ver el detalle, el histórico y su importancia. Rem = remates, FC/FR = faltas cometidas/recibidas.</p>${rows}</section>`;
 }
 /* ---------------- alineaciones ---------------- */
 function hojasDoc(doc){return doc.hojas.map(h=>({fecha:h.f,jugadores:Object.fromEntries(Object.entries(h.j).map(([id,v])=>[id,{tit:!!v[0],min:v[1],roja:!!v[2],gk:!!v[3]}]))}))}
@@ -202,15 +238,15 @@ function estimada(doc,fecha,bajas){
 // Alineación de la API: [{confirmada, nombres[]}, …] del proxy (lineups) y, si existe, detalle de posiciones (api/v39 alineacion)
 function apiLineups(arr){return (arr||[]).map(t=>t&&Array.isArray(t.names)&&t.names.length>=11?{confirmada:t.confirmed===true,nombres:t.names,formacion:t.formation||null}:null)}
 function asignaNombres(nombres,doc){if(!doc)return nombres.map(()=>null);return V39.V39N.asigna(nombres,doc.jugadores.map(j=>({id:j.id,nombre:j.n})))}
-async function alineacionesHTML(m,code,lineups){
- const [dh,da]=await Promise.all([equipoDoc(m.h,code).catch(()=>null),equipoDoc(m.a,code).catch(()=>null)]);
+async function alineacionesHTML(m,code,lineups,post){
+ const [dh,da]=(await Promise.all([equipoDoc(m.h,code).catch(()=>null),equipoDoc(m.a,code).catch(()=>null)])).map((d,i)=>aplicaPost(d,post&&post[i]));
  const api=apiLineups(lineups),fecha=m.t;
  const bloque=(doc,nombre,ap)=>{
   let est="";
   if(doc){const E=estimada(doc,fecha,null),pos=id=>E.jug[id]?.grupo||"";
    const tit=E.once.map(id=>`<li><span>${esc(E.jug[id]?.n||id)}</span><span class="dim">${esc(pos(id))} · ${pct(E.P[id].pTit)}</span></li>`).join("");
    const sup=Object.entries(E.P).filter(([id,p])=>!E.once.includes(id)&&E.jug[id]).sort((a,b)=>b[1].pTit-a[1].pTit).slice(0,9).map(([id,p])=>`<li><span>${esc(E.jug[id].n)}</span><span class="dim">${esc(pos(id))} · titular ${pct(p.pTit)} · entra ${pct(p.pSup)}</span></li>`).join("");
-   est=`<div class="rotulo">Estimada por nuestro modelo</div><p class="sub" style="margin:0 0 6px">Con las últimas 10 hojas del equipo hasta el ${esc(doc.corte)}. Probabilidad de ser titular.</p><ul class="lst">${tit}</ul><details class="pw381"><summary>Suplentes disponibles</summary><ul class="lst">${sup}</ul></details>`;
+   est=`<div class="rotulo">Estimada por nuestro modelo</div><p class="sub" style="margin:0 0 6px">Con las últimas 10 hojas del equipo hasta el ${esc(doc.corteReal||doc.corte)}. Probabilidad de ser titular.</p><ul class="lst">${tit}</ul><details class="pw381"><summary>Suplentes disponibles</summary><ul class="lst">${sup}</ul></details>`;
   }else est=`<p class="sub">Sin datos de jugadores para estimar la alineación de ${esc(nombre)}.</p>`;
   let apiH='<p class="sub">La API todavía no ha publicado alineación.</p>';
   if(ap){const ids=asignaNombres(ap.nombres,doc),pos=i=>ids[i]&&doc?(doc.jugadores.find(j=>j.id===ids[i])?.grupo||""):"";
@@ -231,9 +267,9 @@ function factorF(doc,nombres){
  if(prev.length<3)return null;const media=prev.reduce((a,b)=>a+b,0)/prev.length;
  return Math.log(Math.min(2.5,Math.max(0.4,hoy/media)));
 }
-async function factoresRemates(m,code,lineups){
+async function factoresRemates(m,code,lineups,post){
  const api=apiLineups(lineups);if(!(api[0]?.confirmada&&api[1]?.confirmada)||!CINCO[code])return null;
- await listo();const [dh,da]=await Promise.all([equipoDoc(m.h,code),equipoDoc(m.a,code)]);
+ await listo();const [dh,da]=(await Promise.all([equipoDoc(m.h,code),equipoDoc(m.a,code)])).map((d,i)=>aplicaPost(d,post&&post[i]));
  const fh=factorF(dh,api[0].nombres),fa=factorF(da,api[1].nombres);if(fh==null||fa==null)return null;
  return {F:[fh,fa],mult:[Math.exp(0.306*fh),Math.exp(0.306*fa)]};
 }
@@ -244,16 +280,21 @@ async function af(path){
  const ck="af39|"+path;let c=null;try{c=await ctx.disco("datos","get",ck)}catch{}
  if(c&&Date.now()-c.at<6*3600e3)return c.d;
  try{const r=await fetch("https://v3.football.api-sports.io/"+path,{headers:{"x-apisports-key":key},credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",cache:"no-store"});
-  const j=await r.json();if(!r.ok||j?.errors&&Object.keys(j.errors).length)return {error:true,c:c?.d};
+  const j=await r.json();if(!r.ok||j?.errors&&Object.keys(j.errors).length){
+   // V39.1: plan gratuito sin la temporada actual (diagnóstico real 14-12-2026) → se recuerda 24 h para no gastar peticiones
+   if(/plan|season/i.test(JSON.stringify(j?.errors||"")))try{await ctx.disco("datos","put","af39plan",{at:Date.now()})}catch{}
+   return {error:true,plan:/plan|season/i.test(JSON.stringify(j?.errors||"")),c:c?.d}}
   ctx.disco("datos","put",ck,{at:Date.now(),d:j});return j}catch{return {error:true,c:c?.d}}
 }
 async function lesionesAF(m,code){
- const lg=AFLIGA[code];if(!lg)return {nota:"API-Football solo se consulta en las cinco grandes y en competiciones UEFA."};
+ const ND="Lesiones: información no disponible.";
+ const lg=AFLIGA[code];if(!lg)return {nota:ND};
+ try{const pl=await ctx.disco("datos","get","af39plan");if(pl&&Date.now()-pl.at<24*3600e3)return {nota:ND+" Tu plan gratuito de API-Football no da acceso a la temporada actual (comprobado con tu clave)."}}catch{}
  const d=new Date(m.t),iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),season=d.getMonth()<6?d.getFullYear()-1:d.getFullYear();
- const fx=await af(`fixtures?league=${lg}&season=${season}&date=${iso}`);if(fx.sinClave)return {nota:"Sin clave de API-Football: no se consultan lesiones."};
+ const fx=await af(`fixtures?league=${lg}&season=${season}&date=${iso}`);if(fx.sinClave)return {nota:ND+" Sin clave de API-Football."};if(fx.plan)return {nota:ND+" Tu plan gratuito de API-Football no da acceso a la temporada actual (comprobado con tu clave)."};
  const f=(fx.response||[]).find(x=>V39.V39N.sim(x.teams?.home?.name,m.h)>=0.6&&V39.V39N.sim(x.teams?.away?.name,m.a)>=0.6);
- if(!f)return {nota:"API-Football no devuelve este partido (o falta la cobertura de lesiones)."};
- const inj=await af("injuries?fixture="+f.fixture.id);if(inj.error)return {nota:"No se pudo consultar API-Football."};
+ if(!f)return {nota:ND+" API-Football no devuelve este partido."};
+ const inj=await af("injuries?fixture="+f.fixture.id);if(inj.error)return {nota:ND+" No se pudo consultar API-Football."};
  return {bajas:V39.bajasDesdeInjuries(inj,"API-Football",new Date().toISOString().slice(0,10)),af:f};
 }
 // sanciones estimadas por amarillas (reglas medidas) con las amarillas hasta el corte + las de eventos posteriores disponibles
@@ -270,10 +311,10 @@ function sancionesEstimadas(doc,code,eventosPosteriores){
  }
  return out;
 }
-async function bajasHTML(nombre,code,m,eventosPosteriores){
- const doc=await equipoDoc(nombre,code).catch(()=>null),imp=doc?importancia(doc):{};
+async function bajasHTML(nombre,code,m,eventosPosteriores,post){
+ const doc=aplicaPost(await equipoDoc(nombre,code).catch(()=>null),post),imp=doc?importancia(doc):{};
  const L=[];
- const r=await lesionesAF(m,code).catch(()=>({nota:"No se pudo consultar API-Football."}));
+ const r=await lesionesAF(m,code).catch(()=>({nota:"Lesiones: información no disponible."}));
  const deEquipo=Object.values(r.bajas||{}).filter(b=>!b.equipo||V39.V39N.sim(b.equipo,nombre)>=0.6);
  for(const b of deEquipo){const id=doc?V39.V39N.asigna([b.nombre],doc.jugadores.map(j=>({id:j.id,nombre:j.n})))[0]:null;
   L.push({n:b.nombre,motivo:(b.tipo==="sanción"?"Sanción":b.tipo==="lesión"?"Lesión":"Ausencia")+(b.motivo?" · "+b.motivo:""),estado:b.nivel==="oficial"?"Oficial (proveedor)":b.clase==="dudosa"?"Dudoso":b.clase==="lesión · Missing Fixture"?"Baja según el proveedor":"Desconocido",imp:id&&imp[id],fecha:b.actualizado,fuente:b.fuente})}
@@ -282,17 +323,57 @@ async function bajasHTML(nombre,code,m,eventosPosteriores){
  for(const s of (eventosPosteriores?.rojas||[])){
   L.push({n:s.nombre,motivo:"Roja en el último partido ("+s.motivo+") · "+s.duracion,estado:"Estimado (no confirmado)",imp:null,fecha:s.actualizado,fuente:"Eventos del último partido"})}
  const fila=b=>`<li><span><b>${esc(b.n)}</b><br><small class="dim">${esc(b.motivo)}</small></span><span class="dim" style="text-align:right">${esc(b.estado)}${b.imp?"<br>Importancia "+b.imp.nivel+(b.imp.det?" · determinante":""):""}<br><small>${esc(b.fecha||"")} · ${esc(b.fuente)}</small></span></li>`;
- return`<section class="card"><h3>Bajas y disponibilidad · ${esc(nombre)}</h3>${L.length?`<ul class="lst">${L.map(fila).join("")}</ul>`:'<p class="sub">Sin bajas conocidas.</p>'}<p class="sub" style="margin:6px 0 0">${esc(r.nota||"")} Las sanciones deducidas de las tarjetas son estimaciones, nunca confirmaciones. Las bajas no modifican el motor: no se aplica ninguna penalización. El único ajuste aplicado es el validado de remates con las alineaciones oficiales, y solo en la versión recalculada.</p></section>`;
+ return`<section class="card"><h3>Bajas y disponibilidad · ${esc(nombre)}</h3>${L.length?`<ul class="lst">${L.map(fila).join("")}</ul>`:(r.bajas?'<p class="sub">Sin bajas conocidas.</p>':'<p class="sub">Sin sanciones estimadas. Lesiones: información no disponible.</p>')}<p class="sub" style="margin:6px 0 0">${esc(r.nota||"")} Las sanciones deducidas de las tarjetas son estimaciones, nunca confirmaciones. Las bajas no modifican el motor: no se aplica ninguna penalización. El único ajuste aplicado es el validado de remates con las alineaciones oficiales, y solo en la versión recalculada.</p></section>`;
 }
-/* ---------------- Crear apuesta (especificación pendiente) ---------------- */
-const ESPEC_CREAR={ubicacion:"ficha del partido, debajo de Apuesta Rey y Top 5",competiciones:[...LIGAS8],maxSelecciones:10,modalidades:[{nombre:"Modalidad 1",cuotaConjuntaMinima:"entre 5 y 6 (pendiente de concretar)"},{nombre:"Modalidad 2",cuotaConjuntaMinima:"entre 7 y 8 (pendiente de concretar)"}],
- sinCuotaMaxima:true,sinMinimoIndividual120:true,sinMercadosObligatorios:true,estado:"DESACTIVADA: solo hay probabilidades conjuntas validadas para pares de sucesos; no existe modelo validado para 3–10 selecciones ni cuotas conjuntas reales de bet365."};
-function crearApuestaHTML(code,card){
+/* ---------------- Crear apuesta ----------------
+ * Muestra selecciones respaldadas por los modelos (colectivos validados + individuales de jugadores), con su probabilidad individual,
+ * su cuota justa y la cuota real si existe. NO hay modelo conjunto validado para 3–10 sucesos: el producto de cuotas se muestra solo
+ * como referencia teórica (supondría independencia) y nunca como probabilidad conjunta. No se fuerzan selecciones para llegar al mínimo. */
+const ESPEC_CREAR={ubicacion:"ficha del partido, debajo de Apuesta Rey y Top 5",competiciones:[...LIGAS8],maxSelecciones:10,
+ modalidades:[{id:"m1",nombre:"Modalidad 1",confianzaIndividualMinima:0.75,cuotaConjuntaMinima:5.5,rango:"5–6"},{id:"m2",nombre:"Modalidad 2",confianzaIndividualMinima:0.65,cuotaConjuntaMinima:7.5,rango:"7–8"}],
+ sinCuotaMaxima:true,sinMinimoIndividual120:true,sinMercadosObligatorios:true,
+ limitacion:"Solo hay probabilidades conjuntas validadas para pares de sucesos (independencia entre jugadores distintos; tarjetas con ρ=0,039; regla anidada gol/tiro a puerta). Para 3–10 selecciones no hay modelo validado."};
+function cfgCrear(){const b={m1:{p:.75,q:5.5},m2:{p:.65,q:7.5}};try{const x=JSON.parse(localStorage.getItem("crear39cfg")||"{}");for(const k of ["m1","m2"])if(x[k]){if(x[k].p>=.5&&x[k].p<.99)b[k].p=+x[k].p;if(x[k].q>=1.5&&x[k].q<=50)b[k].q=+x[k].q}}catch{}return b}
+function guardaCfgCrear(c){try{localStorage.setItem("crear39cfg",JSON.stringify(c))}catch{}}
+const STJ={sh:"1 o más remates",sot:"1 o más tiros a puerta",fo:"comete 1 o más faltas",fw:"recibe 1 o más faltas",g:"marca gol",a:"da una asistencia",cd:"ve tarjeta"};
+const filasModelo=rows=>(rows||[]).map(r=>({...r,hs:r.th,as:r.ta,hst:r.ph,ast:r.pa}));
+// mercados individuales con alineación estimada (o la oficial si se pasa «oficial»: Set de ids)
+function mercadosJugadores(doc,rows,eq,rival,local,t,oficial){
+ if(!doc||!COMUN)return [];
+ const R=filasModelo(rows),f=V39.factoresPartido(V39.factoresEquipo(R,eq,t),V39.factoresEquipo(R,rival,t));
+ const E=estimada(doc,t,null),out=[];
+ for(const j of doc.jugadores){
+  const P=E.P[j.id];if(!P||P.gk||!j.ews||!j.ews.sh)continue;
+  const L=oficial?(oficial.has(j.id)?{pTit:1,pSup:0,mTit:P.mTit,mSup:P.mSup}:{pTit:0,pSup:P.pSup,mTit:P.mTit,mSup:P.mSup}):P;
+  if(L.pTit<0.5&&!(oficial&&oficial.has(j.id)))continue;
+  for(const st of Object.keys(STJ)){
+   const pr=(COMUN.posicion[st]||{})[j.pos];if(!(pr>0))continue;
+   const p=V39.probJugador({ew:j.ews,mt:j.mt_p||80},st,1,pr,f,local,L);
+   if(p>0.05&&p<0.995)out.push({t:j.n+" · "+STJ[st],p,fam:"jug:"+j.id,tipo:"individual",jugador:j.n,stat:st});
+  }
+ }
+ return out;
+}
+// Selección de una modalidad: candidatos con probabilidad ≥ mínima, uno por familia (y por jugador), de más a menos probable,
+// hasta alcanzar la cuota conjunta mínima de referencia o 10 selecciones. Si no se alcanza, se indica (no se fuerza).
+function seleccionCrear(cands,cfg){
+ const pool=cands.filter(x=>x.p>=cfg.p-1e-12).sort((a,b)=>b.p-a.p),vistos=new Set(),sel=[];let prod=1;
+ for(const x of pool){if(vistos.has(x.fam))continue;vistos.add(x.fam);sel.push(x);prod*=x.q&&x.q>1?x.q:1/x.p;if(prod>=cfg.q-1e-9||sel.length>=10)break}
+ return {sel,producto:prod,alcanza:prod>=cfg.q-1e-9,disponibles:pool.length};
+}
+function crearApuestaHTML(code,card,v,res){
  if(!LIGAS8.has(code))return"";
- return card("Crear apuesta","Preparada, pero desactivada hasta resolver sus limitaciones.",
-  `<p class="sub" style="margin:0 0 6px">Combinará hasta 10 selecciones del mismo partido, con dos modalidades de cuota conjunta mínima (5–6 y 7–8, pendientes de concretar), sin cuota máxima ni mínimo de 1,20 por selección.</p>
-   <p class="sub" style="margin:0">No se generan combinaciones: el laboratorio solo ha validado probabilidades conjuntas de <b>dos</b> sucesos y no hay cuotas conjuntas reales. No se multiplican probabilidades ni se fuerzan selecciones para llegar a una cuota.</p>`);
+ if(!v)return card("Crear apuesta","",'<p class="sub" style="margin:0">Sin selección guardada antes del inicio del partido.</p>');
+ const mk2=o=>o==null?"":o?' <span class="ok382"><b>✓</b></span>':' <span class="ko382"><b>✗</b></span>';
+ const bloque=(M,cfg,k)=>{const S=v.modalidades[k];if(!S)return"";
+  const filas=S.sel.map((x,i)=>`<li><span>${esc(x.t)}${x.tipo==="individual"?' <small class="dim">(jugador)</small>':""}${mk2(res?.[k]?.[i])}</span><span class="dim" style="text-align:right"><b>${pct(x.p)}</b> · justa ${cuota(x.p)}${x.q?` · <b>real ${x.q.toFixed(2)}</b>`:" · sin cuota real"}</span></li>`).join("");
+  return`<div class="rotulo">${esc(M.nombre)} <small>confianza individual ≥ ${pct(cfg.p)} · referencia conjunta ≥ ${cfg.q.toFixed(2).replace(".",",")}</small></div>
+   ${S.sel.length?`<ul class="lst">${filas}</ul><p class="sub" style="margin:4px 0 8px">${S.sel.length} selecciones · producto de cuotas (referencia teórica, NO validada): <b>${S.producto.toFixed(2)}</b> · ${S.alcanza?"alcanza la referencia":"<b>no alcanza la referencia</b>: no se completa con selecciones de menor confianza"}</p>`:`<p class="sub">Ninguna selección llega al ${pct(cfg.p)}.</p>`}`};
+ return card("Crear apuesta",`Selecciones respaldadas por los modelos (colectivos validados e individuales de jugadores). Calculado ${fmtF(v.at)} · alineación ${esc(v.fuente)} · versión ${v.version==="recalculado"?"recalculada":"original"}.`,
+  bloque(ESPEC_CREAR.modalidades[0],v.cfg.m1,"m1")+bloque(ESPEC_CREAR.modalidades[1],v.cfg.m2,"m2")
+  +`<p class="sub" style="margin:6px 0 0"><b>Limitación:</b> la probabilidad conjunta de 3–10 selecciones del mismo partido no está validada. El producto supone independencia, que solo se ha comprobado entre jugadores distintos; no es una cuota real de bet365. Las cuotas reales aparecen solo cuando la fuente las tiene.</p>
+   <details class="pw381"><summary>Ajustar modalidades</summary><div class="cfg385"><label>M1 ≥ <input data-c39="m1p" inputmode="decimal" value="${Math.round(v.cfgActual.m1.p*100)}"> %</label><label>cuota ≥ <input data-c39="m1q" inputmode="decimal" value="${v.cfgActual.m1.q}"></label><label>M2 ≥ <input data-c39="m2p" inputmode="decimal" value="${Math.round(v.cfgActual.m2.p*100)}"> %</label><label>cuota ≥ <input data-c39="m2q" inputmode="decimal" value="${v.cfgActual.m2.q}"></label></div><p class="sub">Afecta a los partidos que aún no tienen selección guardada. Las guardadas no cambian.</p></details>`);
 }
 return {UEFA,LIGAS8,CINCO,esUEFA,init,listo,filasUEFA,datosUEFA,equipoId,equipoDoc,actualizaEU,previsionUEFA,seleccionUEFA,resuelveUEFA,pestanasUEFA,
- leeVersion,guardaVersion,listaVersiones,claveV,jugadoresHTML,alineacionesHTML,apiLineups,factoresRemates,bajasHTML,crearApuestaHTML,ESPEC_CREAR,importancia,estadoEU:()=>estadoEU};
+ leeVersion,guardaVersion,listaVersiones,claveV,jugadoresHTML,alineacionesHTML,apiLineups,factoresRemates,bajasHTML,crearApuestaHTML,ESPEC_CREAR,importancia,cfgCrear,guardaCfgCrear,mercadosJugadores,seleccionCrear,aplicaPost,nombreMercado,estadoEU:()=>estadoEU};
 })();

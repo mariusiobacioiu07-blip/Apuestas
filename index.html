@@ -244,12 +244,13 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 </style>
 <nav class="bn" aria-label="Navegación principal"><button data-ir="inicio"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5M12 15.5V20M2 9h3v6H2M22 9h-3v6h3"/></svg>Partidos</button><button data-ir="pred"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>Predicciones</button><button data-ir="liga"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10h5v10M9 20V4h6v16M15 20v-7h5v7M2 20h20"/></svg>Ligas y estadísticas</button><button id="ajustes"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.4"/><circle cx="15.5" cy="12" r="2.4"/><circle cx="9.5" cy="18" r="2.4"/></svg>Ajustes</button></nav>
 <dialog id="preferencias" aria-labelledby="prefTitulo"><div class="fila23"><h2 id="prefTitulo">Ajustes</h2><button id="cerrar23" aria-label="Cerrar" autofocus>×</button></div>
+<a class="abrir29" id="diag391" href="diagnostico.html" style="display:block;text-align:center;text-decoration:none;margin:0 0 12px">Diagnóstico de APIs</a>
 <section class="apariencia"><h3>Pantalla</h3><div class="grupo24"><span>Color</span><div><button data-elige="tono" value="suave">Claro</button><button data-elige="tono" value="noche">Noche</button></div></div><div class="grupo24"><span>Tamaño</span><div><button data-elige="tam" value="mini">Mini</button><button data-elige="tam" value="compacto">Compacto</button><button data-elige="tam" value="normal">Normal</button></div></div></section>
 <button class="abrir29" type="button" id="editar29">Ordenar ligas</button>
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
 <select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option><option value="8">V39 (V38 + mejoras validadas + Europa)</option></select>
 <p class="mute" id="explain34"></p>
-<p class="mute" id="version36">Versión de la app: V38.6</p>
+<p class="mute" id="version36">Versión de la app: V39.1</p>
 <details><summary>Exportar auditoría estadística</summary>
 <label>Comparación<select id="eng34"><option value="-1">Los ocho motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select></label>
 <label>Periodo<select id="days34"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
@@ -601,7 +602,9 @@ svg.marca30.fallo30{background:#ed0033;color:#fff}
 
 /* V38.1 · Predicciones de hoy, Tendencias y color del marcador */
 nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
-.pt .marcador381,#detalle .marcador381,#predList .marcador381{color:#FF0000!important} /* solo el marcador del calendario principal, la ficha y Predicciones */
+/* V39.1: marcador en directo rojo vivo; finalizado negro (color del texto); pendiente sin cambios */
+.pt .marcador381,#detalle .marcador381,#predList .marcador381,#res .marcador381{color:light-dark(#000,var(--ink))!important}
+.pt .marcador381.vivo39,#detalle .marcador381.vivo39,#predList .marcador381.vivo39,#res .marcador381.vivo39{color:#FF0000!important}
 .cat381{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.cat381::-webkit-scrollbar{display:none}
 .cat381 button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:34px;font:inherit;font-size:calc(var(--size,15px) - 1px);cursor:pointer;white-space:nowrap}
 .cat381 button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
@@ -629,8 +632,8 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
-<script src="v39_modulos.js?v=390"></script>
-<script src="v39app.js?v=390"></script>
+<script src="v39_modulos.js?v=3911"></script>
+<script src="v39app.js?v=3911"></script>
 <script>
 {
 /* ---------------- configuración ---------------- */
@@ -1222,32 +1225,87 @@ function eventos39(c,eq){
 }
 // Añadidos de V39 en la ficha: jugadores y bajas (Equipos), alineaciones, «Crear apuesta» y versiones de pronóstico (Resumen)
 let pinta39n=0;
+// Datos de jugadores posteriores a la semilla: partidos TERMINADOS del equipo en esta competición con enlace de PitchAPI (máx. 8)
+async function post39(c,eq){
+ const corte=Date.parse((V39APP.estadoEU()?.corte||"2100-01-01")+"T23:59:59Z"),L=porLiga[c]?[...porLiga[c].partidos.values()]:[];
+ const jug=L.filter(x=>fin(x)&&x.kick>corte&&x.pid&&(x.h===eq||x.a===eq)).sort((a,b)=>b.kick-a.kick).slice(0,8),out=[];
+ for(const x of jug){const d=await api22("jugadores",x.pid,DAY);if(!d)continue;const P=V39.V39P.pitchPlayers(d),lado=x.h===eq?"home":"away";
+  const tid=String(x.h===eq?x.hid:x.aid),otro=String(x.h===eq?x.aid:x.hid);
+  // lado del jugador: por bloque home/away o por id de equipo; si no se puede saber, solo se aceptan jugadores ya conocidos del equipo
+  const filas=Object.values(P).map(p=>({p,lado:p.lado?(p.lado===lado?1:-1):p.tid?(p.tid===tid?1:p.tid===otro?-1:0):0})).filter(o=>o.lado>=0)
+   .map(({p,lado})=>({nombre:p.nombre,titular:!!p.titular,soloConocido:lado===0,s:V39.V39P.aModelo(V39.V39P.pitchAStats(p.st))})).filter(f=>f.s.min!==null);
+  if(filas.length)out.push({fecha:isoLocal(x.t),mid:x.pid,filas})}
+ return out;
+}
 function pinta39(){
  const m=seleccion,c=m?.code||$("liga").value,panel=$("panel");if(!panel||!ULT)return;
  const n=++pinta39n,vivo=()=>n===pinta39n&&$("panel")===panel;
  const datos39=V39APP.LIGAS8.has(c)||!!(V39APP.estadoEU()&&V39APP.estadoEU().fd_liga?.[c]);
  if(TAB==="equipos"&&datos39){
   const d=document.createElement("div");d.id="v39eq";d.innerHTML='<p class="mute">Cargando jugadores y bajas…</p>';panel.append(d);
-  (async()=>{const H=ULT.H,A=ULT.A,mm=m||{h:H,a:A,t:Date.now(),code:c};
-   const parts=await Promise.all([V39APP.jugadoresHTML(H,c),V39APP.bajasHTML(H,c,mm,eventos39(c,H)),V39APP.jugadoresHTML(A,c),V39APP.bajasHTML(A,c,mm,eventos39(c,A))].map(p=>p.catch(e=>`<p class="mute">No disponible (${esc(e.message||e)}).</p>`)));
+  (async()=>{const H=ULT.H,A=ULT.A,mm=m||{h:H,a:A,t:Date.now(),code:c};const [pH,pA]=await Promise.all([post39(c,H),post39(c,A)]);
+   const parts=await Promise.all([V39APP.jugadoresHTML(H,c,pH),V39APP.bajasHTML(H,c,mm,eventos39(c,H),pH),V39APP.jugadoresHTML(A,c,pA),V39APP.bajasHTML(A,c,mm,eventos39(c,A),pA)].map(p=>p.catch(e=>`<p class="mute">No disponible (${esc(e.message||e)}).</p>`)));
    if(vivo())d.innerHTML=parts.join("")})();
  }
  if(TAB==="alineaciones"){
   panel.innerHTML='<p class="mute">Cargando alineaciones…</p>';
   (async()=>{const mm=m||{h:ULT.H,a:ULT.A,t:Date.now(),code:c};let lu=null;
    if(mm.pid)lu=await api22("lineups",mm.pid,instante(mm)>Date.now()?10*MIN:DAY);
-   const h=await V39APP.alineacionesHTML(mm,c,lu).catch(e=>`<p class="mute">No disponible (${esc(e.message||e)}).</p>`);if(vivo())panel.innerHTML=h})();
+   const post=await Promise.all([post39(c,mm.h),post39(c,mm.a)]);
+   const h=await V39APP.alineacionesHTML(mm,c,lu,post).catch(e=>`<p class="mute">No disponible (${esc(e.message||e)}).</p>`);if(vivo())panel.innerHTML=h})();
  }
  if(TAB==="resumen"&&m){
-  const d=document.createElement("div");d.id="v39res";panel.append(d);
-  (async()=>{const h=await versiones39HTML(m).catch(()=>"");if(vivo())d.innerHTML=h+V39APP.crearApuestaHTML(c,card)})();
+  const ca=document.createElement("div");ca.id="v39ca";const d=document.createElement("div");d.id="v39res";
+  const top=panel.querySelector("ol.t5")?.closest(".card")||panel.querySelector(".rey")?.closest(".card");
+  if(top){top.after(ca);ca.after(d)}else{panel.append(ca);panel.append(d)}
+  (async()=>{const h1=await crearApuesta39(m).catch(e=>`<p class="mute">Crear apuesta no disponible (${esc(e.message||e)}).</p>`);if(vivo())ca.innerHTML=h1;
+   const h2=await versiones39HTML(m).catch(()=>"");if(vivo())d.innerHTML=h2})();
  }
 }
+// Candidatos de Crear apuesta: mercados colectivos del modelo (en Europa, solo los validados) + individuales de jugadores.
+async function candidatosCrear39(m,oficial){
+ const c=m.code,uefa=V39APP.esUEFA(c),out=[];
+ if(uefa){const v=ULT.orig;for(const x of (v?.lista||[]))if(x.estado==="validado")out.push({t:x.t,p:x.p,fam:x.fam+"|"+x.k.replace(/[\d.+]/g,""),tipo:"colectivo",k:x.k})}
+ else for(const cc of (ULT.cand39||[])){const k=mercado33(cc[0],cc[4],m.h,m.a),q=k&&ULT.q39?.[k];
+  out.push({t:cc[0],p:cc[1],fam:cc[2]+"|"+(cc[0].includes(m.h)?"h":cc[0].includes(m.a)?"a":"")+(/^Menos/.test(cc[0])?"-":"+"),tipo:"colectivo",q:q>1?q:null})}
+ const rows=(CACHE[c]||[]).filter(r=>r.t<m.t);
+ for(const [eq,riv,loc,i] of [[m.h,m.a,true,0],[m.a,m.h,false,1]]){
+  const doc=V39APP.aplicaPost(await V39APP.equipoDoc(eq,c).catch(()=>null),await post39(c,eq));if(!doc)continue;
+  let of=null;if(oficial&&oficial[i]){const ids=V39APP.apiLineups([oficial[i]])[0];if(ids){of=new Set(V39.V39N.asigna(ids.nombres,doc.jugadores.map(j=>({id:j.id,nombre:j.n}))).filter(Boolean))}}
+  out.push(...V39APP.mercadosJugadores(doc,rows,eq,riv,loc,m.t,of));
+ }
+ return out;
+}
+async function calculaCrear39(m,oficial,fuente,version){
+ const cfg=V39APP.cfgCrear(),cands=await candidatosCrear39(m,oficial);
+ const red=x=>({t:x.t,p:x.p,q:x.q||null,tipo:x.tipo,k:x.k||null,fam:x.fam});
+ const mod={};for(const k of ["m1","m2"]){const S=V39APP.seleccionCrear(cands,cfg[k]);mod[k]={sel:S.sel.map(red),producto:S.producto,alcanza:S.alcanza,disponibles:S.disponibles}}
+ return {tipo39:"crear",version,key:m.key,code:m.code,partido:{h:m.h,a:m.a,t:m.t,kick:instante(m)},at:Date.now(),fuente,cfg,modalidades:mod,candidatos:cands.length};
+}
+// Crear apuesta: antes del inicio se calcula y se guarda el ORIGINAL (nunca se sobrescribe); después se muestra el guardado.
+async function crearApuesta39(m){
+ if(!V39APP.LIGAS8.has(m.code))return"";await V39APP.listo();
+ const motor=V39APP.esUEFA(m.code)?MOTOR_EU39:version34(),antes=instante(m)>Date.now()&&!real22(m)&&!m.ok;
+ let v=await V39APP.leeVersion("ca39",motor,m.key);
+ if(!v&&antes&&ULT&&(ULT.cand39||ULT.orig))v=await V39APP.guardaVersion("ca39",motor,m.key,await calculaCrear39(m,null,"estimada (modelo propio) / probable","original"));
+ const rc=VER39==="recalculado"?await V39APP.leeVersion("rc39",motor,m.key):null;
+ const ver=rc?.crear||v;
+ const res=ver&&!antes?resultadoCrear39(ver,m):null;
+ return V39APP.crearApuestaHTML(m.code,card,ver?{...ver,cfgActual:V39APP.cfgCrear()}:null,res);
+}
+function resultadoCrear39(v,m){
+ const r=(CACHE[m.code]||[]).find(x=>x.t===m.t&&x.h===m.h&&x.a===m.a&&Number.isFinite(x.hg));if(!r)return null;
+ const ev=new Map((ULT?.cand39||[]).map(c=>[c[0],c[3]])),o=x=>x.tipo!=="colectivo"?null:V39APP.esUEFA(m.code)?V39APP.resuelveUEFA(x.k,r):(ev.has(x.t)?ev.get(x.t):null);
+ return {m1:(v.modalidades.m1?.sel||[]).map(o),m2:(v.modalidades.m2?.sel||[]).map(o)};
+}
+$("res").addEventListener("change",e=>{const x=e.target.closest("[data-c39]");if(!x)return;const c=V39APP.cfgCrear(),k=x.dataset.c39,v=parseFloat(x.value.replace(",","."));
+ if(!(v>0))return;if(k.endsWith("p"))c[k.slice(0,2)].p=v>1?v/100:v;else c[k.slice(0,2)].q=v;V39APP.guardaCfgCrear(c)});
 // Estado del recálculo: solo con las dos alineaciones OFICIALES confirmadas y antes del inicio. Se comprueba también al ejecutar.
-async function estadoRecalculo39(m,fresco=false){
+async function estadoRecalculo39(m){
  if(!(instante(m)>Date.now())||real22(m)||m.ok)return {ok:false,motivo:"El partido ya ha comenzado: el recálculo está bloqueado."};
+ if(await V39APP.leeVersion("rc39",V39APP.esUEFA(m.code)?MOTOR_EU39:version34(),m.key))return {ok:false,motivo:"Ya existe una versión recalculada (no se vuelve a generar ni se sustituye).",existe:true};
  if(!m.pid)return {ok:false,motivo:"Sin enlace con PitchAPI: no hay alineaciones oficiales disponibles."};
- const lu=await api22("lineups",m.pid,fresco?0:2*MIN),api=V39APP.apiLineups(lu);
+ const lu=await api22("lineups",m.pid,0),api=V39APP.apiLineups(lu);
  if(!(api[0]?.confirmada&&api[1]?.confirmada))return {ok:false,motivo:"Faltan las alineaciones oficiales confirmadas de ambos equipos.",lu};
  return {ok:true,lu};
 }
@@ -1259,7 +1317,7 @@ async function versiones39HTML(m){
  const info=x=>x?`${new Date(x.at).toLocaleString("es-ES")} · ${esc(x.motor||"")} · alineación: ${esc(x.fuente||"estimada (modelo propio)")}`:"sin versión guardada";
  let cuerpo=`<p class="sub" style="margin:0 0 6px"><b>Original:</b> ${info(orig)}<br><b>Recalculado:</b> ${rc?info(rc):"no generado"}</p>`;
  if(VER39==="recalculado"&&rc&&!uefa)cuerpo+=recalculadoHTML39(rc,m);
- cuerpo+=`<button class="btn" id="v39rc" ${st.ok&&!rc?"":"disabled"}>Recalcular pronósticos</button><p class="sub" style="margin:6px 0 0">${rc?"Ya existe una versión recalculada (no se vuelve a generar ni se sustituye).":esc(st.motivo||"Alineaciones oficiales confirmadas: puedes generar la versión recalculada.")} El original nunca se modifica; Predicciones y Cuotas altas siguen usando el original.</p>`;
+ cuerpo+=`<button class="btn" id="v39rc" ${st.ok?"":"disabled"}>Recalcular pronósticos</button><p class="sub" style="margin:6px 0 0">${esc(st.motivo||"Alineaciones oficiales confirmadas y partido sin empezar: puedes generar la versión recalculada.")} El original nunca se modifica; Predicciones y Cuotas altas siguen usando el original.</p>`;
  return card("Versiones del pronóstico","Original (alineación estimada o probable) y recalculado (alineaciones oficiales, botón manual).",sel+cuerpo);
 }
 function recalculadoHTML39(rc,m){
@@ -1270,17 +1328,16 @@ function recalculadoHTML39(rc,m){
 }
 // Recálculo manual. Bloqueado si el partido ha comenzado (también aquí, no solo en la interfaz). Nunca sobrescribe.
 async function recalcula39(m){
- const st=await estadoRecalculo39(m,true);if(!st.ok)throw Error(st.motivo);
+ const st=await estadoRecalculo39(m);if(!st.ok)throw Error(st.motivo);   // exactamente las mismas condiciones que el botón
  const uefa=V39APP.esUEFA(m.code),motor=uefa?MOTOR_EU39:version34();
- if(await V39APP.leeVersion("rc39",motor,m.key))throw Error("Ya existe una versión recalculada.");
- if(!(instante(m)>Date.now()))throw Error("El partido ya ha comenzado.");
  const base={tipo39:"recalculado",version:"recalculado",key:m.key,code:m.code,partido:{h:m.h,a:m.a,t:m.t,tm:m.tm||"",kick:instante(m),pid:m.pid||null},at:Date.now(),
   fuente:"oficial confirmada (PitchAPI)",alineaciones:V39APP.apiLineups(st.lu).map(x=>x&&{confirmada:x.confirmada,nombres:x.nombres,formacion:x.formacion})};
  if(uefa){
   const pr=await V39APP.previsionUEFA(m.h,m.a,m.code);
-  return V39APP.guardaVersion("rc39",motor,m.key,{...base,motor:MOTOR_EU39,lista:pr.lista,sel:V39APP.seleccionUEFA(pr.lista),lh:pr.lh,la:pr.la,conocidos:pr.conocidos,nota:"En Europa no hay ajuste por alineación validado: el recálculo usa el estado del modelo en ese momento."});
+  const crear=await calculaCrear39(m,st.lu,"oficial confirmada (PitchAPI)","recalculado").catch(()=>null);
+  return V39APP.guardaVersion("rc39",motor,m.key,{...base,crear,motor:MOTOR_EU39,lista:pr.lista,sel:V39APP.seleccionUEFA(pr.lista),lh:pr.lh,la:pr.la,conocidos:pr.conocidos,nota:"En Europa no hay ajuste por alineación validado: el recálculo usa el estado del modelo en ese momento."});
  }
- const fx=await V39APP.factoresRemates(m,m.code,st.lu).catch(()=>null);
+ const fx=await V39APP.factoresRemates(m,m.code,st.lu,await Promise.all([post39(m.code,m.h),post39(m.code,m.a)])).catch(()=>null);
  const c=m.code,antes={P,sAct,BT,SIL,hook34,CAND,REYSIL,ODDS,quote34,statsOnly34,RR,target34};let cap=null,rows=null;
  try{
   V39AJ_ACT=fx?{code:c,h:m.h,a:m.a,mult:fx.mult}:null;
@@ -1291,9 +1348,10 @@ async function recalcula39(m){
   analizaCore(m.h,m.a,null);
  }finally{({P,sAct,BT,SIL,hook34,CAND,REYSIL,ODDS,quote34,statsOnly34,RR,target34}=antes);V39AJ_ACT=null;AJ.clear()}
  if(!cap)throw Error("No se pudo calcular con los datos disponibles.");
+ let crear=null;if(V39APP.LIGAS8.has(c)){const g=ULT?.cand39;if(ULT)ULT.cand39=cap.cand.map(x=>x.slice(0,5));try{crear=await calculaCrear39(m,st.lu,"oficial confirmada (PitchAPI)","recalculado")}catch{}finally{if(ULT)ULT.cand39=g}}
  const rec=x=>[x[0],x[1],x[2]];
  const v={...base,motor:nombreMotor39(),motor_interno:version34(),factores:fx,lh:cap.lh,la:cap.la,rey:cap.rey?rec(cap.rey.c):null,t5:cap.t5.map(x=>rec(x.c)),top:cap.top.map(rec),
-  cuotas:quote34?{...quote34.prices}:null,od:ODDS?{...ODDS}:null,sa:m.s??inferredSeason35(c,m.t)};
+  cuotas:quote34?{...quote34.prices}:null,od:ODDS?{...ODDS}:null,sa:m.s??inferredSeason35(c,m.t),crear};
  await disco("datos","put","rc39b|"+motor+"|"+m.key,rows);
  return V39APP.guardaVersion("rc39",motor,m.key,v);
 }
@@ -1315,23 +1373,34 @@ async function evaluaRecalculo39(v){
 $("res").addEventListener("click",async e=>{
  const b=e.target.closest("[data-v39]");if(b&&!b.disabled){VER39=b.dataset.v39;const m=seleccion;if(!m)return;
   if(V39APP.esUEFA(m.code))return mostrarUEFA39(m,true);
-  const d=$("v39res");if(d){const rc=await V39APP.leeVersion("rc39",version34(),m.key);if(rc&&VER39==="recalculado")await evaluaRecalculo39(rc);d.innerHTML=await versiones39HTML(m)+V39APP.crearApuestaHTML(m.code,card)}return}
+  const rc=await V39APP.leeVersion("rc39",version34(),m.key);if(rc&&VER39==="recalculado")await evaluaRecalculo39(rc);pinta();return}
  if(e.target.id==="v39rc"&&!e.target.disabled){const m=seleccion;if(!m)return;e.target.disabled=true;
-  try{await recalcula39(m);VER39="recalculado";if(V39APP.esUEFA(m.code))mostrarUEFA39(m,true);else{const d=$("v39res");if(d)d.innerHTML=await versiones39HTML(m)+V39APP.crearApuestaHTML(m.code,card)}}
+  try{await recalcula39(m);VER39="recalculado";if(V39APP.esUEFA(m.code))mostrarUEFA39(m,true);else pinta()}
   catch(err){e.target.insertAdjacentHTML("afterend",`<p class="sub ko">${esc(err.message||err)}</p>`)}}
 });
+// Evaluación del original nacional con su base guardada y el resultado real (mismo cálculo que la ficha; anota el balance de la app).
+async function evaluaOriginal39(s){
+ if(!s)return null;const ya=resueltos.get(s.key);const r=real22({...s.m,key:firma(s.code,s.m)})||(CACHE[s.code]||[]).find(x=>x.t===s.m.t&&x.h===s.m.h&&x.a===s.m.a&&Number.isFinite(x.hg));if(!r||!Number.isFinite(r.hg))return ya||null;
+ if(ya&&ya.firma===JSON.stringify(compacta(r)))return ya;
+ const base=await baseGuardada(s.key);if(!base)return ya||null;
+ const antes={P,sAct,RR,BT,SIL,REYSIL,PAS,CAND,CAT,ODDS,target34,hook34};let cap=null;
+ try{AJ.clear();P=base.map(descomprime);sAct=s.sa;RR=r;target34=r;SIL=true;BT=null;ODDS=s.od;CAND=[];hook34=x=>{cap=x};analizaCore(s.m.h,s.m.a,r);
+  if(cap){anota(s,cap.cand,r)}}finally{({P,sAct,RR,BT,SIL,REYSIL,PAS,CAND,CAT,ODDS,target34,hook34}=antes);AJ.clear()}
+ return resueltos.get(s.key)||null;
+}
 // Exportación de las versiones V39 (originales UEFA y recalculadas) con su evaluación separada. No se cuentan como partidos distintos:
 // todas comparten id_partido con su original, y el resumen separa «original» y «recalculado».
 async function exporta39(){
  const L=await V39APP.listaVersiones();for(const v of L)if(v.tipo39==="recalculado")await evaluaRecalculo39(v);
- const filas=[],suma={original:{rey:[0,0,0],top:[0,0,0]},recalculado:{rey:[0,0,0],top:[0,0,0]}};
+ const filas=[],crear=[],suma={original:{rey:[0,0,0],top:[0,0,0]},recalculado:{rey:[0,0,0],top:[0,0,0]}};
  const cuenta=(o,x)=>{o[x===true?0:x===false?1:2]++};
  for(const v of L){
+  if(v.tipo39==="crear"){crear.push({id_partido:v.key,version:v.version,competicion:NOMBRE[v.code]||v.code,local:v.partido.h,visitante:v.partido.a,calculado:new Date(v.at).toISOString(),fuente_alineacion:v.fuente,configuracion:v.cfg,modalidades:v.modalidades,nota:"Producto de cuotas = referencia teórica no validada"});continue}
   let res=v.resultado||null;
   if(v.tipo39==="original"&&V39APP.esUEFA(v.code)){const r=(CACHE[v.code]||[]).find(x=>x.t===v.partido.t&&x.h===v.partido.h&&x.a===v.partido.a&&Number.isFinite(x.hg));
    if(r)res={rey:v.sel?.rey?V39APP.resuelveUEFA(v.sel.rey.k,r):null,top:(v.sel?.top||[]).map(x=>V39APP.resuelveUEFA(x.k,r)),marcador:r.hg+"-"+r.ag}}
   if(v.tipo39==="recalculado"&&!V39APP.esUEFA(v.code)){ // original equivalente: la previa guardada del mismo partido y motor
-   const s=registro.get((v.motor_interno||version34())+"|"+v.key),b=s&&resueltos.get(s.key);
+   const s=registro.get((v.motor_interno||version34())+"|"+v.key),b=s&&await evaluaOriginal39(s);
    if(s)filas.push({id_partido:v.key,version:"original",competicion:NOMBRE[v.code]||v.code,local:v.partido.h,visitante:v.partido.a,calculado:new Date(s.at).toISOString(),motor:s.motor,fuente_alineacion:"estimada (modelo propio) / probable",
     rey:s.rey?s.rey[0]:null,rey_prob:s.rey?s.rey[1]:null,top5:s.t5.map(c=>({seleccion:c[0],probabilidad:c[1]})),resultado:b?{rey:b.rey,top:b.top}:null});
    if(b){cuenta(suma.original.rey,b.rey);(b.top||[]).forEach(x=>cuenta(suma.original.top,x))}}
@@ -1342,7 +1411,7 @@ async function exporta39(){
  }
  const fmt=a=>({aciertos:a[0],fallos:a[1],pendientes:a[2],porcentaje_acierto:a[0]+a[1]?a[0]/(a[0]+a[1]):null});
  const doc={app:"V39",generado:new Date().toISOString(),notas:["Cada partido aparece con su id_partido; «original» y «recalculado» son versiones del MISMO partido (no cuentan como partidos distintos).","El recalculado nunca sustituye al original ni a los registros de Predicciones o Cuotas altas.","Pronósticos UEFA: modelo europeo V39, solo mercados validados en la Rey y el Top 5."],
-  resumen:{original:{rey:fmt(suma.original.rey),top5:fmt(suma.original.top)},recalculado:{rey:fmt(suma.recalculado.rey),top5:fmt(suma.recalculado.top)}},versiones:filas,especificacion_crear_apuesta:V39APP.ESPEC_CREAR};
+  resumen:{original:{rey:fmt(suma.original.rey),top5:fmt(suma.original.top)},recalculado:{rey:fmt(suma.recalculado.rey),top5:fmt(suma.recalculado.top)}},versiones:filas,crear_apuesta:crear,especificacion_crear_apuesta:V39APP.ESPEC_CREAR};
  return doc;
 }
 // Previas UEFA automáticas: con la app abierta, se guarda el original de los partidos UEFA de las próximas 36 h (nunca se sobrescribe).
@@ -1650,8 +1719,8 @@ function cat381(t,cat){
 const pen381=(FI,cat)=>{const f=FI?.[cat];if(!f||f.n<15)return .05;return f.et?.[0]==="modelo: no fiarse"?1:f.et?.[0]==="modelo algo optimista"?.03:0};
 function hoy381(){
  const H0=diaLocal(Date.now()),ya=new Set(),out=[];
- for(const m of TODOS)if(m.t===H0&&!V39APP.esUEFA(m.code)){const e=enriquece(m.code,m);if(e?.key&&!ya.has(e.key)){ya.add(e.key);out.push(e)}}
- for(const c in CACHE)for(const r of CACHE[c]||[]){if(r.t!==H0||V39APP.esUEFA(c))continue;const e=enriquece(c,{code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{},ok:true,hg:r.hg,ag:r.ag});if(e?.key&&!ya.has(e.key)){ya.add(e.key);out.push(e)}}
+ for(const m of TODOS)if(m.t===H0){const e=enriquece(m.code,m);if(e?.key&&!ya.has(e.key)){ya.add(e.key);out.push(e)}}
+ for(const c in CACHE)for(const r of CACHE[c]||[]){if(r.t!==H0)continue;const e=enriquece(c,{code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{},ok:true,hg:r.hg,ag:r.ag});if(e?.key&&!ya.has(e.key)){ya.add(e.key);out.push(e)}}
  return out}
 function trabajo381(msg){
  return new Promise((resolve,reject)=>{
@@ -1672,9 +1741,10 @@ function actualizaPred381(){
   const motor=motor35,nombre=V35.names[motor];
   if(PRED381.motor!==motor){PRED381.datos.clear();PRED381.motor=motor}
   // con el motor del guardado automático se reutilizan sus previas: primero se deja que termine
-  if(motor===AUTO37.motor&&hoy381().some(previaReal)){await autoGuarda37();while(AUTO37.activo)await new Promise(r=>setTimeout(r,500))}
+  if(motor===AUTO37.motor&&hoy381().some(m=>!V39APP.esUEFA(m.code)&&previaReal(m))){await autoGuarda37();while(AUTO37.activo)await new Promise(r=>setTimeout(r,500))}
   const ms=hoy381(),tareas=new Map();PRED381.total=ms.length;PRED381.hechos=0;
   for(const m of ms){
+   if(V39APP.esUEFA(m.code)){try{const d=await datosUEFA381(m);if(d)PRED381.datos.set(m.key,d);else PRED381.datos.delete(m.key)}catch{}PRED381.hechos++;continue} // V39.1: modelo europeo, solo mercados validados
    const real=real22(m)||null,s=registro.get(nombre+"|"+m.key),g=motor===7?V38.estado().generacion:0;
    const ck=[motor,m.key,s?.at||"",real?real.hg+"-"+real.ag:"",g].join("|"),old=PRED381.datos.get(m.key);
    if(old&&old.ck===ck){PRED381.hechos++;continue}
@@ -1707,6 +1777,25 @@ function actualizaPred381(){
   try{for(const s of Object.values(SEC382)){await registra382(s);await resuelve382([isoLocal(diaLocal(Date.now()))],s)}}catch(e){PRED381.error="Historial: "+e.message}
  })().finally(()=>{PRED381.corriendo=null;if(VISTA==="pred")pintaPred381()});
  return PRED381.corriendo}
+// V39.1 · Competiciones UEFA en Predicciones y Cuotas altas: se usa el ORIGINAL guardado antes del inicio (modelo europeo) y SOLO
+// los mercados validados en Europa, con los mismos selectores y umbrales. Sin original guardado no hay pronóstico (no se reconstruye).
+const CAT_EU381={"1":"Resultado (1X2 y doble oportunidad)","X":"Resultado (1X2 y doble oportunidad)","2":"Resultado (1X2 y doble oportunidad)","1X":"Resultado (1X2 y doble oportunidad)","12":"Resultado (1X2 y doble oportunidad)","X2":"Resultado (1X2 y doble oportunidad)",
+ "Ambos marcan":"Ambos marcan","+3.5 goles":"Goles totales","+2.5 goles":"Goles totales","+1.5 goles":"Goles totales","Local +0.5":"Goles de cada equipo","Local +1.5":"Goles de cada equipo","Visitante +0.5":"Goles de cada equipo","Visitante +1.5":"Goles de cada equipo",
+ "Córners local +4.5":"Córners","Tarjetas +3.5":"Tarjetas","Tarjetas +4.5":"Tarjetas","Tarjetas +5.5":"Tarjetas"};
+async function datosUEFA381(m){
+ let o=await V39APP.leeVersion("eu39o",MOTOR_EU39,m.key);
+ if(!o&&previaReal(m)){await autoUEFA39();o=await V39APP.leeVersion("eu39o",MOTOR_EU39,m.key)}
+ if(!o)return null;
+ const real=(CACHE[m.code]||[]).find(r=>r.t===m.t&&r.h===m.h&&r.a===m.a&&Number.isFinite(r.hg))||null;
+ const cands=o.lista.filter(x=>x.estado==="validado"&&CAT_EU381[x.k]).map(x=>[x.t,x.p,CAT_EU381[x.k],x.k]);
+ const s={motor:MOTOR_EU39,at:o.at,candidatos:cands,fi:null,captura:null,lh:o.lh,la:o.la,sa:m.s??inferredSeason35(m.code,m.t),nucleo:"V39 Europa"};
+ const ev=real?new Map(cands.map(c=>[c[0],V39APP.resuelveUEFA(c[3],real)])):null;
+ return {ck:[m.key,o.at,real?real.hg+"-"+real.ag:""].join("|"),m,real,s,src:"guardada",o:null,ev,anotado:true};
+}
+async function resuelveUEFA382(x,real){
+ const o=await V39APP.leeVersion("eu39o",MOTOR_EU39,x.key);if(!o)return undefined;
+ const it=o.lista.find(y=>y.t===x.sel);if(!it)return null;const r=V39APP.resuelveUEFA(it.k,real);return r===true||r===false?r:null;
+}
 // Cuota de una selección: la real previa guardada con la ficha si existe; si no, la justa (1/p).
 function cuota381(d,c){
  const id=(d.s.candidatos||[]).find(x=>x[0]===c[0])?.[3],k=mercado33(c[0],id,d.m.h,d.m.a),q=k&&d.s.captura?.prices?.[k];
@@ -1787,6 +1876,7 @@ async function resuelve382(dias,sec=SEC){
   for(const x of rec.items){
    if(x.revisado||(x.intento&&Date.now()-x.intento<6*36e5))continue; // V38.5: sin datos para resolver se reintenta cada 6 h
    const m=enriquece(x.code,{code:x.code,t:x.t,tm:x.tm,h:x.h,a:x.a,s:x.sa}),real=real22(m);if(!real||!Number.isFinite(real.hg))continue;
+   if(V39APP.esUEFA(x.code)){const o=await resuelveUEFA382(x,real);if(o!==undefined){x.res=[real.hg,real.ag];x.o=o;x.revisado=o!==null;x.intento=Date.now();cambio=true}continue}
    const d=PRED381.datos.get(x.key);
    if(d?.ev&&d.real){x.res=[real.hg,real.ag];const o=d.ev.get(x.sel);x.o=o===true||o===false?o:null;x.revisado=x.o!==null;x.intento=Date.now();cambio=true;continue}
    (pend.get(x.code)||pend.set(x.code,new Map()).get(x.code)).set(x.key,{...m,modo:"evaluar",real,s:x.sa??m.s})}
@@ -2352,7 +2442,7 @@ async function cambia22(force=false){
 function textoVivo(m){
  const v=moviles.get(m.pid),clock=v?.clock;
  if(m.ok)return '<span class="marcador381">'+m.hg+"-"+m.ag+'</span>';
- if(v?.live&&entero(v.hg)&&entero(v.ag))return '<span class="marcador381">'+v.hg+"-"+v.ag+'</span><small class="minuto">'+esc(clock?.display||clock?.period||"En juego")+(v.stale||Date.now()-Date.parse(v.stamp)>120000?" · retraso":"")+'</small>';
+ if(v?.live&&entero(v.hg)&&entero(v.ag))return '<span class="marcador381 vivo39">'+v.hg+"-"+v.ag+'</span><small class="minuto">'+esc(clock?.display||clock?.period||"En juego")+(v.stale||Date.now()-Date.parse(v.stamp)>120000?" · retraso":"")+'</small>';
  if(m.status==="postponed")return "Aplazado";
  if(instante(m)<=Date.now()&&(m.kick||m.tm))return '<span class="pend24" title="Resultado pendiente" aria-label="Resultado pendiente">Pend.</span>';
  return esc(horaES(m.tm)||"–");
@@ -2494,7 +2584,7 @@ function mostrar(m,keep=false){
   try{backtest()}catch{BT=null}
   RR=real||null;
   analizaCore(m.h,m.a,real?{...real,ok:true}:previa?null:{...m,ok:false});
-  if(ULT){ULT.P=P;ULT.sa=sAct}
+  if(ULT){ULT.P=P;ULT.sa=sAct;ULT.cand39=CAND.map(c=>c.slice(0,5));ULT.q39=quote34?{...quote34.prices}:null;ULT.real39=real||null}
   if(!$("vivo22"))$("res").insertAdjacentHTML("afterbegin",'<div id="vivo22"></div>');
  }finally{
   RR=null;replay=null;P=anterior;sAct=oldSeason;BT=oldBT;quote34=null;ODDS=null;statsOnly34=false;
@@ -2592,7 +2682,7 @@ function pintaDirecto(){
  const area=$("vivo22"),m=seleccion;if(!area||!m||VISTA!=="partido"&&location.hash!=="#partido")return;
  const d=detalle.get(m.pid)||{},v=moviles.get(m.pid),r=real22(m),s=buscaFija(m.code,m),b=resueltos.get(s?.key);
  const abre=(key,title,html)=>html?'<details data-sec="'+key+'"><summary>'+title+'</summary>'+html+'</details>':"";
- let tit=r?'Final · <span class="marcador381">'+r.hg+" – "+r.ag+"</span>":v?.live?("En directo · "+esc(v.clock?.display||"")+' · <span class="marcador381">'+(v.hg??"–")+" – "+(v.ag??"–")+"</span>"):
+ let tit=r?'Final · <span class="marcador381">'+r.hg+" – "+r.ag+"</span>":v?.live?("En directo · "+esc(v.clock?.display||"")+' · <span class="marcador381 vivo39">'+(v.hg??"–")+" – "+(v.ag??"–")+"</span>"):
  m.status==="postponed"?"Aplazado":instante(m)<=Date.now()?"Pendiente de confirmación":"Próximo partido · "+(horaES(m.tm)||"Hora sin confirmar");
  const desfasado=v?.live&&(v.stale||Date.now()-Date.parse(v.stamp)>120000);
  const stamp=v?.live&&v.stamp?' · '+esc(madrid.format(Date.parse(v.stamp)).slice(-5))+(desfasado?' · Datos con retraso':''):'';
@@ -3364,7 +3454,7 @@ async function autoGuarda37(){
 }
 setInterval(()=>{if(Date.now()-AUTO37.ultimo>=5*60e3)autoGuarda37()},30e3);
 // Solo para las pruebas automáticas (?prueba38): expone funciones internas para comprobarlas desde fuera; no cambia nada más.
-if(/[?&]prueba38\b/.test(location.search))window.__app={abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,PRED381,listas382,H382,D382,SEC382,exporta386,CFG385,mercado33,cuota381,elegibles385,secc:v=>{SEC=SEC382[v]},calculaDias382,registra382,resuelve382,lee382,vivo382,UMBRAL382,actualizaPred381,pintaPred381,real22,V39APP,mostrarUEFA39,recalcula39,evaluaRecalculo39,exporta39,estadoRecalculo39,autoUEFA39,calc39,TODOS:()=>TODOS,porLiga,fusion,incorporar,LID,CODES,v39on:()=>V39ON,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
+if(/[?&]prueba38\b/.test(location.search))window.__app={abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,PRED381,listas382,H382,D382,SEC382,exporta386,CFG385,mercado33,cuota381,elegibles385,secc:v=>{SEC=SEC382[v]},calculaDias382,registra382,resuelve382,lee382,vivo382,UMBRAL382,actualizaPred381,pintaPred381,real22,V39APP,mostrarUEFA39,recalcula39,evaluaRecalculo39,exporta39,estadoRecalculo39,autoUEFA39,calc39,cat382,elegibles382,datosUEFA381,TODOS:()=>TODOS,porLiga,fusion,incorporar,LID,CODES,v39on:()=>V39ON,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
 inicio22().then(()=>autoGuarda37()).catch(()=>{$("hoyNota").textContent="No se ha podido actualizar. Prueba de nuevo con Actualizar."});
 setInterval(pulso,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){pulso();if(seleccion?.ok)completar(seleccion,true)}});
