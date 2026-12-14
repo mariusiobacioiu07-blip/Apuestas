@@ -25,6 +25,24 @@ h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0;tex
 .mute{color:var(--mute);font-size:14px}
 button,select,input,.btn{font:inherit;font-size:16px;min-height:46px;border-radius:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* V39.2 · Crear apuesta */
+.ca .ca-h,.ca-mod .ca-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.ca h3,.ca-mod h3{margin:0}
+.ca{padding-bottom:10px}.ca-c{margin:4px 0 0;font-size:max(11px,calc(var(--size,15px) - 2px));color:var(--mute)}
+.ca-mod{padding:12px 12px 8px}.ca-b{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.ca-b.si{background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--g2,var(--g))}.ca-b.no{background:var(--bar);color:var(--mute)}
+.ca-l{list-style:none;margin:8px 0 0;padding:0;counter-reset:ca}
+.ca-f{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);counter-increment:ca}
+.ca-f:before{content:counter(ca);width:20px;height:20px;border-radius:50%;background:var(--bar);color:var(--mute);font-size:11px;font-weight:700;display:grid;place-items:center}
+.ca-i{display:flex;flex-direction:column;min-width:0;gap:1px}.ca-s{font-size:var(--size,15px);line-height:1.25;overflow-wrap:anywhere}
+.ca-m{font-size:max(12px,calc(var(--size,15px) - 1px));line-height:1.3}.ca-t{font-size:11px;color:var(--mute)}
+.ca-d{color:#c27b00;font-weight:600}.ca-r{margin-left:6px}
+.ca-p{display:flex;flex-direction:column;align-items:flex-end;text-align:right;min-width:64px}.ca-p strong{font-size:calc(var(--size,15px) + 3px);font-variant-numeric:tabular-nums;line-height:1.1}
+.ca-q{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}.ca-q b{color:var(--g2,var(--g))}
+.ca-res{display:flex;justify-content:space-between;gap:8px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}.ca-res b{color:var(--ink);font-variant-numeric:tabular-nums}
+.ca-a{margin:8px 0 2px;font-size:12px;color:var(--mute);background:var(--bar);border-radius:8px;padding:7px 9px}
+.ca-x{margin-top:8px}.ca-x summary{font-size:12px;color:var(--mute);cursor:pointer;padding:4px 0}.ca-x .ca-f{opacity:.85}
+.ca-av{padding:10px 12px}.ca-av summary{font-size:13px;font-weight:600;cursor:pointer}.ca-av ul{margin:8px 0 6px;padding-left:18px;font-size:12px;color:var(--mute);line-height:1.45}
 </style>
 <style>
 .info22{margin:12px 0 0;padding:12px 14px}
@@ -250,7 +268,7 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
 <select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option><option value="8">V39 (V38 + mejoras validadas + Europa)</option></select>
 <p class="mute" id="explain34"></p>
-<p class="mute" id="version36">Versión de la app: V39.1</p>
+<p class="mute" id="version36">Versión de la app: V39.2</p>
 <details><summary>Exportar auditoría estadística</summary>
 <label>Comparación<select id="eng34"><option value="-1">Los ocho motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select></label>
 <label>Periodo<select id="days34"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
@@ -632,14 +650,21 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
-<script src="v39_modulos.js?v=3911"></script>
-<script src="v39app.js?v=3911"></script>
+<script src="v39_modulos.js?v=3912"></script>
+<script src="v39app.js?v=392"></script>
 <script>
 {
 /* ---------------- configuración ---------------- */
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
-const catalogo30={...AM28,...AP30};
+// V39.2 · competiciones detectadas automáticamente en PitchAPI (catálogo + partidos del día que la app no conocía).
+// Solo PitchAPI: calendario, resultados y estadísticas por partido bajo demanda. Se guardan para el siguiente arranque.
+const PAISES392={DEN:"Dinamarca",CZE:"Chequia",SVK:"Eslovaquia",GER:"Alemania",ISL:"Islandia",SUI:"Suiza",BEL:"Bélgica",NED:"Holanda",CRO:"Croacia",IND:"India",JPN:"Japón",KOR:"Corea del Sur",ISR:"Israel",USA:"EE. UU.",BRA:"Brasil",EGY:"Egipto",CAN:"Canadá",RSA:"Sudáfrica",UAE:"Emiratos Árabes",QAT:"Catar",KSA:"Arabia Saudí",CHN:"China",SRB:"Serbia",THA:"Tailandia",LVA:"Letonia",INT:"Internacional",ESP:"España",ENG:"Inglaterra",ITA:"Italia",FRA:"Francia",POR:"Portugal",SCO:"Escocia",TUR:"Turquía",GRE:"Grecia",AUT:"Austria",NOR:"Noruega",SWE:"Suecia",FIN:"Finlandia",POL:"Polonia",ROU:"Rumanía",RUS:"Rusia",IRL:"Irlanda",BUL:"Bulgaria",HUN:"Hungría",SVN:"Eslovenia",UKR:"Ucrania",CYP:"Chipre",WAL:"Gales",NIR:"Irlanda del Norte",MEX:"México",ARG:"Argentina",PER:"Perú",COL:"Colombia",CHI:"Chile",ECU:"Ecuador",PAR:"Paraguay",BOL:"Bolivia",VEN:"Venezuela",URU:"Uruguay",AUS:"Australia",MAR:"Marruecos",TUN:"Túnez",ALG:"Argelia",NGA:"Nigeria"};
+const DIN392=(()=>{try{const x=JSON.parse(localStorage.getItem("din392")||"{}");return x&&typeof x==="object"?x:{}}catch{return {}}})();
+const codigo392=id=>"Z"+String(id).replace(/^l_/,"").replace(/[^A-Za-z0-9]/g,"").slice(0,12);
+const nombre392=x=>`${PAISES392[x.pais]||x.pais||"Otras"} · ${x.nombre||"Competición "+x.id}`;
+const NUEVAS392=Object.fromEntries(Object.entries(DIN392).map(([c,x])=>[c,nombre392(x)]));
+const catalogo30={...AM28,...AP30,...NUEVAS392};
 const soloPitch28=c=>!!catalogo30[c]&&!["MEX","ARG","USA","BRA"].includes(c);
 const LIGAS=[
  ["SP1","España · LaLiga"],["SP2","España · Segunda"],["E0","Inglaterra · Premier League"],["E1","Inglaterra · Championship"],["E2","Inglaterra · League One"],["E3","Inglaterra · League Two"],
@@ -747,7 +772,7 @@ let P=[],equipos=[],sAct=0,apiOK=null;
 function temporadas(){const d=new Date();let a=d.getFullYear()%100;if(d.getMonth()<6)a=(a+99)%100;return[f2(a)+f2((a+1)%100),f2((a+99)%100)+f2(a)]}
 function urlsLiga(c){return soloPitch28(c)||V39APP.esUEFA(c)?[]:EXTRA(c)?[`new/${c}`]:temporadas().map(t=>`mmz4281/${t}/${c}`)}
 
-$("liga").innerHTML=`<optgroup label="Con estadísticas de partido">${LIGAS.filter(l=>!EXTRA(l[0])&&!V39APP.esUEFA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Competiciones europeas">${LIGAS.filter(l=>V39APP.esUEFA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Solo resultados (goles)">${LIGAS.filter(l=>EXTRA(l[0])&&!catalogo30[l[0]]).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="América · Primera división">${Object.entries(AM28).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Asia y Oceanía · Primera división">${Object.entries(AP30).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup>`;
+$("liga").innerHTML=`<optgroup label="Con estadísticas de partido">${LIGAS.filter(l=>!EXTRA(l[0])&&!V39APP.esUEFA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Competiciones europeas">${LIGAS.filter(l=>V39APP.esUEFA(l[0])).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Solo resultados (goles)">${LIGAS.filter(l=>EXTRA(l[0])&&!catalogo30[l[0]]).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="América · Primera división">${Object.entries(AM28).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup><optgroup label="Asia y Oceanía · Primera división">${Object.entries(AP30).map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</optgroup>${Object.keys(NUEVAS392).length?`<optgroup label="Más competiciones · calendario y resultados">${Object.entries(NUEVAS392).sort((a,b)=>a[1].localeCompare(b[1],"es")).map(([c,n])=>`<option value="${c}">${esc(n)}</option>`).join("")}</optgroup>`:""}`;
 try{const l=localStorage.getItem("fut_liga");if(l&&LIGAS.some(x=>x[0]===l))$("liga").value=l}catch(e){}
 
 function pintaLinks(){const c=$("liga").value,[t1,t0]=temporadas();
@@ -1234,6 +1259,18 @@ async function post39(c,eq){
   // lado del jugador: por bloque home/away o por id de equipo; si no se puede saber, solo se aceptan jugadores ya conocidos del equipo
   const filas=Object.values(P).map(p=>({p,lado:p.lado?(p.lado===lado?1:-1):p.tid?(p.tid===tid?1:p.tid===otro?-1:0):0})).filter(o=>o.lado>=0)
    .map(({p,lado})=>({nombre:p.nombre,titular:!!p.titular,soloConocido:lado===0,s:V39.V39P.aModelo(V39.V39P.pitchAStats(p.st))})).filter(f=>f.s.min!==null);
+  // V39.1 (diagnóstico real 14-12-2026): PitchAPI omite los remates de quien no remató y deja «was fouled» vacío si es 0.
+  // Solo se rellenan con 0 si la suma de los jugadores coincide con el total del equipo de ese partido (comprobación automática);
+  // si no coincide o falta el total, quedan sin dato (no se cuentan).
+  const propios=filas.filter(f=>!f.soloConocido&&f.s.min>0),row=(CACHE[c]||[]).find(r=>r.t===x.t&&r.h===x.h&&r.a===x.a&&Number.isFinite(r.hg)),casa=x.h===eq;
+  const rellena=(k,total,tol)=>{if(!Number.isFinite(total)||!propios.length)return;const sum=propios.reduce((s,f)=>s+(f.s[k]??0),0);if(Math.abs(sum-total)<=tol)for(const f of propios)if(f.s[k]===null)f.s[k]=0};
+  if(row){rellena("sh",casa?row.th:row.ta,0);rellena("sot",casa?row.ph:row.pa,0);rellena("fw",casa?row.af:row.hf,1)}
+  // titulares (alineación del partido) y tarjetas (eventos del partido)
+  const al=await api22("lineups",x.pid,DAY).catch(()=>null),tit=al&&al[x.h===eq?0:1]?.names;
+  if(Array.isArray(tit)&&tit.length){const T=new Set(tit.map(n=>V39.V39N.norm(n)));for(const f of filas)f.titular=T.has(V39.V39N.norm(f.nombre))}
+  const ev=await api22("events",x.pid,DAY).catch(()=>null);
+  if(Array.isArray(ev)){const am={},ro={};for(const e of ev){if(String(e.team)!==tid||!e.name)continue;const t=String(e.type||"").toLowerCase(),n=V39.V39N.norm(e.name);if(/yellow/.test(t)&&!/red/.test(t))am[n]=(am[n]||0)+1;if(/red/.test(t))ro[n]=1}
+   for(const f of propios){const n=V39.V39N.norm(f.nombre);f.s.cd=(am[n]||ro[n])?1:0}}
   if(filas.length)out.push({fecha:isoLocal(x.t),mid:x.pid,filas})}
  return out;
 }
@@ -1263,24 +1300,29 @@ function pinta39(){
  }
 }
 // Candidatos de Crear apuesta: mercados colectivos del modelo (en Europa, solo los validados) + individuales de jugadores.
-async function candidatosCrear39(m,oficial){
- const c=m.code,uefa=V39APP.esUEFA(c),out=[];
- if(uefa){const v=ULT.orig;for(const x of (v?.lista||[]))if(x.estado==="validado")out.push({t:x.t,p:x.p,fam:x.fam+"|"+x.k.replace(/[\d.+]/g,""),tipo:"colectivo",k:x.k})}
- else for(const cc of (ULT.cand39||[])){const k=mercado33(cc[0],cc[4],m.h,m.a),q=k&&ULT.q39?.[k];
-  out.push({t:cc[0],p:cc[1],fam:cc[2]+"|"+(cc[0].includes(m.h)?"h":cc[0].includes(m.a)?"a":"")+(/^Menos/.test(cc[0])?"-":"+"),tipo:"colectivo",q:q>1?q:null})}
+async function candidatosCrear39(m,oficial,diagEq){
+ const c=m.code,uefa=V39APP.esUEFA(c),out=[],col=(t,p,q,k)=>({t,p,q:q>1?q:null,k:k||null,tipo:"colectivo",...V39APP.colectivo(t,m.h,m.a)});
+ if(uefa){const v=ULT.orig;for(const x of (v?.lista||[]))if(x.estado==="validado")out.push(col(x.t,x.p,null,x.k))}
+ else for(const cc of (ULT.cand39||[])){const k=mercado33(cc[0],cc[4],m.h,m.a),q=k&&ULT.q39?.[k];out.push(col(cc[0],cc[1],q))}
  const rows=(CACHE[c]||[]).filter(r=>r.t<m.t);
  for(const [eq,riv,loc,i] of [[m.h,m.a,true,0],[m.a,m.h,false,1]]){
-  const doc=V39APP.aplicaPost(await V39APP.equipoDoc(eq,c).catch(()=>null),await post39(c,eq));if(!doc)continue;
+  const doc=V39APP.aplicaPost(await V39APP.equipoDoc(eq,c).catch(()=>null),await post39(c,eq));
+  if(!doc){diagEq&&diagEq.push({equipo:eq,plantilla:0,evaluados:0,motivo:"sin datos de jugadores para este equipo"});continue}
   let of=null;if(oficial&&oficial[i]){const ids=V39APP.apiLineups([oficial[i]])[0];if(ids){of=new Set(V39.V39N.asigna(ids.nombres,doc.jugadores.map(j=>({id:j.id,nombre:j.n}))).filter(Boolean))}}
-  out.push(...V39APP.mercadosJugadores(doc,rows,eq,riv,loc,m.t,of));
+  out.push(...V39APP.mercadosJugadores(doc,rows,eq,riv,loc,m.t,of,diagEq));
  }
  return out;
 }
 async function calculaCrear39(m,oficial,fuente,version){
- const cfg=V39APP.cfgCrear(),cands=await candidatosCrear39(m,oficial);
- const red=x=>({t:x.t,p:x.p,q:x.q||null,tipo:x.tipo,k:x.k||null,fam:x.fam});
- const mod={};for(const k of ["m1","m2"]){const S=V39APP.seleccionCrear(cands,cfg[k]);mod[k]={sel:S.sel.map(red),producto:S.producto,alcanza:S.alcanza,disponibles:S.disponibles}}
- return {tipo39:"crear",version,key:m.key,code:m.code,partido:{h:m.h,a:m.a,t:m.t,kick:instante(m)},at:Date.now(),fuente,cfg,modalidades:mod,candidatos:cands.length};
+ const cfg=V39APP.cfgCrear(),dEq=[],cands=await candidatosCrear39(m,oficial,dEq);
+ const red=x=>({t:x.t,p:x.p,q:x.q||null,tipo:x.tipo,k:x.k||null,sujeto:x.sujeto,mercado:x.mercado,equipo:x.equipo||null,stat:x.stat||null,lado:x.lado||null,pT:x.pT||null,dep:x.dep||[],motivo:x.motivo||null});
+ const mod={},S={};
+ for(const k of ["m1","m2"]){S[k]=V39APP.seleccionCrear(cands,cfg[k]);
+  const idx=new Map(cands.map(x=>[x.t,x]));
+  mod[k]={sel:S[k].sel.map(red),producto:S[k].producto,alcanza:S[k].alcanza,disponibles:S[k].disponibles,
+   extra:S[k].descartes.slice(0,15).map(d=>red({...idx.get(d.t),motivo:d.motivo}))}}
+ return {tipo39:"crear",version,key:m.key,code:m.code,partido:{h:m.h,a:m.a,t:m.t,kick:instante(m)},at:Date.now(),fuente,cfg,modalidades:mod,candidatos:cands.length,
+  diag:V39APP.diagCrear(cands,dEq,S,cfg),app:"V39.2"};
 }
 // Crear apuesta: antes del inicio se calcula y se guarda el ORIGINAL (nunca se sobrescribe); después se muestra el guardado.
 async function crearApuesta39(m){
@@ -1395,7 +1437,7 @@ async function exporta39(){
  const filas=[],crear=[],suma={original:{rey:[0,0,0],top:[0,0,0]},recalculado:{rey:[0,0,0],top:[0,0,0]}};
  const cuenta=(o,x)=>{o[x===true?0:x===false?1:2]++};
  for(const v of L){
-  if(v.tipo39==="crear"){crear.push({id_partido:v.key,version:v.version,competicion:NOMBRE[v.code]||v.code,local:v.partido.h,visitante:v.partido.a,calculado:new Date(v.at).toISOString(),fuente_alineacion:v.fuente,configuracion:v.cfg,modalidades:v.modalidades,nota:"Producto de cuotas = referencia teórica no validada"});continue}
+  if(v.tipo39==="crear"){crear.push({id_partido:v.key,version:v.version,competicion:NOMBRE[v.code]||v.code,local:v.partido.h,visitante:v.partido.a,calculado:new Date(v.at).toISOString(),fuente_alineacion:v.fuente,configuracion:v.cfg,modalidades:v.modalidades,diagnostico_candidatos:v.diag||"no disponible (calculado con una versión anterior a V39.2)",nota:"Producto de cuotas = referencia teórica no validada"});continue}
   let res=v.resultado||null;
   if(v.tipo39==="original"&&V39APP.esUEFA(v.code)){const r=(CACHE[v.code]||[]).find(x=>x.t===v.partido.t&&x.h===v.partido.h&&x.a===v.partido.a&&Number.isFinite(x.hg));
    if(r)res={rey:v.sel?.rey?V39APP.resuelveUEFA(v.sel.rey.k,r):null,top:(v.sel?.top||[]).map(x=>V39APP.resuelveUEFA(x.k,r)),marcador:r.hg+"-"+r.ag}}
@@ -1719,8 +1761,8 @@ function cat381(t,cat){
 const pen381=(FI,cat)=>{const f=FI?.[cat];if(!f||f.n<15)return .05;return f.et?.[0]==="modelo: no fiarse"?1:f.et?.[0]==="modelo algo optimista"?.03:0};
 function hoy381(){
  const H0=diaLocal(Date.now()),ya=new Set(),out=[];
- for(const m of TODOS)if(m.t===H0){const e=enriquece(m.code,m);if(e?.key&&!ya.has(e.key)){ya.add(e.key);out.push(e)}}
- for(const c in CACHE)for(const r of CACHE[c]||[]){if(r.t!==H0)continue;const e=enriquece(c,{code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{},ok:true,hg:r.hg,ag:r.ag});if(e?.key&&!ya.has(e.key)){ya.add(e.key);out.push(e)}}
+ for(const m of TODOS)if(m.t===H0&&!DIN392[m.code]){const e=enriquece(m.code,m);if(e?.key&&!ya.has(e.key)){ya.add(e.key);out.push(e)}}
+ for(const c in CACHE)for(const r of CACHE[c]||[]){if(r.t!==H0||DIN392[c])continue;/* V39.2: competiciones detectadas, fuera de Predicciones y Cuotas altas */const e=enriquece(c,{code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{},ok:true,hg:r.hg,ag:r.ag});if(e?.key&&!ya.has(e.key)){ya.add(e.key);out.push(e)}}
  return out}
 function trabajo381(msg){
  return new Promise((resolve,reject)=>{
@@ -2123,7 +2165,7 @@ $("res").addEventListener("input",e=>{const q=e.target.closest(".cq");if(!q)retu
  
 /* v22. Las consultas en vivo y las estadísticas observadas no entran en Poisson durante el partido. */
 const LID={SP1:'l_0ErfuF',SP2:'l_3kyHLd',E0:'l_4WFCIZ',E1:'l_4DWyTT',E2:'l_0ahLw8',E3:'l_1W6idJ',I1:'l_0ALvwF',I2:'l_0jy5yE',D1:'l_1Isor4',D2:'l_3hvsne',F1:'l_3FJFUl',F2:'l_0275VP',N1:'l_4H43wr',P1:'l_4QexZg',B1:'l_2L6d1F',T1:'l_0S1uaf',G1:'l_3xwVF2',SC0:'l_1LMdEO',DNK:'l_49Zmno',NOR:'l_0uqFK8',SWE:'l_1XsMdH',AUT:'l_3zsMpo',SWZ:'l_4d6Bwl',POL:'l_214sqK',ROU:'l_0kSJLz',RUS:'l_2Mh0jT',FIN:'l_3Ci5Cg',IRL:'l_1eJSA7'};
-const CODES=Object.fromEntries(Object.entries(LID).map(([k,v])=>[v,k]));
+const CODES=Object.fromEntries(Object.entries(LID).map(([k,v])=>[v,k]));for(const [c,x] of Object.entries(DIN392))CODES[x.id]=c;/* V39.2: partidos del día de las competiciones detectadas */
 const MIN=60000,DAY=86400000,FDTTL=3.5*DAY;
 const diaLocal=t=>new Date(t).setHours(0,0,0,0);
 const isoLocal=t=>{const d=new Date(t);return [d.getFullYear(),f2(d.getMonth()+1),f2(d.getDate())].join("-")};
@@ -2198,7 +2240,7 @@ function cupo(live){
  if(q.n>=12000||q.ls.length>=50){estadoPitch="Límite preventivo alcanzado. Se conservan los últimos datos.";return false}
  q.n++;q.ls.push(t);escribe('uso22',q);return true;
 }
-const OPS39=new Set(["uefa","temporada","jugadores","alineacion"]);
+const OPS39=new Set(["uefa","temporada","jugadores","alineacion","nuevas","liga","dia"]);
 async function api22(op,id,ttl){
  if(!id)return null;await claveLista;const ver=generacion;
  const k=op+"/"+id;
@@ -2363,6 +2405,27 @@ function revisar(c){
   else pintaDirecto();
  }
 }
+// V39.2 · registro de competiciones detectadas (catálogo de PitchAPI y partidos del día de ligas o copas desconocidas)
+function registra392(x,origen){
+ if(!x||!/^l_[A-Za-z0-9_-]{3,24}$/.test(x.id||""))return null;
+ const ya=Object.keys(DIN392).find(c=>DIN392[c].id===x.id);if(ya)return ya;if(CODES[x.id])return CODES[x.id];
+ const c=codigo392(x.id);DIN392[c]={id:x.id,nombre:x.nombre||"",pais:x.pais||"",temporadas:x.temporadas||[],origen,desde:new Date().toISOString().slice(0,10)};
+ const n=nombre392(DIN392[c]);NUEVAS392[c]=n;catalogo30[c]=n;NOMBRE[c]=n;CODES[x.id]=c;LIGAS.push([c,n]);
+ try{localStorage.setItem("din392",JSON.stringify(DIN392))}catch{}
+ return c;
+}
+let descubre392at=0;
+async function descubre392(){
+ if(!claveLocal())return;
+ if(Date.now()-descubre392at<30*MIN)return;descubre392at=Date.now();
+ const cat=await api22("nuevas","x",DAY);for(const x of (Array.isArray(cat)?cat:[]))registra392(x,"catálogo");
+ // partidos de hoy, mañana, ayer y pasado de competiciones que no están en el catálogo (p. ej. copas): se registran y se incorporan
+ const hoy=diaLocal(Date.now());
+ for(const j of [0,1,-1,2]){const L=await api22("dia",isoLocal(desplaza31(hoy,j)),j<0?12*3600e3:30*MIN);if(!Array.isArray(L))continue;
+  const toc=new Set();for(const r of L){const c=registra392(r.liga,"partidos del día");if(c){toc.add(c);if(!ligaFD[c]){ligaFD[c]=[];listaFD[c]=[]}}}
+  incorporar(L.map(r=>({...r,code:undefined})));for(const c of toc){fusion(c)}}
+ listado();
+}
 async function agenda(force=false){
  if(document.hidden||Date.now()<siguienteAgenda&&!force)return;
  siguienteAgenda=Date.now()+30*MIN;
@@ -2370,20 +2433,21 @@ async function agenda(force=false){
  for(const [c,id] of Object.entries(ids||{}))if(catalogo30[c]){CODES[id]=c;LID[c]=id}
  const u39=await api22("uefa","uefa",DAY);
  for(const [c,id] of Object.entries(u39||{}))if(V39APP.esUEFA(c)&&/^l_[A-Za-z0-9_-]+$/.test(id)){CODES[id]=c;LID[c]=id}
+ await descubre392();
  const now=diaLocal(Date.now()),a=[0,1,-1,2,-2,-3,-4,-5,-6,-7];
  if(DIA!=null&&DIA<=desplaza31(now,-7))consultar31(DIA);
  const work=async()=>{while(a.length&&!document.hidden){
   const j=a.shift(),l=await api22("day",isoLocal(desplaza31(now,j)),j<=-2?12*3600e3:30*MIN);
   if(!l)continue;
   incorporar(l);
-  for(const c of new Set(l.map(x=>CODES[x.l]).filter(Boolean)))if(ligaFD[c]){fusion(c);revisar(c)}
+  for(const c of new Set(l.map(x=>CODES[x.l]).filter(Boolean))){if(DIN392[c]&&!ligaFD[c]){ligaFD[c]=[];listaFD[c]=[]}if(ligaFD[c]){fusion(c);revisar(c)}}
   listado();
  }};
  await Promise.all([work(),work()]);listado();pulso();
 }
 async function temporadaPitch(c,force=false){
  if(!catalogo30[c]&&!LID[c])return;
- const rows=catalogo30[c]?await api22(AP30[c]?"pacifico":"america",c,force?0:30*MIN):V39APP.esUEFA(c)?await api22("temporada",c,force?0:30*MIN):await api22("league",LID[c],30*MIN);
+ const rows=DIN392[c]?await api22("liga",DIN392[c].id,force?0:30*MIN):catalogo30[c]?await api22(AP30[c]?"pacifico":"america",c,force?0:30*MIN):V39APP.esUEFA(c)?await api22("temporada",c,force?0:30*MIN):await api22("league",LID[c],30*MIN);
  if(rows?.length){incorporar(rows,c);fullLeague.add(c);fusion(c);listado();revisar(c)}
 }
 async function cargarLiga22(c,force=false){
@@ -2423,7 +2487,7 @@ async function inicio22(force=false){
   return matches;
  });
  for(const c of Object.keys(ligaFD)){listaFD[c]=FDfixtures.filter(m=>m.code===c);fusion(c)}
- const codes=[...new Set([$("liga").value,...FDfixtures.map(m=>m.code),...LIGAS.map(([c])=>c)])];
+ const codes=[...new Set([$("liga").value,...FDfixtures.map(m=>m.code),...LIGAS.map(([c])=>c).filter(c=>!DIN392[c])])];/* V39.2: las detectadas se cargan al abrirlas */
  const worker=async()=>{while(codes.length){
   const c=codes.shift();await cargarLiga22(c,force);listado()
  }};
@@ -2571,8 +2635,23 @@ function buscaFija(c,m){
  }
  return registro.get(key);
 }
+// V39.2 · competición detectada sin historial suficiente: se muestra el partido y los datos disponibles, sin probabilidades
+const MIN392={equipo:10,liga:80};
+const copa392=c=>/cup|copa|pokal|beker|coupe|coppa|ta[çc]a|cupa|kupa|kupok|supercopa|supercup|trophy|shield|troph[ée]e/i.test(DIN392[c]?.nombre||"");
+function suficiente392(c,m){if(copa392(c))return {ok:false,copa:true};const R=(CACHE[c]||[]).filter(r=>r.t<m.t&&Number.isFinite(r.hg)),n=e=>R.filter(r=>r.h===e||r.a===e).length;
+ return {ok:R.length>=MIN392.liga&&n(m.h)>=MIN392.equipo&&n(m.a)>=MIN392.equipo,liga:R.length,h:n(m.h),a:n(m.a)}}
+function fichaSinModelo392(m,s){
+ const R=(CACHE[m.code]||[]).filter(r=>r.t<m.t&&Number.isFinite(r.hg)).sort((a,b)=>b.t-a.t);
+ const ult=e=>R.filter(r=>r.h===e||r.a===e).slice(0,6).map(r=>`<li><span>${esc(isoLocal(r.t))}</span><span>${esc(r.h)} <b>${r.hg}-${r.ag}</b> ${esc(r.a)}</span></li>`).join("")||'<li><span class="dim">Sin resultados previos en esta competición.</span></li>';
+ seleccion=m;ULT=null;titulo25(m.h+" vs "+m.a,m.code);
+ $("res").innerHTML=card("Sin pronóstico fiable",`${esc(NOMBRE[m.code]||m.code)} · competición añadida automáticamente desde PitchAPI`,
+  s.copa?`<p class="sub" style="margin:0">Copa o eliminatoria: puede enfrentar equipos de distintas divisiones y el proveedor no separa con seguridad los 90 minutos de la prórroga y los penaltis. No hay modelo validado para estos partidos, así que no se calculan probabilidades. El marcador y las estadísticas del partido sí se muestran.</p>`
+  :`<p class="sub" style="margin:0">Historial insuficiente para el modelo: ${s.liga} partidos de la competición (mínimo ${MIN392.liga}), ${s.h} de ${esc(m.h)} y ${s.a} de ${esc(m.a)} (mínimo ${MIN392.equipo} cada uno). No se calculan probabilidades.</p>`)
+  +card("Últimos resultados · "+esc(m.h),"",`<ul class="lst">${ult(m.h)}</ul>`)+card("Últimos resultados · "+esc(m.a),"",`<ul class="lst">${ult(m.a)}</ul>`);
+}
 function mostrar(m,keep=false){
  if(V39APP.esUEFA(m.code)){if(!keep){TAB="resumen";TEQ381="h"}return mostrarUEFA39(m,keep)}
+ if(DIN392[m.code]){const s=suficiente392(m.code,m);if(!s.ok)return fichaSinModelo392(m,s)}
  const pos=window.scrollY,tab=TAB;
  const c=m.code,real=real22(m),previa=previaReal(m),anterior=P,oldSeason=sAct,oldBT=BT;
  seleccion=m;ULT=null;replay=null;
@@ -3454,7 +3533,7 @@ async function autoGuarda37(){
 }
 setInterval(()=>{if(Date.now()-AUTO37.ultimo>=5*60e3)autoGuarda37()},30e3);
 // Solo para las pruebas automáticas (?prueba38): expone funciones internas para comprobarlas desde fuera; no cambia nada más.
-if(/[?&]prueba38\b/.test(location.search))window.__app={abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,PRED381,listas382,H382,D382,SEC382,exporta386,CFG385,mercado33,cuota381,elegibles385,secc:v=>{SEC=SEC382[v]},calculaDias382,registra382,resuelve382,lee382,vivo382,UMBRAL382,actualizaPred381,pintaPred381,real22,V39APP,mostrarUEFA39,recalcula39,evaluaRecalculo39,exporta39,estadoRecalculo39,autoUEFA39,calc39,cat382,elegibles382,datosUEFA381,TODOS:()=>TODOS,porLiga,fusion,incorporar,LID,CODES,v39on:()=>V39ON,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
+if(/[?&]prueba38\b/.test(location.search))window.__app={abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,PRED381,listas382,H382,D382,SEC382,exporta386,CFG385,mercado33,cuota381,elegibles385,secc:v=>{SEC=SEC382[v]},calculaDias382,registra382,resuelve382,lee382,vivo382,UMBRAL382,actualizaPred381,pintaPred381,real22,V39APP,mostrarUEFA39,recalcula39,evaluaRecalculo39,exporta39,estadoRecalculo39,autoUEFA39,calc39,DIN:()=>DIN392,cargarLiga:c=>cargarLiga22(c),listado,TODOS2:()=>TODOS,cat382,elegibles382,datosUEFA381,post39,TODOS:()=>TODOS,porLiga,fusion,incorporar,LID,CODES,v39on:()=>V39ON,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
 inicio22().then(()=>autoGuarda37()).catch(()=>{$("hoyNota").textContent="No se ha podido actualizar. Prueba de nuevo con Actualizar."});
 setInterval(pulso,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){pulso();if(seleccion?.ok)completar(seleccion,true)}});

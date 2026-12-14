@@ -30,14 +30,14 @@ button[disabled]{opacity:.5}label{display:flex;gap:8px;align-items:center;margin
 </main>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
-<script src="v39_modulos.js?v=3911"></script>
+<script src="v39_modulos.js?v=3912"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),L=[];
 const log=(...a)=>{const s=a.join(" ");L.push(s);$("log").textContent+=s+"\n";$("log").scrollTop=1e9};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 const RAW={pitch:{},af:{}};
-const R={version:"diag-3.3 (V39.1)",fecha:new Date().toISOString(),navegador:navigator.userAgent,pitch:{},apifootball:{},notas:[]};
+const R={version:"diag-3.5 (V39.2)",fecha:new Date().toISOString(),navegador:navigator.userAgent,pitch:{},apifootball:{},notas:[]};
 let KP="",KA="";const ORIG={pitch:"",af:""};
 function pintaClaves(){
  $("claves").innerHTML=`PitchAPI: <b>${KP?"clave encontrada":"no encontrada"}</b> · API-Football: <b>${KA?"clave encontrada":"no encontrada"}</b>`;
@@ -101,8 +101,8 @@ async function diagPitch(){
   const c=ligas.filter(x=>rx.test(x.name||"")&&(!pais||pais.test(String(x.country_code||""))));
   const l=c[0];if(!l){P.objetivo[nom]={encontrada:false};log(nom,": no aparece");continue}
   const O=P.objetivo[nom]={encontrada:true,id:l.id,nombre:l.name,temporadas:l.seasons};
-  const [s1,m1]=await pitch(`leagues/${l.id}/matches?status=played`);const jug=(datos(m1)||[]);O.jugados_temporada=jug.length;O.estado_partidos=s1;
-  const [s2,m2]=await pitch(`leagues/${l.id}/matches?status=upcoming`);const prox=(datos(m2)||[]);O.proximos=prox.length;
+  const [s1,m1]=await pitch(`leagues/${l.id}/matches?status=played`);const arr=v=>Array.isArray(v)?v:Array.isArray(v?.matches)?v.matches:Array.isArray(v?.data)?v.data:Array.isArray(v?.items)?v.items:[];const jug=arr(datos(m1));O.jugados_temporada=jug.length;O.estado_partidos=s1;
+  const [s2,m2]=await pitch(`leagues/${l.id}/matches?status=upcoming`);const prox=arr(datos(m2));O.proximos=prox.length;
   // temporada anterior a la más antigua del plan gratis: debería dar PLAN_UPGRADE_REQUIRED
   const ts=(l.seasons||[]).map(String).sort();if(ts.length>2){const [s3,m3]=await pitch(`leagues/${l.id}/matches?season=${encodeURIComponent(ts[0])}&status=played`);O.temporada_antigua={temporada:ts[0],estado:s3,error:m3?.error?.code||m3?.code||null}}
   const muestra=jug.slice().sort((a,b)=>String(b.time_utc||b.date||"").localeCompare(String(a.time_utc||a.date||""))).slice(0,3);
@@ -226,6 +226,31 @@ function correcciones(){
 async function v39(op,id){
  try{const r=await fetch("api/v39?op="+op+"&id="+encodeURIComponent(id||""),{method:"POST",headers:KP?{"X-Pitch-Key":KP}:{},credentials:"omit"});return [r.status,await r.json().catch(()=>null)]}catch(e){return [0,null]}
 }
+// ---- V39.2: cobertura de competiciones y partidos por día (conocidas por la app frente a nuevas o desconocidas) ----
+const CONOCIDAS392=new Set("l_0ErfuF l_3kyHLd l_4WFCIZ l_4DWyTT l_0ahLw8 l_1W6idJ l_0ALvwF l_0jy5yE l_1Isor4 l_3hvsne l_3FJFUl l_0275VP l_4H43wr l_4QexZg l_2L6d1F l_0S1uaf l_3xwVF2 l_1LMdEO l_49Zmno l_0uqFK8 l_1XsMdH l_3zsMpo l_4d6Bwl l_214sqK l_0kSJLz l_2Mh0jT l_3Ci5Cg l_1eJSA7 l_0bfbkO l_38d9HA l_2WZ2tt".split(" "));
+const AMERICA392=new Set(["PER|liga1","MEX|ligamx","ARG|ligaprofesional","USA|mls","BRA|seriea","COL|primeraa","CHI|ligadeprimera","ECU|seriea","PAR|divisionprofesional","BOL|primeradivision","VEN|primeradivision","JPN|jleague","AUS|aleague"]);
+const nn392=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+async function cobertura392(){
+ const C=R.cobertura_v392={dias:{},competiciones_dia:{},estadisticas_nuevas:{}};log("— V39.2 · cobertura de competiciones —");
+ const [sl,l0]=await pitch("leagues");const L0=datos(l0),ligas=(Array.isArray(L0)?L0:Array.isArray(L0?.leagues)?L0.leagues:[]);
+ const ya=x=>CONOCIDAS392.has(x.id)||AMERICA392.has(String(x.country_code||"").toUpperCase()+"|"+nn392(x.name));
+ const nuevas=ligas.filter(x=>!ya(x));C.catalogo={total:ligas.length,ya_en_la_app:ligas.length-nuevas.length,nuevas:nuevas.length};
+ const hoy=new Date();
+ for(const j of [-1,0,1,2]){const d=new Date(hoy.getTime()+j*864e5).toISOString().slice(0,10);
+  const [st,r]=await pitch("date/"+d+"?status=all");const x=datos(r),M=Array.isArray(x)?x:Array.isArray(x?.matches)?x.matches:[];
+  const porLiga={};for(const m of M){const id=m.league?.id||"?";const e=porLiga[id]||(porLiga[id]={n:0,nombre:m.league?.name||null,pais:m.league?.country_code||m.league?.country||null});e.n++}
+  const conocidos=M.filter(m=>ya({id:m.league?.id,name:m.league?.name,country_code:m.league?.country_code})).length;
+  C.dias[d]={estado:st,partidos:M.length,de_competiciones_ya_incorporadas:conocidos,de_competiciones_nuevas:M.length-conocidos,claves_liga:M[0]?Object.keys(M[0].league||{}):[]};
+  for(const [id,e] of Object.entries(porLiga)){const k=C.competiciones_dia[id]||(C.competiciones_dia[id]={nombre:e.nombre,pais:e.pais,partidos:0,en_catalogo:ligas.some(y=>y.id===id),ya_en_la_app:CONOCIDAS392.has(id)});k.partidos+=e.n}
+  log(d,": ",M.length," partidos ·",conocidos,"ya incorporados ·",M.length-conocidos,"nuevos")}
+ // estadísticas por partido de cada competición nueva (un partido jugado de cada una)
+ for(const x of nuevas){const [s1,m1]=await pitch(`leagues/${x.id}/matches?status=played`);const v=datos(m1),M=Array.isArray(v)?v:Array.isArray(v?.matches)?v.matches:[];
+  const ult=M.slice().sort((a,b)=>String(b.time_utc||"").localeCompare(String(a.time_utc||"")))[0];let claves=[];
+  if(ult){const [s2,st]=await pitch(`matches/${ult.id}/stats`);const d=datos(st);claves=Object.keys((d?.periods?.[0]?.groups||[]).flatMap(g=>g.items||[]).reduce((o,y)=>(o[y.key]=1,o),{}))}
+  C.estadisticas_nuevas[x.id]={nombre:x.name,pais:x.country_code,jugados:M.length,tiros:claves.includes("total_shots"),corners:claves.includes("corners"),tarjetas:claves.includes("yellow_cards"),faltas:claves.includes("fouls"),n_claves:claves.length};
+ }
+ log("Competiciones nuevas con estadísticas:",Object.values(C.estadisticas_nuevas).filter(x=>x.tiros).length,"de",nuevas.length);
+}
 async function diagV39(){
  const V=R.app_v39={};log("— Funciones V39 (api/v39) —");
  const [s0,c]=await v39("uefa","uefa");V.catalogo={estado:s0,ids:c?.data||null,error:c?.error||null};log("Catálogo UEFA",s0,JSON.stringify(c?.data||c?.error||null));
@@ -283,6 +308,7 @@ $("go").onclick=async()=>{
   if(Object.keys(RAW.af).length)await equivalencia().catch(e=>{R.equivalencia={error:String(e)};log("Error equivalencia",e)});
   correcciones();
   if($("usaPitch").checked)await diagV39().catch(e=>{R.app_v39={error:String(e)};log("Error V39",e)});
+  if($("usaPitch").checked)await cobertura392().catch(e=>{R.cobertura_v392={error:String(e)};log("Error cobertura V39.2",e)});
   comprobaciones();
   R.registro=L;
   const txt=JSON.stringify(R,null,1);

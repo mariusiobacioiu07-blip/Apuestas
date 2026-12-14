@@ -329,51 +329,158 @@ async function bajasHTML(nombre,code,m,eventosPosteriores,post){
  * Muestra selecciones respaldadas por los modelos (colectivos validados + individuales de jugadores), con su probabilidad individual,
  * su cuota justa y la cuota real si existe. NO hay modelo conjunto validado para 3–10 sucesos: el producto de cuotas se muestra solo
  * como referencia teórica (supondría independencia) y nunca como probabilidad conjunta. No se fuerzan selecciones para llegar al mínimo. */
-const ESPEC_CREAR={ubicacion:"ficha del partido, debajo de Apuesta Rey y Top 5",competiciones:[...LIGAS8],maxSelecciones:10,
- modalidades:[{id:"m1",nombre:"Modalidad 1",confianzaIndividualMinima:0.75,cuotaConjuntaMinima:5.5,rango:"5–6"},{id:"m2",nombre:"Modalidad 2",confianzaIndividualMinima:0.65,cuotaConjuntaMinima:7.5,rango:"7–8"}],
- sinCuotaMaxima:true,sinMinimoIndividual120:true,sinMercadosObligatorios:true,
- limitacion:"Solo hay probabilidades conjuntas validadas para pares de sucesos (independencia entre jugadores distintos; tarjetas con ρ=0,039; regla anidada gol/tiro a puerta). Para 3–10 selecciones no hay modelo validado."};
-function cfgCrear(){const b={m1:{p:.75,q:5.5},m2:{p:.65,q:7.5}};try{const x=JSON.parse(localStorage.getItem("crear39cfg")||"{}");for(const k of ["m1","m2"])if(x[k]){if(x[k].p>=.5&&x[k].p<.99)b[k].p=+x[k].p;if(x[k].q>=1.5&&x[k].q<=50)b[k].q=+x[k].q}}catch{}return b}
-function guardaCfgCrear(c){try{localStorage.setItem("crear39cfg",JSON.stringify(c))}catch{}}
-const STJ={sh:"1 o más remates",sot:"1 o más tiros a puerta",fo:"comete 1 o más faltas",fw:"recibe 1 o más faltas",g:"marca gol",a:"da una asistencia",cd:"ve tarjeta"};
+/* ---------------- V39.2 · Crear apuesta: mercados, nombres exactos, dependencias y diagnóstico ----------------
+ * Mercados individuales: SOLO las líneas validadas en el laboratorio (INFORME_FINAL_V39 §2): ≥1 y ≥2 remates totales, ≥1 tiro a puerta,
+ * ≥1 y ≥2 faltas cometidas, ≥1 falta recibida, tarjeta, gol, asistencia y gol o asistencia. Sin modelo validado (no se ofrecen):
+ * remates fuera, ≥2 tiros a puerta, ≥2 faltas recibidas, roja.
+ * Probabilidad = la del modelo con la alineación estimada (incluye la posibilidad de que el jugador no juegue: entonces el suceso no ocurre). */
+const MERC_J=[
+ {st:"sh",k:1,txt:"1 o más remates totales",cat:"Remates totales"},
+ {st:"sh",k:2,txt:"2 o más remates totales",cat:"Remates totales"},
+ {st:"sot",k:1,txt:"1 o más tiros a puerta",cat:"Tiros a puerta"},
+ {st:"fo",k:1,txt:"1 o más faltas cometidas",cat:"Faltas cometidas"},
+ {st:"fo",k:2,txt:"2 o más faltas cometidas",cat:"Faltas cometidas"},
+ {st:"fw",k:1,txt:"1 o más faltas recibidas",cat:"Faltas recibidas"},
+ {st:"cd",k:1,txt:"recibe una tarjeta (amarilla o roja)",cat:"Tarjetas"},
+ {st:"g",k:1,txt:"marca un gol",cat:"Goles"},
+ {st:"a",k:1,txt:"da una asistencia",cat:"Asistencias"},
+ {st:"ga",k:1,txt:"marca o asiste",cat:"Marca o asiste"}];
+const NO_VALIDADOS_J=["remates fuera","2 o más tiros a puerta","2 o más faltas recibidas","tarjeta roja"];
 const filasModelo=rows=>(rows||[]).map(r=>({...r,hs:r.th,as:r.ta,hst:r.ph,ast:r.pa}));
-// mercados individuales con alineación estimada (o la oficial si se pasa «oficial»: Set de ids)
-function mercadosJugadores(doc,rows,eq,rival,local,t,oficial){
+// tasa de posición; si la posición del jugador no consta (≈3 % de los habituales), media de las posiciones de campo
+function tasaPos(st,pos){const T=COMUN.posicion[st]||{};if(T[pos]>0)return {r:T[pos],ok:true};
+ const L=["Defender","Midfielder","Striker","Attacking Midfielder","Defensive Midfielder","Wing Back"].map(x=>T[x]).filter(x=>x>0);return {r:L.reduce((a,b)=>a+b,0)/L.length,ok:false}}
+// mercados individuales con alineación estimada (o la oficial si se pasa «oficial»: Set de ids). diag (opcional) recibe los recuentos.
+function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag){
+ const D={equipo:eq,plantilla:doc?doc.jugadores.length:0,evaluados:0,porteros:0,sin_alineacion:0,sin_datos:0,posicion_desconocida:0,mercados:0};
+ if(diag)diag.push(D);
  if(!doc||!COMUN)return [];
- const R=filasModelo(rows),f=V39.factoresPartido(V39.factoresEquipo(R,eq,t),V39.factoresEquipo(R,rival,t));
+ const R=filasModelo(rows),fe=V39.factoresEquipo(R,eq,t),fr=V39.factoresEquipo(R,rival,t),f=V39.factoresPartido(fe,fr);
+ D.factores_equipo=!!f;
  const E=estimada(doc,t,null),out=[];
  for(const j of doc.jugadores){
-  const P=E.P[j.id];if(!P||P.gk||!j.ews||!j.ews.sh)continue;
+  const P=E.P[j.id];
+  if(!P){D.sin_alineacion++;continue}                        // no está en las últimas hojas del equipo
+  if(P.gk||j.grupo==="Portero"){D.porteros++;continue}      // porteros: sin mercados individuales validados
+  if(!j.ews){D.sin_datos++;continue}
   const L=oficial?(oficial.has(j.id)?{pTit:1,pSup:0,mTit:P.mTit,mSup:P.mSup}:{pTit:0,pSup:P.pSup,mTit:P.mTit,mSup:P.mSup}):P;
-  if(L.pTit<0.5&&!(oficial&&oficial.has(j.id)))continue;
-  for(const st of Object.keys(STJ)){
-   const pr=(COMUN.posicion[st]||{})[j.pos];if(!(pr>0))continue;
-   const p=V39.probJugador({ew:j.ews,mt:j.mt_p||80},st,1,pr,f,local,L);
-   if(p>0.05&&p<0.995)out.push({t:j.n+" · "+STJ[st],p,fam:"jug:"+j.id,tipo:"individual",jugador:j.n,stat:st});
+  D.evaluados++;let posOk=true;
+  for(const M of MERC_J){
+   const tp=tasaPos(M.st,j.pos);if(!tp.ok)posOk=false;if(!(tp.r>0))continue;
+   const p=V39.probJugador({ew:j.ews,mt:j.mt_p||80},M.st,M.k,tp.r,f,local,L);D.mercados++;
+   if(!(p>0))continue;
+   // informativa: probabilidad si es titular (modelo del titular validado); la selección usa siempre p
+   const pT=L.pTit>=1?null:V39.probJugador({ew:j.ews,mt:j.mt_p||80},M.st,M.k,tp.r,f,local,{pTit:1,pSup:0,mTit:P.mTit,mSup:P.mSup});
+   out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pT,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a",pTit:L.pTit});
   }
+  if(!posOk)D.posicion_desconocida++;
  }
  return out;
 }
-// Selección de una modalidad: candidatos con probabilidad ≥ mínima, uno por familia (y por jugador), de más a menos probable,
-// hasta alcanzar la cuota conjunta mínima de referencia o 10 selecciones. Si no se alcanza, se indica (no se fuerza).
-function seleccionCrear(cands,cfg){
- const pool=cands.filter(x=>x.p>=cfg.p-1e-12).sort((a,b)=>b.p-a.p),vistos=new Set(),sel=[];let prod=1;
- for(const x of pool){if(vistos.has(x.fam))continue;vistos.add(x.fam);sel.push(x);prod*=x.q&&x.q>1?x.q:1/x.p;if(prod>=cfg.q-1e-9||sel.length>=10)break}
- return {sel,producto:prod,alcanza:prod>=cfg.q-1e-9,disponibles:pool.length};
+// Nombre exacto de un mercado colectivo (texto del motor → {sujeto, mercado, stat, lado, dir})
+const STAT_C={"goles":"goles","córners":"corners","tarjetas":"tarjetas","tiros a puerta":"puerta","tiros":"remates","faltas":"faltas"};
+const NOM_C={goles:"Goles",corners:"Córners",tarjetas:"Tarjetas",puerta:"Tiros a puerta",remates:"Remates totales",faltas:"Faltas"};
+function colectivo(t,H,A){
+ const lado=e=>e===H?"h":e===A?"a":null;let m;
+ if(m=t.match(/^(Más|Menos) de ([\d,]+) (goles|córners|tarjetas|tiros a puerta|tiros|faltas)( en la (1ª|2ª) parte)?(?: (.+))?$/)){
+  const st=STAT_C[m[3]],eq=m[6]||null,mitad=m[5]?` en la ${m[5]} parte`:"";
+  return {sujeto:eq||"Partido",mercado:`${NOM_C[st]}${mitad} ${eq?"de "+eq:"del partido"}: ${m[1].toLowerCase()} de ${m[2]}`,stat:st+(m[5]?"_"+m[5]:""),lado:eq?lado(eq):null,dir:m[1]==="Más"?"+":"-"}}
+ if(m=t.match(/^(.+) marca más de ([\d,]+)$/))return {sujeto:m[1],mercado:`Goles de ${m[1]}: más de ${m[2]}`,stat:"goles",lado:lado(m[1]),dir:"+"};
+ if(m=t.match(/^Más (tiros a puerta|tiros|córners|tarjetas|faltas): (.+)$/)){const st=STAT_C[m[1]],r=m[2]===H?A:H;return {sujeto:m[2],mercado:`${m[2]} tendrá más ${NOM_C[st].toLowerCase()} que ${r}`,stat:st+"_cmp",lado:lado(m[2]),dir:"+"}}
+ if(m=t.match(/^Mismos? (tiros a puerta|tiros|córners|tarjetas|faltas)/)){const st=STAT_C[m[1]];return {sujeto:"Partido",mercado:`Mismo número de ${NOM_C[st].toLowerCase()} en los dos equipos`,stat:st+"_cmp",lado:null,dir:"="}}
+ if(t==="Gana cualquiera (12)")return {sujeto:"Partido",mercado:"Doble oportunidad: gana cualquiera de los dos (12)",stat:"resultado",lado:null,res:["1","2"]};
+ if(m=t.match(/^(.+) o empate \((1X|X2)\)$/))return {sujeto:m[1],mercado:`Doble oportunidad: ${m[1]} o empate (${m[2]})`,stat:"resultado",lado:lado(m[1]),res:m[2]==="1X"?["1","X"]:["X","2"]};
+ if(t==="Empate")return {sujeto:"Partido",mercado:"Resultado final: empate",stat:"resultado",lado:null,res:["X"]};
+ if(m=t.match(/^Gana (.+)$/))return {sujeto:m[1],mercado:`Resultado final: gana ${m[1]}`,stat:"resultado",lado:lado(m[1]),res:[lado(m[1])==="h"?"1":"2"]};
+ if(m=t.match(/^Ambos marcan: (sí|no)$/i))return {sujeto:"Partido",mercado:`Ambos equipos marcan: ${m[1].toLowerCase()}`,stat:"btts",lado:null,dir:m[1].toLowerCase()==="sí"?"+":"-"};
+ return {sujeto:"Partido",mercado:t,stat:"otro:"+t,lado:null};
 }
+const GOL_C=new Set(["goles","goles_1ª","goles_2ª","btts","resultado"]);
+// relación entre dos selecciones: null (sin relación conocida), {tipo:"excluye"|"dependiente", motivo}
+function relacion(x,y){
+ if(x.tipo==="individual"&&y.tipo==="individual"){
+  if(x.jug===y.jug)return {tipo:"excluye",motivo:"mismo jugador: sus mercados dependen de los mismos minutos y no hay probabilidad conjunta validada"};
+  if(x.lado===y.lado&&["sh","sot","g","a","ga"].includes(x.stat)&&["sh","sot","g","a","ga"].includes(y.stat))return {tipo:"dependiente",motivo:"remates o goles de compañeros del mismo equipo (correlación medida +0,16 en remates)"};
+  return null}
+ if(x.tipo==="colectivo"&&y.tipo==="colectivo"){
+  if(x.stat===y.stat&&x.lado===y.lado)return {tipo:"excluye",motivo:"otra línea de la misma estadística"};
+  if(x.stat==="resultado"&&y.stat==="resultado")return {tipo:"excluye",motivo:"dos mercados de resultado del mismo partido (redundantes o incompatibles)"};
+  const bt=[x,y].find(z=>z.stat==="btts"&&z.dir==="+"),eq=[x,y].find(z=>z.stat==="goles"&&z.lado&&z.dir==="+");
+  if(bt&&eq&&/más de 0,5$/.test(eq.mercado))return {tipo:"excluye",motivo:"redundante: «ambos marcan» ya implica que ese equipo marca"};
+  if(GOL_C.has(x.stat)&&GOL_C.has(y.stat))return {tipo:"dependiente",motivo:"ambos dependen de los goles del partido"};
+  if(x.stat.replace("_cmp","")===y.stat.replace("_cmp",""))return {tipo:"dependiente",motivo:"misma estadística (total, por equipo o comparación)"};
+  return null}
+ const i=x.tipo==="individual"?x:y,c=x.tipo==="individual"?y:x;
+ if(["g","a","ga"].includes(i.stat)&&(GOL_C.has(c.stat))&&(c.lado===i.lado||!c.lado))return {tipo:"dependiente",motivo:"el gol o la asistencia del jugador forma parte de los goles del partido"};
+ if(["sh","sot"].includes(i.stat)&&/^(remates|puerta)/.test(c.stat)&&(c.lado===i.lado||!c.lado))return {tipo:"dependiente",motivo:"los remates del jugador forman parte de los del equipo"};
+ if(["fo","cd"].includes(i.stat)&&/^(faltas|tarjetas)/.test(c.stat)&&(c.lado===i.lado||!c.lado))return {tipo:"dependiente",motivo:"faltas y tarjetas del jugador cuentan en las del equipo (faltas–tarjeta del mismo jugador: +0,28)"};
+ if(i.stat==="fw"&&/^(faltas|tarjetas)/.test(c.stat)&&(c.lado!==i.lado||!c.lado))return {tipo:"dependiente",motivo:"las faltas que recibe el jugador son faltas del rival"};
+ return null;
+}
+// Selección de una modalidad: candidatos con probabilidad ≥ mínima, de más a menos probable; se descarta lo incompatible o redundante
+// y se marcan las dependencias. Se detiene al alcanzar la cuota de referencia o 10 selecciones. Nunca se completa con menos confianza.
+function seleccionCrear(cands,cfg){
+ const pool=cands.filter(x=>x.p>=cfg.p-1e-12).sort((a,b)=>b.p-a.p),sel=[],desc=[];let prod=1,parada=null;
+ for(const x of pool){
+  if(parada){desc.push({t:x.t,p:x.p,motivo:parada});continue}
+  let ex=null;const dep=[];
+  for(const s of sel){const r=relacion(x,s);if(!r)continue;if(r.tipo==="excluye"){ex={con:s.t,motivo:r.motivo};break}dep.push({con:s.t,motivo:r.motivo})}
+  if(ex){desc.push({t:x.t,p:x.p,motivo:ex.motivo,con:ex.con});continue}
+  sel.push({...x,dep});prod*=x.q&&x.q>1?x.q:1/x.p;
+  if(prod>=cfg.q-1e-9)parada="ya se alcanzó la cuota de referencia";else if(sel.length>=10)parada="máximo de 10 selecciones";
+ }
+ return {sel,producto:prod,alcanza:prod>=cfg.q-1e-9,disponibles:pool.length,descartes:desc,bajo_umbral:cands.length-pool.length};
+}
+// Diagnóstico completo (para la exportación): qué se evaluó y por qué se descartó cada cosa
+function diagCrear(cands,diagEq,mods,cfg){
+ const por=(L,f)=>L.reduce((o,x)=>{const k=f(x);o[k]=(o[k]||0)+1;return o},{});
+ const ind=cands.filter(x=>x.tipo==="individual"),col=cands.filter(x=>x.tipo!=="individual");
+ const out={jugadores_por_equipo:diagEq,mercados_individuales_evaluados:ind.length,mercados_colectivos_evaluados:col.length,
+  individuales_por_mercado:por(ind,x=>x.mercado.replace(/^.*?: /,"")),colectivos_por_estadistica:por(col,x=>(x.stat||"").split("_")[0]),
+  lineas_individuales_sin_modelo_validado:NO_VALIDADOS_J,modalidades:{}};
+ for(const k of ["m1","m2"]){const S=mods[k],c=cfg[k];
+  out.modalidades[k]={umbral:c.p,referencia:c.q,superan_umbral:S.disponibles,superan_individuales:cands.filter(x=>x.tipo==="individual"&&x.p>=c.p-1e-12).length,
+   superan_colectivos:cands.filter(x=>x.tipo!=="individual"&&x.p>=c.p-1e-12).length,bajo_umbral:S.bajo_umbral,seleccionadas:S.sel.length,alcanza:S.alcanza,
+   descartes_por_motivo:por(S.descartes,x=>x.motivo),descartes:S.descartes.slice(0,80).map(x=>({mercado:x.t,p:+x.p.toFixed(4),motivo:x.motivo,con:x.con||null})),
+   dependencias:S.sel.flatMap(x=>(x.dep||[]).map(d=>({a:x.t,b:d.con,motivo:d.motivo})))}}
+ return out;
+}
+function cfgCrear(){const b={m1:{p:.75,q:5.5},m2:{p:.65,q:7.5}};try{const x=JSON.parse(localStorage.getItem("crear39cfg")||"{}");for(const k of ["m1","m2"])if(x[k]){if(x[k].p>=.5&&x[k].p<.99)b[k].p=+x[k].p;if(x[k].q>=1.5&&x[k].q<=50)b[k].q=+x[k].q}}catch{}return b}
+function guardaCfgCrear(c){try{localStorage.setItem("crear39cfg",JSON.stringify(c))}catch{}}
+const ESPEC_CREAR={ubicacion:"ficha del partido, debajo de Apuesta Rey y Top 5",competiciones:[...LIGAS8],maxSelecciones:10,
+ modalidades:[{id:"m1",nombre:"Modalidad 1",confianzaIndividualMinima:0.75,cuotaConjuntaMinima:5.5,rango:"5–6"},{id:"m2",nombre:"Modalidad 2",confianzaIndividualMinima:0.65,cuotaConjuntaMinima:7.5,rango:"7–8"}],
+ sinCuotaMaxima:true,sinMinimoIndividual120:true,sinMercadosObligatorios:true,
+ limitacion:"Probabilidad conjunta validada solo para pares concretos; para 3–10 selecciones no hay modelo validado."};
+const n2=x=>x.toFixed(2).replace(".",",");
 function crearApuestaHTML(code,card,v,res){
  if(!LIGAS8.has(code))return"";
  if(!v)return card("Crear apuesta","",'<p class="sub" style="margin:0">Sin selección guardada antes del inicio del partido.</p>');
- const mk2=o=>o==null?"":o?' <span class="ok382"><b>✓</b></span>':' <span class="ko382"><b>✗</b></span>';
+ const marca=o=>o==null?"":o?'<span class="ca-r ok382">✓</span>':'<span class="ca-r ko382">✗</span>';
+ const fila=(x,r)=>{const ind=x.tipo==="individual",suj=x.sujeto||(x.t.includes(": ")?x.t.split(": ")[0]:"Partido"),mer=x.mercado||(x.t.includes(": ")?x.t.split(": ").slice(1).join(": "):x.t);
+  return`<li class="ca-f"><div class="ca-i"><b class="ca-s">${esc(suj)}${marca(r)}</b><span class="ca-m">${esc(mer)}</span><span class="ca-t">${ind?"Jugador"+(x.equipo?" · "+esc(x.equipo):""):"Equipo / partido"}${x.motivo?` · <i>no incluida: ${esc(x.motivo)}</i>`:""}${x.dep&&x.dep.length?` · <span class="ca-d" title="${esc(x.dep.map(d=>d.motivo).join("; "))}">dependiente</span>`:""}</span></div>
+   <div class="ca-p"><strong>${pct(x.p)}</strong>${x.pT?`<span class="ca-q">si es titular ${pct(x.pT)}</span>`:""}<span class="ca-q">${x.q?`<b>real ${n2(x.q)}</b>`:`teórica ${cuota(x.p).replace(".",",")}`}</span></div></li>`};
  const bloque=(M,cfg,k)=>{const S=v.modalidades[k];if(!S)return"";
-  const filas=S.sel.map((x,i)=>`<li><span>${esc(x.t)}${x.tipo==="individual"?' <small class="dim">(jugador)</small>':""}${mk2(res?.[k]?.[i])}</span><span class="dim" style="text-align:right"><b>${pct(x.p)}</b> · justa ${cuota(x.p)}${x.q?` · <b>real ${x.q.toFixed(2)}</b>`:" · sin cuota real"}</span></li>`).join("");
-  return`<div class="rotulo">${esc(M.nombre)} <small>confianza individual ≥ ${pct(cfg.p)} · referencia conjunta ≥ ${cfg.q.toFixed(2).replace(".",",")}</small></div>
-   ${S.sel.length?`<ul class="lst">${filas}</ul><p class="sub" style="margin:4px 0 8px">${S.sel.length} selecciones · producto de cuotas (referencia teórica, NO validada): <b>${S.producto.toFixed(2)}</b> · ${S.alcanza?"alcanza la referencia":"<b>no alcanza la referencia</b>: no se completa con selecciones de menor confianza"}</p>`:`<p class="sub">Ninguna selección llega al ${pct(cfg.p)}.</p>`}`};
- return card("Crear apuesta",`Selecciones respaldadas por los modelos (colectivos validados e individuales de jugadores). Calculado ${fmtF(v.at)} · alineación ${esc(v.fuente)} · versión ${v.version==="recalculado"?"recalculada":"original"}.`,
-  bloque(ESPEC_CREAR.modalidades[0],v.cfg.m1,"m1")+bloque(ESPEC_CREAR.modalidades[1],v.cfg.m2,"m2")
-  +`<p class="sub" style="margin:6px 0 0"><b>Limitación:</b> la probabilidad conjunta de 3–10 selecciones del mismo partido no está validada. El producto supone independencia, que solo se ha comprobado entre jugadores distintos; no es una cuota real de bet365. Las cuotas reales aparecen solo cuando la fuente las tiene.</p>
-   <details class="pw381"><summary>Ajustar modalidades</summary><div class="cfg385"><label>M1 ≥ <input data-c39="m1p" inputmode="decimal" value="${Math.round(v.cfgActual.m1.p*100)}"> %</label><label>cuota ≥ <input data-c39="m1q" inputmode="decimal" value="${v.cfgActual.m1.q}"></label><label>M2 ≥ <input data-c39="m2p" inputmode="decimal" value="${Math.round(v.cfgActual.m2.p*100)}"> %</label><label>cuota ≥ <input data-c39="m2q" inputmode="decimal" value="${v.cfgActual.m2.q}"></label></div><p class="sub">Afecta a los partidos que aún no tienen selección guardada. Las guardadas no cambian.</p></details>`);
+  const dep=S.sel.filter(x=>x.dep&&x.dep.length).length;
+  return`<section class="card ca-mod"><div class="ca-h"><h3>${esc(M.nombre)}</h3><span class="ca-b ${S.alcanza?"si":"no"}">${S.alcanza?"Alcanza la referencia":"No alcanza la referencia"}</span></div>
+   <p class="ca-c">Confianza individual ≥ ${pct(cfg.p)} · referencia ≥ ${n2(cfg.q)}</p>
+   ${S.sel.length?`<ol class="ca-l">${S.sel.map((x,i)=>fila(x,res?.[k]?.[i])).join("")}</ol>
+   <div class="ca-res"><span>${S.sel.length} ${S.sel.length===1?"selección":"selecciones"}${dep?` · ${dep} con dependencia`:""}</span><span>Producto de cuotas <b>${n2(S.producto)}</b></span></div>
+   ${S.alcanza?"":`<p class="ca-a">No hay suficientes selecciones válidas para llegar a ${n2(cfg.q)}: no se rellena con otras de menos confianza.</p>`}`
+   :`<p class="ca-a">Ningún mercado llega al ${pct(cfg.p)} en este partido. No se fuerzan selecciones.</p>`}
+   ${S.extra&&S.extra.length?`<details class="ca-x"><summary>${S.extra.length===1?"Otro candidato que supera":"Otros "+S.extra.length+" candidatos que superan"} el umbral (no incluidos)</summary><ol class="ca-l">${S.extra.map(x=>fila(x,null)).join("")}</ol></details>`:""}</section>`};
+ const nInd=v.diag?v.diag.mercados_individuales_evaluados:null,nCol=v.diag?v.diag.mercados_colectivos_evaluados:null,nJ=v.diag?v.diag.jugadores_por_equipo.reduce((s,d)=>s+d.evaluados,0):null;
+ return`<section class="card ca"><div class="ca-h"><h3>Crear apuesta</h3><small class="dim">${v.version==="recalculado"?"recalculada":"original"} · ${fmtF(v.at)}</small></div>
+  <p class="ca-c">Alineación ${esc(v.fuente)}${nJ!=null?` · ${nJ} jugadores · ${nInd} mercados individuales y ${nCol} colectivos evaluados`:""}</p></section>`
+  +bloque(ESPEC_CREAR.modalidades[0],v.cfg.m1,"m1")+bloque(ESPEC_CREAR.modalidades[1],v.cfg.m2,"m2")
+  +`<details class="card ca-av"><summary>Avisos estadísticos</summary><ul>
+   <li>La probabilidad de cada fila es individual. La conjunta de 3–10 selecciones del mismo partido <b>no está validada</b>.</li>
+   <li>El producto de cuotas supone independencia: es una referencia teórica, no la cuota de bet365.</li>
+   <li>«Dependiente»: la selección está relacionada con otra de la lista. Lo incompatible o redundante se descarta.</li>
+   <li>Jugadores: un solo mercado por jugador. La probabilidad grande incluye que no juegue (entonces cuenta como no ocurrido) y es la que decide la selección. «Si es titular» es solo informativa.</li>
+   <li>Cuota «real» solo cuando la fuente la tiene; si no, «teórica» = 1 / probabilidad.</li>
+   <li>Tarjetas del equipo o del partido: amarilla 1 y roja 2, como en el resto de la app.</li></ul>
+   <div class="cfg385"><label>M1 ≥ <input data-c39="m1p" inputmode="decimal" value="${Math.round(v.cfgActual.m1.p*100)}"> %</label><label>ref. ≥ <input data-c39="m1q" inputmode="decimal" value="${v.cfgActual.m1.q}"></label><label>M2 ≥ <input data-c39="m2p" inputmode="decimal" value="${Math.round(v.cfgActual.m2.p*100)}"> %</label><label>ref. ≥ <input data-c39="m2q" inputmode="decimal" value="${v.cfgActual.m2.q}"></label></div><p class="sub">Los ajustes afectan a los partidos sin selección guardada.</p></details>`;
 }
 return {UEFA,LIGAS8,CINCO,esUEFA,init,listo,filasUEFA,datosUEFA,equipoId,equipoDoc,actualizaEU,previsionUEFA,seleccionUEFA,resuelveUEFA,pestanasUEFA,
- leeVersion,guardaVersion,listaVersiones,claveV,jugadoresHTML,alineacionesHTML,apiLineups,factoresRemates,bajasHTML,crearApuestaHTML,ESPEC_CREAR,importancia,cfgCrear,guardaCfgCrear,mercadosJugadores,seleccionCrear,aplicaPost,nombreMercado,estadoEU:()=>estadoEU};
+ leeVersion,guardaVersion,listaVersiones,claveV,jugadoresHTML,alineacionesHTML,apiLineups,factoresRemates,bajasHTML,crearApuestaHTML,ESPEC_CREAR,importancia,cfgCrear,guardaCfgCrear,mercadosJugadores,seleccionCrear,diagCrear,colectivo,relacion,aplicaPost,nombreMercado,estadoEU:()=>estadoEU};
 })();
