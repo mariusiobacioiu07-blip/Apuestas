@@ -17,6 +17,11 @@ button[disabled]{opacity:.5}label{display:flex;gap:8px;align-items:center;margin
 <label><input type="checkbox" id="usaPitch" checked> PitchAPI (unas 120 peticiones del límite diario de 15.000)</label>
 <label><input type="checkbox" id="usaAF" checked> API-Football (unas 40 peticiones del límite diario de 100)</label>
 <p class="mute" id="claves">Buscando claves…</p>
+<div id="manual" hidden>
+<p class="mute">Si una clave no aparece (por ejemplo, porque usas la app desde el icono de la pantalla de inicio, que guarda sus datos aparte de Safari), pégala aquí. Solo se usa en esta ejecución: no se guarda ni aparece en el informe.</p>
+<label style="display:block">PitchAPI <input id="kp" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:inherit;padding:8px;border:1px solid #dbe3ee;border-radius:10px" placeholder="pk_live_…"></label>
+<label style="display:block">API-Football <input id="ka" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:inherit;padding:8px;border:1px solid #dbe3ee;border-radius:10px" placeholder="clave de API-Football"></label>
+</div>
 <button id="go" disabled>Ejecutar diagnóstico</button>
 <div id="salida"></div>
 </div>
@@ -31,9 +36,19 @@ const $=id=>document.getElementById(id),L=[];
 const log=(...a)=>{const s=a.join(" ");L.push(s);$("log").textContent+=s+"\n";$("log").scrollTop=1e9};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 const RAW={pitch:{},af:{}};
-const R={version:"diag-3.0 (V39.1)",fecha:new Date().toISOString(),navegador:navigator.userAgent,pitch:{},apifootball:{},notas:[]};
-let KP="",KA="";
+const R={version:"diag-3.1 (V39.1)",fecha:new Date().toISOString(),navegador:navigator.userAgent,pitch:{},apifootball:{},notas:[]};
+let KP="",KA="";const ORIG={pitch:"",af:""};
+function pintaClaves(){
+ $("claves").innerHTML=`PitchAPI: <b>${KP?"clave encontrada":"no encontrada"}</b> · API-Football: <b>${KA?"clave encontrada":"no encontrada"}</b>`;
+ $("manual").hidden=!!(KP&&KA);$("usaAF").checked=!!KA;
+}
 // ---- claves: las mismas ubicaciones que usa la app (solo lectura) ----
+function leeIDB(clave){return new Promise(res=>{
+ try{const o=indexedDB.open("pronosticos22");
+  o.onupgradeneeded=()=>{o.transaction.abort();res("")};
+  o.onsuccess=()=>{try{const db=o.result;if(!db.objectStoreNames.contains("datos")){db.close();return res("")}
+   const q=db.transaction("datos","readonly").objectStore("datos").get(clave);q.onsuccess=()=>{db.close();res(typeof q.result==="string"?q.result:"")};q.onerror=()=>{db.close();res("")}}catch{res("")}};
+  o.onerror=()=>res("")}catch{res("")}})}
 function claveAF(){return new Promise(res=>{
  try{const o=indexedDB.open("pronosticos22");
   o.onupgradeneeded=()=>{o.transaction.abort();res("")}; // no existe: no se crea nada
@@ -42,9 +57,9 @@ function claveAF(){return new Promise(res=>{
   o.onerror=()=>res("")}catch{res("")}})}
 (async()=>{
  try{KP=localStorage.getItem("pitch23")||""}catch{}
+ ORIG.pitch=KP?"guardada (localStorage)":"";if(!KP){KP=await leeIDB("local-key24");if(KP)ORIG.pitch="guardada (IndexedDB de la app)"}
  KA=await claveAF();if(!KA){try{const v=JSON.parse(localStorage.getItem("afKey32"));if(typeof v==="string")KA=v}catch{}}
- $("claves").textContent=`PitchAPI: ${KP?"clave encontrada":"sin clave en este navegador (se probará la del servidor)"} · API-Football: ${KA?"clave encontrada":"sin clave"}`;
- if(!KA)$("usaAF").checked=false;
+ pintaClaves();
  $("go").disabled=false;
 })();
 // ---- PitchAPI: directo y, si el navegador lo bloquea (CORS), por la función api/diag del mismo dominio ----
@@ -250,6 +265,9 @@ function comprobaciones(){
  log("Comprobaciones:",JSON.stringify(R.comprobaciones));
 }
 $("go").onclick=async()=>{
+ const kp=$("kp").value.trim(),ka=$("ka").value.trim();if(kp){KP=kp;ORIG.pitch="pegada en esta ejecución"}if(ka){KA=ka;ORIG.af="pegada en esta ejecución"}pintaClaves();
+ if(KA&&!ORIG.af)ORIG.af="guardada en la app";R.origen_claves={pitch:ORIG.pitch||"ninguna",apifootball:ORIG.af||"ninguna"};
+ if(!KP&&!KA){$("salida").textContent="No hay ninguna clave: pega al menos una arriba y vuelve a pulsar.";return}
  $("go").disabled=true;$("salida").textContent="";
  try{
   if($("usaPitch").checked)await diagPitch().catch(e=>{R.pitch.error=String(e);log("Error PitchAPI",e)});
