@@ -271,7 +271,7 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
 <select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option><option value="8">V39 (V38 + mejoras validadas + Europa)</option></select>
 <p class="mute" id="explain34"></p>
-<p class="mute" id="version36">Versión de la app: V39.5</p>
+<p class="mute" id="version36">Versión de la app: V39.5 (copas)</p>
 <details><summary>Exportar auditoría estadística</summary>
 <label>Comparación<select id="eng34"><option value="-1">Los ocho motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select></label>
 <label>Periodo<select id="days34"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
@@ -701,8 +701,8 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
-<script src="v39_modulos.js?v=3952"></script>
-<script src="v39app.js?v=3952"></script>
+<script src="v39_modulos.js?v=3953"></script>
+<script src="v39app.js?v=3954"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
 {
@@ -713,7 +713,7 @@ const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
 // Solo PitchAPI: calendario, resultados y estadísticas por partido bajo demanda. Se guardan para el siguiente arranque.
 const PAISES392={DEN:"Dinamarca",CZE:"Chequia",SVK:"Eslovaquia",GER:"Alemania",ISL:"Islandia",SUI:"Suiza",BEL:"Bélgica",NED:"Holanda",CRO:"Croacia",IND:"India",JPN:"Japón",KOR:"Corea del Sur",ISR:"Israel",USA:"EE. UU.",BRA:"Brasil",EGY:"Egipto",CAN:"Canadá",RSA:"Sudáfrica",UAE:"Emiratos Árabes",QAT:"Catar",KSA:"Arabia Saudí",CHN:"China",SRB:"Serbia",THA:"Tailandia",LVA:"Letonia",INT:"Internacional",ESP:"España",ENG:"Inglaterra",ITA:"Italia",FRA:"Francia",POR:"Portugal",SCO:"Escocia",TUR:"Turquía",GRE:"Grecia",AUT:"Austria",NOR:"Noruega",SWE:"Suecia",FIN:"Finlandia",POL:"Polonia",ROU:"Rumanía",RUS:"Rusia",IRL:"Irlanda",BUL:"Bulgaria",HUN:"Hungría",SVN:"Eslovenia",UKR:"Ucrania",CYP:"Chipre",WAL:"Gales",NIR:"Irlanda del Norte",MEX:"México",ARG:"Argentina",PER:"Perú",COL:"Colombia",CHI:"Chile",ECU:"Ecuador",PAR:"Paraguay",BOL:"Bolivia",VEN:"Venezuela",URU:"Uruguay",AUS:"Australia",MAR:"Marruecos",TUN:"Túnez",ALG:"Argelia",NGA:"Nigeria"};
 const DIN392=(()=>{try{const x=JSON.parse(localStorage.getItem("din392")||"{}");return x&&typeof x==="object"?x:{}}catch{return {}}})();
-const codigo392=id=>"Z"+String(id).replace(/^l_/,"").replace(/[^A-Za-z0-9]/g,"").slice(0,12);
+const codigo392=id=>"Z"+String(id).replace(/^[a-z]_/,"").replace(/[^A-Za-z0-9]/g,"").slice(0,12);
 const nombre392=x=>`${PAISES392[x.pais]||x.pais||"Otras"} · ${x.nombre||"Competición "+x.id}`;
 const NUEVAS392=Object.fromEntries(Object.entries(DIN392).map(([c,x])=>[c,nombre392(x)]));
 const catalogo30={...AM28,...AP30,...NUEVAS392};
@@ -1367,11 +1367,13 @@ async function candidatosCrear39(m,oficial,diagEq){
  if(uefa){const v=ULT.orig;for(const x of (v?.lista||[]))if(x.estado==="validado")out.push(col(x.t,x.p,null,x.k))}
  else for(const cc of (ULT.cand39||[])){const k=mercado33(cc[0],cc[4],m.h,m.a),q=k&&ULT.q39?.[k];out.push(col(cc[0],cc[1],q))}
  const rows=(CACHE[c]||[]).filter(r=>r.t<m.t);
+ const docs39=[];for(const eq of [m.h,m.a])docs39.push(V39APP.aplicaPost(await V39APP.equipoDoc(eq,c).catch(()=>null),await post39(c,eq)));
+ const tac39=oficial?V39APP.tacticoPartido(docs39,oficial):[null,null];
  for(const [eq,riv,loc,i] of [[m.h,m.a,true,0],[m.a,m.h,false,1]]){
-  const doc=V39APP.aplicaPost(await V39APP.equipoDoc(eq,c).catch(()=>null),await post39(c,eq));
+  const doc=docs39[i];
   if(!doc){diagEq&&diagEq.push({equipo:eq,plantilla:0,evaluados:0,motivo:"sin datos de jugadores para este equipo"});continue}
   let of=null;if(oficial&&oficial[i]){const ids=V39APP.apiLineups([oficial[i]])[0];if(ids){of=new Set(V39.V39N.asigna(ids.nombres,doc.jugadores.map(j=>({id:j.id,nombre:j.n}))).filter(Boolean))}}
-  out.push(...V39APP.mercadosJugadores(doc,rows,eq,riv,loc,m.t,of,diagEq));
+  out.push(...V39APP.mercadosJugadores(doc,rows,eq,riv,loc,m.t,of,diagEq,undefined,of?tac39[i]:null));
  }
  return out;
 }
@@ -1558,13 +1560,13 @@ async function preparaReconstruccion393(m,motor,engine){
   colectivos=elegibles.map(x=>[x[0],x[1],null]);
  }
  const diag=[],cs=colectivos.map(([t,p,k])=>({t,p,k,q:null,tipo:"colectivo",...V39APP.colectivo(t,m.h,m.a)}));
- const cobertura=[];
+ const cobertura=[],tac39=fuente==="PitchAPI"?V39APP.tacticoPartido(estados,al):[null,null];
  for(const [i,eq] of [m.h,m.a].entries()){
   const doc=estados[i],nombres=al[i].names;
   const idsOf=V39.V39N.asigna(nombres,doc.jugadores.map(j=>({id:j.id,nombre:j.n})));
   const set=new Set(idsOf.filter(Boolean)),faltan=nombres.filter((_,k)=>!idsOf[k]);
   cobertura.push({equipo:eq,sin_historial:faltan,partidos_reproducidos:actualizaciones[i].length,lagunas_archivo:D.eq[ids[i]]?.faltan||[]});
-  cs.push(...V39APP.mercadosJugadores(doc,rows,eq,i?m.h:m.a,i===0,m.t,set,diag,D.r));
+  cs.push(...V39APP.mercadosJugadores(doc,rows,eq,i?m.h:m.a,i===0,m.t,set,diag,D.r,tac39[i]));
  }
  if(!colectivos.length||diag.some(x=>!x.mercados))return {motivo:"Falta historial de los titulares identificados de uno o ambos equipos."};
  const v=montaCrear393(m,"oficial · "+fuente,"reconstruido_oficial",cs,diag);
@@ -2879,22 +2881,23 @@ function revisar(c){
 }
 // V39.2 · registro de competiciones detectadas (catálogo de PitchAPI y partidos del día de ligas o copas desconocidas)
 function registra392(x,origen){
- if(!x||!/^l_[A-Za-z0-9_-]{3,24}$/.test(x.id||""))return null;
+ if(!x||!/^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$/.test(String(x.id||"")))return null; // V39.5: copas con id sin «l_»
  const ya=Object.keys(DIN392).find(c=>DIN392[c].id===x.id);if(ya)return ya;if(CODES[x.id])return CODES[x.id];
- const c=codigo392(x.id);DIN392[c]={id:x.id,nombre:x.nombre||"",pais:x.pais||"",temporadas:x.temporadas||[],origen,desde:new Date().toISOString().slice(0,10)};
+ const c=codigo392(x.id);DIN392[c]={id:String(x.id),nombre:x.nombre||"",pais:x.pais||"",tipo:x.tipo||"",temporadas:x.temporadas||[],origen,desde:new Date().toISOString().slice(0,10)};
  const n=nombre392(DIN392[c]);NUEVAS392[c]=n;catalogo30[c]=n;NOMBRE[c]=n;CODES[x.id]=c;LIGAS.push([c,n]);
  try{localStorage.setItem("din392",JSON.stringify(DIN392))}catch{}
  return c;
 }
 let descubre392at=0;
 async function descubre392(){
- if(Date.now()-descubre392at<30*MIN)return;descubre392at=Date.now();
+ if(Date.now()-descubre392at<30*MIN)return;descubre392at=Date.now();let dias392=0;
  const cat=await api22("nuevas","x",DAY);for(const x of (Array.isArray(cat)?cat:[]))registra392(x,"catálogo");
  // partidos de hoy, mañana, ayer y pasado de competiciones que no están en el catálogo (p. ej. copas): se registran y se incorporan
  const hoy=diaLocal(Date.now());
- for(const j of [0,1,-1,2]){const L=await api22("dia",isoLocal(desplaza31(hoy,j)),j<0?12*3600e3:30*MIN);if(!Array.isArray(L))continue;
+ for(const j of [0,1,-1,2]){const L=await api22("dia",isoLocal(desplaza31(hoy,j)),j<0?12*3600e3:30*MIN);if(!Array.isArray(L))continue;dias392++;
   const toc=new Set();for(const r of L){const c=registra392(r.liga,"partidos del día");if(c){toc.add(c);if(!ligaFD[c]){ligaFD[c]=[];listaFD[c]=[]}}}
   incorporar(L.map(r=>({...r,code:undefined})));for(const c of toc){fusion(c)}}
+ if(dias392<4)descubre392at=Date.now()-25*MIN; // V39.5: algún día sin respuesta (límite o red) → nuevo intento en 5 min
  listado();
 }
 async function agenda(force=false){
@@ -3147,7 +3150,8 @@ function buscaFija(c,m){
 }
 // V39.2 · competición detectada sin historial suficiente: se muestra el partido y los datos disponibles, sin probabilidades
 const MIN392={equipo:10,liga:80};
-const copa392=c=>/\b(?:cup|copa|pokal|beker|coupe|coppa|ta[çc]a|cupa|kupa|kupok|supercopa|supercup|trophy|shield|troph[ée]e|world cup|mundial|play.?offs?)\b/i.test(DIN392[c]?.nombre||"");
+// V39.5 · eliminatorias: también nombres compuestos (DFB-Pokal, Supercoppa, Supertaça, Carabao/EFL/League Cup…) y el tipo del proveedor
+const copa392=c=>/(?:cup|copa|coppa|pokal|beker|coupe|ta[çc]a|cupa|kupa|kupok|puchar|pohar|kupas|bikar|supercopa|supercoppa|superpokal|superta[çc]a|supercup|super ?cup|troph|shield|play.?offs?|knock.?out|carabao|efl trophy)/i.test(DIN392[c]?.nombre||"")||/cup|knock|copa|playoff|eliminat/i.test(DIN392[c]?.tipo||"");
 const aptoPred393=(c,m)=>!DIN392[c]||suficiente392(c,m).ok;
 function suficiente392(c,m){
  if(copa392(c))return {ok:false,copa:true};

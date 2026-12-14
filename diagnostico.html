@@ -23,7 +23,7 @@ button[disabled]{opacity:.5}label{display:flex;gap:8px;align-items:center;margin
 <label style="display:block">PitchAPI <input id="kp" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:inherit;padding:8px;border:1px solid #dbe3ee;border-radius:10px" placeholder="pk_live_…"></label>
 <label style="display:block">API-Football <input id="ka" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:inherit;padding:8px;border:1px solid #dbe3ee;border-radius:10px" placeholder="clave de API-Football"></label>
 </div>
-<button id="go" disabled>Ejecutar diagnóstico</button> <button id="go2" disabled>Comprobar solo competiciones (V39.2)</button>
+<button id="go" disabled>Ejecutar diagnóstico</button> <button id="go2" disabled>Comprobar solo competiciones (V39.2)</button> <button id="go3" disabled>Partidos de hoy y mañana · copas (V39.5)</button>
 <div id="salida"></div>
 </div>
 <div class="card"><div id="log"></div></div>
@@ -61,7 +61,7 @@ function claveAF(){return new Promise(res=>{
  ORIG.pitch=KP?"guardada (localStorage)":"";if(!KP){KP=await leeIDB("local-key24");if(KP)ORIG.pitch="guardada (IndexedDB de la app)"}
  KA=await claveAF();if(!KA){try{const v=JSON.parse(localStorage.getItem("afKey32"));if(typeof v==="string")KA=v}catch{}}
  pintaClaves();
- $("go").disabled=false;$("go2").disabled=false;
+ $("go").disabled=false;$("go2").disabled=false;$("go3").disabled=false;
 })();
 // ---- PitchAPI: directo y, si el navegador lo bloquea (CORS), por la función api/diag del mismo dominio ----
 let viaPitch=null,nP=0;
@@ -254,6 +254,29 @@ async function cobertura392(){
  }
  log("Competiciones nuevas con estadísticas:",Object.values(C.estadisticas_nuevas).filter(x=>x.tiros).length,"de",nuevas.length);
 }
+// ---- V39.5 · copas: qué devuelve PitchAPI hoy y mañana y si la app puede incorporarlo ----
+const COPA395=/(?:cup|copa|coppa|pokal|beker|coupe|ta[çc]a|cupa|kupa|kupok|puchar|pohar|bikar|supercopa|supercoppa|superpokal|superta[çc]a|supercup|super ?cup|troph|shield|play.?offs?|knock.?out|carabao)/i;
+async function copas395(){
+ const C=R.copas_v395={dias:{},catalogo_copas:[]};log("— V39.5 · partidos de hoy y mañana y copas —");
+ const [sl,l0]=await pitchLento("leagues");const L0=datos(l0),ligas=(Array.isArray(L0)?L0:Array.isArray(L0?.leagues)?L0.leagues:[]);
+ C.catalogo={estado:sl,total:ligas.length};C.catalogo_copas=ligas.filter(x=>COPA395.test(x.name||"")).map(x=>({id:x.id,nombre:x.name,pais:x.country_code||x.country||null}));
+ log("Catálogo:",ligas.length,"competiciones · con nombre de copa:",C.catalogo_copas.length,C.catalogo_copas.map(x=>x.nombre).join(", "));
+ const madrid=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid"}).format(d);
+ const html=[];
+ for(const j of [0,1]){const d=madrid(new Date(Date.now()+j*864e5));
+  const [st,r]=await pitchLento("date/"+d+"?status=all");const x=datos(r),M=Array.isArray(x)?x:Array.isArray(x?.matches)?x.matches:[];
+  const por={};
+  for(const m of M){const c=m.league||m.competition||m.tournament||{},id=String(c.id??m.league_id??m.competition_id??"?");
+   const e=por[id]||(por[id]={id,nombre:c.name||m.league_name||m.competition_name||null,pais:c.country_code||c.country||null,tipo:c.type||c.category||c.format||null,partidos:0,
+     id_aceptado:/^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$/.test(id),id_aceptado_antes:/^l_[A-Za-z0-9_-]{3,24}$/.test(id),copa:COPA395.test(c.name||""),en_catalogo:ligas.some(y=>String(y.id)===id),
+     ya_en_la_app:CONOCIDAS392.has(id),claves_competicion:Object.keys(c),ejemplo:[]});
+   e.partidos++;if(e.ejemplo.length<3)e.ejemplo.push(`${m.home_team?.name||"?"} – ${m.away_team?.name||"?"} · ${m.time_utc||"?"} · ${m.status||"?"} · ${m.id||"sin id"}`)}
+  C.dias[d]={estado:st,partidos:M.length,claves_partido:M[0]?Object.keys(M[0]):[],competiciones:Object.values(por).sort((a,b)=>b.partidos-a.partidos)};
+  log(d,"· estado",st,"·",M.length,"partidos ·",Object.keys(por).length,"competiciones · copas:",Object.values(por).filter(e=>e.copa).map(e=>`${e.nombre} (${e.partidos})`).join(", ")||"ninguna");
+  html.push(`<h3 style="margin:10px 0 4px">${d} · ${st===200?M.length+" partidos":"error "+st}</h3><ul style="margin:0;padding-left:18px">`+Object.values(por).sort((a,b)=>Number(b.copa)-Number(a.copa)||b.partidos-a.partidos).map(e=>`<li>${e.copa?"<b>[copa]</b> ":""}${(e.nombre||"sin nombre").replace(/</g,"&lt;")} · ${e.pais||""} · ${e.partidos} · id ${e.id_aceptado?"aceptado":"<b>no aceptado</b>"}${e.id_aceptado_antes?"":" (antes se descartaba)"}${e.ya_en_la_app?" · ya en la app":""}</li>`).join("")+"</ul>");
+ }
+ const out=document.createElement("div");out.innerHTML=html.join("");$("salida").append(out);
+}
 async function diagV39(){
  const V=R.app_v39={};log("— Funciones V39 (api/v39) —");
  const [s0,c]=await v39("uefa","uefa");V.catalogo={estado:s0,ids:c?.data||null,error:c?.error||null};log("Catálogo UEFA",s0,JSON.stringify(c?.data||c?.error||null));
@@ -300,14 +323,14 @@ function comprobaciones(){
   "Correcciones posteriores":R.correcciones&&R.correcciones.comparados?(R.correcciones.con_cambios?"DETECTADAS: "+R.correcciones.con_cambios+" partidos":"OK · sin cambios en "+R.correcciones.comparados+" partidos"):"Pendiente de la segunda ejecución"};
  log("Comprobaciones:",JSON.stringify(R.comprobaciones));
 }
-let SOLO392=false;
+let SOLO392=false,SOLOCOPAS=false;
 $("go").onclick=async()=>{
  const kp=$("kp").value.trim(),ka=$("ka").value.trim();if(kp){KP=kp;ORIG.pitch="pegada en esta ejecución"}if(ka){KA=ka;ORIG.af="pegada en esta ejecución"}pintaClaves();
  if(KA&&!ORIG.af)ORIG.af="guardada en la app";R.origen_claves={pitch:ORIG.pitch||"ninguna",apifootball:ORIG.af||"ninguna"};
  if(!KP&&!KA){$("salida").textContent="No hay ninguna clave: pega al menos una arriba y vuelve a pulsar.";return}
  $("go").disabled=true;$("salida").textContent="";
  try{
-  if(!SOLO392){
+  if(!SOLO392&&!SOLOCOPAS){
   if($("usaPitch").checked)await diagPitch().catch(e=>{R.pitch.error=String(e);log("Error PitchAPI",e)});
   if($("usaAF").checked&&KA)await diagAF().catch(e=>{R.apifootball.error=String(e);log("Error API-Football",e)});
   if(Object.keys(RAW.af).length)await equivalencia().catch(e=>{R.equivalencia={error:String(e)};log("Error equivalencia",e)});
@@ -316,8 +339,9 @@ $("go").onclick=async()=>{
   // las pruebas anteriores agotan el límite por minuto de PitchAPI: pausa antes de la cobertura
   if($("usaPitch").checked){log("Pausa de 65 s para no superar el límite por minuto de PitchAPI…");await new Promise(r=>setTimeout(r,65000))}
   }
-  if($("usaPitch").checked)await cobertura392().catch(e=>{R.cobertura_v392={error:String(e)};log("Error cobertura V39.2",e)});
-  if(!SOLO392)comprobaciones();
+  if(SOLOCOPAS)await copas395().catch(e=>{R.copas_v395={error:String(e)};log("Error copas V39.5",e)});
+  else if($("usaPitch").checked)await cobertura392().catch(e=>{R.cobertura_v392={error:String(e)};log("Error cobertura V39.2",e)});
+  if(!SOLO392&&!SOLOCOPAS)comprobaciones();
   R.registro=L;
   const txt=JSON.stringify(R,null,1);
   if(KP&&txt.includes(KP)||KA&&txt.includes(KA))throw Error("el informe contenía una clave: no se genera"); // salvaguarda
@@ -326,8 +350,9 @@ $("go").onclick=async()=>{
   const a=document.createElement("a");a.className="b";a.href=URL.createObjectURL(blob);a.download=n;a.textContent=`Guardar ${n} · ${(blob.size/1024).toFixed(0)} KB`;$("salida").append(a);
   if(navigator.canShare){const f=new File([blob],n,{type:"application/zip"});if(navigator.canShare({files:[f]})){const b=document.createElement("button");b.textContent="Compartir el ZIP";b.onclick=()=>navigator.share({files:[f]}).catch(()=>{});$("salida").append(b)}}
   log("Listo.");
- }catch(e){log("No se pudo terminar:",e.message||e)}finally{$("go").disabled=false;SOLO392=false}
+ }catch(e){log("No se pudo terminar:",e.message||e)}finally{$("go").disabled=false;SOLO392=false;SOLOCOPAS=false}
 };
 
 $("go2").onclick=()=>{SOLO392=true;R.solo_cobertura=true;$("go").onclick()};
+$("go3").onclick=()=>{SOLOCOPAS=true;R.solo_copas=true;$("go").onclick()};
 </script></body></html>
