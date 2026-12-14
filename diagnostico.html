@@ -23,7 +23,7 @@ button[disabled]{opacity:.5}label{display:flex;gap:8px;align-items:center;margin
 <label style="display:block">PitchAPI <input id="kp" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:inherit;padding:8px;border:1px solid #dbe3ee;border-radius:10px" placeholder="pk_live_…"></label>
 <label style="display:block">API-Football <input id="ka" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:inherit;padding:8px;border:1px solid #dbe3ee;border-radius:10px" placeholder="clave de API-Football"></label>
 </div>
-<button id="go" disabled>Ejecutar diagnóstico</button>
+<button id="go" disabled>Ejecutar diagnóstico</button> <button id="go2" disabled>Comprobar solo competiciones (V39.2)</button>
 <div id="salida"></div>
 </div>
 <div class="card"><div id="log"></div></div>
@@ -37,7 +37,7 @@ const $=id=>document.getElementById(id),L=[];
 const log=(...a)=>{const s=a.join(" ");L.push(s);$("log").textContent+=s+"\n";$("log").scrollTop=1e9};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 const RAW={pitch:{},af:{}};
-const R={version:"diag-3.5 (V39.2)",fecha:new Date().toISOString(),navegador:navigator.userAgent,pitch:{},apifootball:{},notas:[]};
+const R={version:"diag-3.6 (V39.2)",fecha:new Date().toISOString(),navegador:navigator.userAgent,pitch:{},apifootball:{},notas:[]};
 let KP="",KA="";const ORIG={pitch:"",af:""};
 function pintaClaves(){
  $("claves").innerHTML=`PitchAPI: <b>${KP?"clave encontrada":"no encontrada"}</b> · API-Football: <b>${KA?"clave encontrada":"no encontrada"}</b>`;
@@ -61,7 +61,7 @@ function claveAF(){return new Promise(res=>{
  ORIG.pitch=KP?"guardada (localStorage)":"";if(!KP){KP=await leeIDB("local-key24");if(KP)ORIG.pitch="guardada (IndexedDB de la app)"}
  KA=await claveAF();if(!KA){try{const v=JSON.parse(localStorage.getItem("afKey32"));if(typeof v==="string")KA=v}catch{}}
  pintaClaves();
- $("go").disabled=false;
+ $("go").disabled=false;$("go2").disabled=false;
 })();
 // ---- PitchAPI: directo y, si el navegador lo bloquea (CORS), por la función api/diag del mismo dominio ----
 let viaPitch=null,nP=0;
@@ -230,23 +230,26 @@ async function v39(op,id){
 const CONOCIDAS392=new Set("l_0ErfuF l_3kyHLd l_4WFCIZ l_4DWyTT l_0ahLw8 l_1W6idJ l_0ALvwF l_0jy5yE l_1Isor4 l_3hvsne l_3FJFUl l_0275VP l_4H43wr l_4QexZg l_2L6d1F l_0S1uaf l_3xwVF2 l_1LMdEO l_49Zmno l_0uqFK8 l_1XsMdH l_3zsMpo l_4d6Bwl l_214sqK l_0kSJLz l_2Mh0jT l_3Ci5Cg l_1eJSA7 l_0bfbkO l_38d9HA l_2WZ2tt".split(" "));
 const AMERICA392=new Set(["PER|liga1","MEX|ligamx","ARG|ligaprofesional","USA|mls","BRA|seriea","COL|primeraa","CHI|ligadeprimera","ECU|seriea","PAR|divisionprofesional","BOL|primeradivision","VEN|primeradivision","JPN|jleague","AUS|aleague"]);
 const nn392=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+// llamadas espaciadas (≈40 por minuto) y, si PitchAPI responde 429, espera un minuto y repite una vez
+async function pitchLento(path){await new Promise(r=>setTimeout(r,1500));let x=await pitch(path);
+ if(x[0]===429){log("Límite de PitchAPI: espero 65 s…");await new Promise(r=>setTimeout(r,65000));x=await pitch(path)}return x}
 async function cobertura392(){
  const C=R.cobertura_v392={dias:{},competiciones_dia:{},estadisticas_nuevas:{}};log("— V39.2 · cobertura de competiciones —");
- const [sl,l0]=await pitch("leagues");const L0=datos(l0),ligas=(Array.isArray(L0)?L0:Array.isArray(L0?.leagues)?L0.leagues:[]);
+ const [sl,l0]=await pitchLento("leagues");const L0=datos(l0),ligas=(Array.isArray(L0)?L0:Array.isArray(L0?.leagues)?L0.leagues:[]);
  const ya=x=>CONOCIDAS392.has(x.id)||AMERICA392.has(String(x.country_code||"").toUpperCase()+"|"+nn392(x.name));
  const nuevas=ligas.filter(x=>!ya(x));C.catalogo={total:ligas.length,ya_en_la_app:ligas.length-nuevas.length,nuevas:nuevas.length};
  const hoy=new Date();
  for(const j of [-1,0,1,2]){const d=new Date(hoy.getTime()+j*864e5).toISOString().slice(0,10);
-  const [st,r]=await pitch("date/"+d+"?status=all");const x=datos(r),M=Array.isArray(x)?x:Array.isArray(x?.matches)?x.matches:[];
+  const [st,r]=await pitchLento("date/"+d+"?status=all");const x=datos(r),M=Array.isArray(x)?x:Array.isArray(x?.matches)?x.matches:[];
   const porLiga={};for(const m of M){const id=m.league?.id||"?";const e=porLiga[id]||(porLiga[id]={n:0,nombre:m.league?.name||null,pais:m.league?.country_code||m.league?.country||null});e.n++}
   const conocidos=M.filter(m=>ya({id:m.league?.id,name:m.league?.name,country_code:m.league?.country_code})).length;
   C.dias[d]={estado:st,partidos:M.length,de_competiciones_ya_incorporadas:conocidos,de_competiciones_nuevas:M.length-conocidos,claves_liga:M[0]?Object.keys(M[0].league||{}):[]};
   for(const [id,e] of Object.entries(porLiga)){const k=C.competiciones_dia[id]||(C.competiciones_dia[id]={nombre:e.nombre,pais:e.pais,partidos:0,en_catalogo:ligas.some(y=>y.id===id),ya_en_la_app:CONOCIDAS392.has(id)});k.partidos+=e.n}
   log(d,": ",M.length," partidos ·",conocidos,"ya incorporados ·",M.length-conocidos,"nuevos")}
  // estadísticas por partido de cada competición nueva (un partido jugado de cada una)
- for(const x of nuevas){const [s1,m1]=await pitch(`leagues/${x.id}/matches?status=played`);const v=datos(m1),M=Array.isArray(v)?v:Array.isArray(v?.matches)?v.matches:[];
+ for(const x of nuevas){const [s1,m1]=await pitchLento(`leagues/${x.id}/matches?status=played`);const v=datos(m1),M=Array.isArray(v)?v:Array.isArray(v?.matches)?v.matches:[];
   const ult=M.slice().sort((a,b)=>String(b.time_utc||"").localeCompare(String(a.time_utc||"")))[0];let claves=[];
-  if(ult){const [s2,st]=await pitch(`matches/${ult.id}/stats`);const d=datos(st);claves=Object.keys((d?.periods?.[0]?.groups||[]).flatMap(g=>g.items||[]).reduce((o,y)=>(o[y.key]=1,o),{}))}
+  if(ult){const [s2,st]=await pitchLento(`matches/${ult.id}/stats`);const d=datos(st);claves=Object.keys((d?.periods?.[0]?.groups||[]).flatMap(g=>g.items||[]).reduce((o,y)=>(o[y.key]=1,o),{}))}
   C.estadisticas_nuevas[x.id]={nombre:x.name,pais:x.country_code,jugados:M.length,tiros:claves.includes("total_shots"),corners:claves.includes("corners"),tarjetas:claves.includes("yellow_cards"),faltas:claves.includes("fouls"),n_claves:claves.length};
  }
  log("Competiciones nuevas con estadísticas:",Object.values(C.estadisticas_nuevas).filter(x=>x.tiros).length,"de",nuevas.length);
@@ -297,19 +300,24 @@ function comprobaciones(){
   "Correcciones posteriores":R.correcciones&&R.correcciones.comparados?(R.correcciones.con_cambios?"DETECTADAS: "+R.correcciones.con_cambios+" partidos":"OK · sin cambios en "+R.correcciones.comparados+" partidos"):"Pendiente de la segunda ejecución"};
  log("Comprobaciones:",JSON.stringify(R.comprobaciones));
 }
+let SOLO392=false;
 $("go").onclick=async()=>{
  const kp=$("kp").value.trim(),ka=$("ka").value.trim();if(kp){KP=kp;ORIG.pitch="pegada en esta ejecución"}if(ka){KA=ka;ORIG.af="pegada en esta ejecución"}pintaClaves();
  if(KA&&!ORIG.af)ORIG.af="guardada en la app";R.origen_claves={pitch:ORIG.pitch||"ninguna",apifootball:ORIG.af||"ninguna"};
  if(!KP&&!KA){$("salida").textContent="No hay ninguna clave: pega al menos una arriba y vuelve a pulsar.";return}
  $("go").disabled=true;$("salida").textContent="";
  try{
+  if(!SOLO392){
   if($("usaPitch").checked)await diagPitch().catch(e=>{R.pitch.error=String(e);log("Error PitchAPI",e)});
   if($("usaAF").checked&&KA)await diagAF().catch(e=>{R.apifootball.error=String(e);log("Error API-Football",e)});
   if(Object.keys(RAW.af).length)await equivalencia().catch(e=>{R.equivalencia={error:String(e)};log("Error equivalencia",e)});
   correcciones();
   if($("usaPitch").checked)await diagV39().catch(e=>{R.app_v39={error:String(e)};log("Error V39",e)});
+  // las pruebas anteriores agotan el límite por minuto de PitchAPI: pausa antes de la cobertura
+  if($("usaPitch").checked){log("Pausa de 65 s para no superar el límite por minuto de PitchAPI…");await new Promise(r=>setTimeout(r,65000))}
+  }
   if($("usaPitch").checked)await cobertura392().catch(e=>{R.cobertura_v392={error:String(e)};log("Error cobertura V39.2",e)});
-  comprobaciones();
+  if(!SOLO392)comprobaciones();
   R.registro=L;
   const txt=JSON.stringify(R,null,1);
   if(KP&&txt.includes(KP)||KA&&txt.includes(KA))throw Error("el informe contenía una clave: no se genera"); // salvaguarda
@@ -318,6 +326,8 @@ $("go").onclick=async()=>{
   const a=document.createElement("a");a.className="b";a.href=URL.createObjectURL(blob);a.download=n;a.textContent=`Guardar ${n} · ${(blob.size/1024).toFixed(0)} KB`;$("salida").append(a);
   if(navigator.canShare){const f=new File([blob],n,{type:"application/zip"});if(navigator.canShare({files:[f]})){const b=document.createElement("button");b.textContent="Compartir el ZIP";b.onclick=()=>navigator.share({files:[f]}).catch(()=>{});$("salida").append(b)}}
   log("Listo.");
- }catch(e){log("No se pudo terminar:",e.message||e)}finally{$("go").disabled=false}
+ }catch(e){log("No se pudo terminar:",e.message||e)}finally{$("go").disabled=false;SOLO392=false}
 };
+
+$("go2").onclick=()=>{SOLO392=true;R.solo_cobertura=true;$("go").onclick()};
 </script></body></html>
