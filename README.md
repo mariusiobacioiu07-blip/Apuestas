@@ -1,3 +1,24 @@
+# Pronósticos de fútbol · V39
+
+## Novedades de V39 (sobre V38.6, que se conserva entera)
+- **Motor V39** en Ajustes (opción nueva; los motores anteriores siguen). En las ligas nacionales calcula exactamente lo mismo que V38 (mismos pronósticos y registros). Añade lo de abajo.
+- **Champions, Europa League y Conference** como competiciones de la lista de inicio, sin pestaña nueva:
+  - fichas con el modelo europeo V39, que se actualiza solo tras cada partido nacional o europeo;
+  - en la Rey y el Top 5 solo entran los mercados validados en Europa; los demás aparecen como «informativo» o no aparecen.
+- **Ficha · Equipos:** jugadores de cada equipo (temporada, temporada anterior, últimos 10 partidos e importancia descriptiva) y bajas y disponibilidad (API-Football y sanciones estimadas).
+- **Ficha · Alineaciones** (pestaña pequeña nueva): estimada por el modelo, probable de la API y oficial confirmada, cada una marcada.
+- **Versiones del pronóstico** (en Resumen):
+  - el original se conserva siempre;
+  - «Recalcular pronósticos» solo funciona con las dos alineaciones oficiales confirmadas y antes del inicio; es una segunda versión, nunca sustituye al original;
+  - selector «Original | Recalculado»;
+  - las dos versiones van a la exportación (`v39_versiones.json`), con id_partido común y evaluación separada.
+- **Crear apuesta:** especificación guardada, pero desactivada (no hay modelo validado para 3–10 selecciones).
+- **Archivos nuevos:**
+  - `v39_modulos.js`, `v39app.js`;
+  - `v39/` (datos: semilla europea, partidos UEFA, jugadores por equipo);
+  - `api/v39.js` (función nueva; no cambia `api/pitch.js`);
+  - `diagnostico.html` y `api/diag.js` (diagnóstico de APIs).
+
 # Pronósticos de fútbol · V38.6
 
 ## Novedades de V38.6

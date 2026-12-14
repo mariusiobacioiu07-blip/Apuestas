@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Diagnóstico de APIs</title>
+<style>
+body{font:16px/1.5 -apple-system,system-ui,sans-serif;margin:0;background:#f4f7fb;color:#13233b}
+main{max-width:640px;margin:0 auto;padding:18px}
+h1{font-size:22px;margin:4px 0 6px}p{margin:6px 0}
+.card{background:#fff;border:1px solid #dbe3ee;border-radius:14px;padding:14px;margin:12px 0}
+button,a.b{display:block;width:100%;font:inherit;font-weight:600;padding:12px;border-radius:12px;border:0;background:#0a5cd5;color:#fff;margin-top:8px;text-align:center;text-decoration:none}
+button[disabled]{opacity:.5}label{display:flex;gap:8px;align-items:center;margin:6px 0}
+#log{font:13px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:45vh;overflow:auto;background:#0f1b2d;color:#d8e6ff;border-radius:12px;padding:10px}
+.mute{color:#5b6b82;font-size:14px}
+</style></head><body><main>
+<h1>Diagnóstico de PitchAPI y API-Football</h1>
+<p class="mute">Herramienta aparte: no cambia la app ni sus datos. Usa las claves que ya guardaste en la app de este mismo dominio; nunca las muestra ni las incluye en el informe.</p>
+<div class="card">
+<label><input type="checkbox" id="usaPitch" checked> PitchAPI (unas 120 peticiones del límite diario de 15.000)</label>
+<label><input type="checkbox" id="usaAF" checked> API-Football (unas 40 peticiones del límite diario de 100)</label>
+<p class="mute" id="claves">Buscando claves…</p>
+<button id="go" disabled>Ejecutar diagnóstico</button>
+<div id="salida"></div>
+</div>
+<div class="card"><div id="log"></div></div>
+</main>
+<script src="pako_deflate.min.js"></script>
+<script src="zip36.js?v=363"></script>
+<script src="v39_modulos.js?v=39004"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),L=[];
+const log=(...a)=>{const s=a.join(" ");L.push(s);$("log").textContent+=s+"\n";$("log").scrollTop=1e9};
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+const RAW={pitch:{},af:{}};
+const R={version:"diag-2.0 (V39 v3)",fecha:new Date().toISOString(),navegador:navigator.userAgent,pitch:{},apifootball:{},notas:[]};
+let KP="",KA="";
+// ---- claves: las mismas ubicaciones que usa la app (solo lectura) ----
+function claveAF(){return new Promise(res=>{
+ try{const o=indexedDB.open("pronosticos22");
+  o.onupgradeneeded=()=>{o.transaction.abort();res("")}; // no existe: no se crea nada
+  o.onsuccess=()=>{try{const db=o.result;if(!db.objectStoreNames.contains("datos")){db.close();return res("")}
+   const q=db.transaction("datos","readonly").objectStore("datos").get("afKey32");q.onsuccess=()=>{db.close();res(typeof q.result==="string"?q.result:"")};q.onerror=()=>{db.close();res("")}}catch{res("")}};
+  o.onerror=()=>res("")}catch{res("")}})}
+(async()=>{
+ try{KP=localStorage.getItem("pitch23")||""}catch{}
+ KA=await claveAF();if(!KA){try{const v=JSON.parse(localStorage.getItem("afKey32"));if(typeof v==="string")KA=v}catch{}}
+ $("claves").textContent=`PitchAPI: ${KP?"clave encontrada":"sin clave en este navegador (se probará la del servidor)"} · API-Football: ${KA?"clave encontrada":"sin clave"}`;
+ if(!KA)$("usaAF").checked=false;
+ $("go").disabled=false;
+})();
+// ---- PitchAPI: directo y, si el navegador lo bloquea (CORS), por la función api/diag del mismo dominio ----
+let viaPitch=null,nP=0;
+async function pitch(path){
+ nP++;await espera(120);
+ const directo=async()=>{const r=await fetch("https://api.pitchapi.dev/v1/"+path,{headers:{"X-API-KEY":KP,Accept:"application/json"},credentials:"omit",referrerPolicy:"no-referrer"});return [r.status,await r.json().catch(()=>null)]};
+ const proxy=async()=>{const r=await fetch("api/diag?path="+encodeURIComponent(path),{method:"POST",headers:KP?{"X-Pitch-Key":KP}:{},credentials:"omit"});return [r.status,await r.json().catch(()=>null)]};
+ if(viaPitch==="directo")return directo();
+ if(viaPitch==="proxy")return proxy();
+ if(KP){try{const x=await directo();viaPitch="directo";return x}catch(e){}}
+ try{const x=await proxy();viaPitch=x[0]===404?"ninguna":"proxy";return x}catch(e){viaPitch="ninguna";return [0,null]}
+}
+const datos=j=>j?.data??j;
+// inventario de claves de un objeto: ruta → nº de veces presente y con valor
+function inventario(obj,base,acc){
+ if(Array.isArray(obj)){for(const x of obj)inventario(x,base+"[]",acc);return acc}
+ if(obj&&typeof obj==="object"){for(const [k,v] of Object.entries(obj))inventario(v,base?base+"."+k:k,acc);return acc}
+ const a=acc[base]||(acc[base]={n:0,conValor:0,ej:null});a.n++;if(obj!==null&&obj!==""&&obj!==undefined){a.conValor++;if(a.ej===null)a.ej=typeof obj==="string"?obj.slice(0,40):obj}
+ return acc}
+// estadísticas por jugador: claves «stat.key» de los grupos, con su relleno
+function statsJugadores(d,acc){
+ const recorre=(x,grupo)=>{if(Array.isArray(x)){for(const y of x)recorre(y,grupo);return}
+  if(x&&typeof x==="object"){
+   if(typeof x.key==="string"&&("value" in x||"stat" in x||"home" in x)){const a=acc[(grupo||"")+":"+x.key]||(acc[(grupo||"")+":"+x.key]={n:0,conValor:0,titulo:x.title||x.name||null});a.n++;const v=x.value??x.stat??null;if(v!==null&&v!=="")a.conValor++;return}
+   for(const [k,v] of Object.entries(x))recorre(v,(x.key&&typeof x.key==="string"&&!("value" in x))?x.key:(k==="stats"||k==="items"?grupo:k))}};
+ recorre(d,"");return acc}
+const BUSCA=/foul|card|yellow|red|shot|target|minute|assist|goal|xg|xa|expected|offside|tackle|sub|injur|suspen|sidelin|position/i;
+const OBJ=[["Premier League",/premier league/i,/^(GB|ENG|EN|UK)/i],["LaLiga",/la ?liga|primera divisi/i,/^(ES|ESP)/i],["Bundesliga",/^bundesliga$/i,/^(DE|GER|DEU)/i],["Serie A",/^serie a$/i,/^(IT|ITA)/i],["Ligue 1",/^ligue 1$/i,/^(FR|FRA)/i],["Champions League",/champions league/i,null],["Europa League",/^(uefa )?europa league$/i,null],["Conference League",/conference league/i,null]];
+async function diagPitch(){
+ const P=R.pitch;P.acceso={};log("— PitchAPI —");
+ const [s0,l0]=await pitch("leagues");P.acceso.leagues=s0;P.via=viaPitch;
+ if(s0!==200){log("PitchAPI no responde",s0,"vía",viaPitch);P.error="leagues "+s0;return}
+ const ligas=datos(l0)||[];P.n_ligas=ligas.length;log(ligas.length,"competiciones disponibles; vía",viaPitch);
+ P.ligas=ligas.map(x=>({id:x.id,nombre:x.name,pais:x.country_code,temporadas:x.seasons}));
+ P.objetivo={};const SJ={},LI={},EV={},AV={};
+ for(const [nom,rx,pais] of OBJ){
+  const c=ligas.filter(x=>rx.test(x.name||"")&&(!pais||pais.test(String(x.country_code||""))));
+  const l=c[0];if(!l){P.objetivo[nom]={encontrada:false};log(nom,": no aparece");continue}
+  const O=P.objetivo[nom]={encontrada:true,id:l.id,nombre:l.name,temporadas:l.seasons};
+  const [s1,m1]=await pitch(`leagues/${l.id}/matches?status=played`);const jug=(datos(m1)||[]);O.jugados_temporada=jug.length;O.estado_partidos=s1;
+  const [s2,m2]=await pitch(`leagues/${l.id}/matches?status=upcoming`);const prox=(datos(m2)||[]);O.proximos=prox.length;
+  // temporada anterior a la más antigua del plan gratis: debería dar PLAN_UPGRADE_REQUIRED
+  const ts=(l.seasons||[]).map(String).sort();if(ts.length>2){const [s3,m3]=await pitch(`leagues/${l.id}/matches?season=${encodeURIComponent(ts[0])}&status=played`);O.temporada_antigua={temporada:ts[0],estado:s3,error:m3?.error?.code||m3?.code||null}}
+  const muestra=jug.slice().sort((a,b)=>String(b.time_utc||b.date||"").localeCompare(String(a.time_utc||a.date||""))).slice(0,3);
+  O.muestra=[];
+  for(const m of muestra){
+   const M={id:m.id,partido:(m.home_team?.name||"?")+" - "+(m.away_team?.name||"?"),fecha:m.time_utc||null,endpoints:{}};
+   for(const ep of ["players","lineups","events","advanced/players","players/halves","stats"]){
+    const [s,j]=await pitch(`matches/${m.id}/${ep}`);M.endpoints[ep]=s;
+    if(s!==200)continue;const d=datos(j);
+    if(ep==="players"){RAW.pitch[m.id]={liga:nom,partido:M.partido,fecha:M.fecha,local:m.home_team?.name,visitante:m.away_team?.name,jug:V39.V39P.pitchPlayers(j)};const acc=statsJugadores(d,{});for(const [k,v] of Object.entries(acc)){const a=SJ[k]||(SJ[k]={n:0,conValor:0,partidos:0,titulo:v.titulo});a.n+=v.n;a.conValor+=v.conValor;a.partidos++}inventario(d,"players",AV)}
+    if(ep==="lineups")inventario(d,"lineups",LI);
+    if(ep==="events"){inventario(d,"events",EV);const tipos={};for(const e of (Array.isArray(d)?d:d?.events||[]))tipos[e.event_type||e.type]=(tipos[e.event_type||e.type]||0)+1;M.tipos_evento=tipos}
+    if(ep==="advanced/players")inventario(d,"advanced.players",AV);
+   }
+   O.muestra.push(M);log(nom,"·",M.partido,JSON.stringify(M.endpoints))
+  }
+  if(prox[0]){const [s,j]=await pitch(`matches/${prox[0].id}/lineups`);const d=datos(j);O.proximo_alineacion={estado:s,confirmada_local:d?.home?.confirmed??null,tipo:d?.home?.lineup_type??null,titulares:(d?.home?.starters||[]).length}}
+ }
+ P.claves_estadisticas_jugador=Object.fromEntries(Object.entries(SJ).sort());
+ P.claves_relevantes=Object.entries(SJ).filter(([k])=>BUSCA.test(k)).map(([k,v])=>({clave:k,titulo:v.titulo,relleno:+(v.conValor/Math.max(1,v.n)).toFixed(3),partidos:v.partidos}));
+ P.campos_alineaciones=LI;P.campos_eventos=EV;P.campos_jugadores=AV;P.peticiones=nP;
+ log("Claves relevantes por jugador:",P.claves_relevantes.map(x=>x.clave+" "+Math.round(x.relleno*100)+"%").join(", ")||"ninguna");
+}
+// ---- API-Football (directo, como la app) ----
+let nA=0,restantes=null;
+async function af(path,cuenta=true){
+ if(cuenta)nA++;await espera(700);
+ const r=await fetch("https://v3.football.api-sports.io/"+path,{headers:{"x-apisports-key":KA},credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
+ const l=r.headers.get("x-ratelimit-requests-remaining");if(l!==null)restantes=+l;
+ const j=await r.json().catch(()=>null);return [r.status,j]}
+const errAF=j=>j&&j.errors&&Object.keys(j.errors).length?j.errors:null;
+async function diagAF(){
+ const A=R.apifootball;log("— API-Football —");
+ const [s0,st]=await af("status",false);A.status=s0;const sub=st?.response?.subscription||{},req=st?.response?.requests||{};
+ A.plan=sub.plan||null;A.peticiones_hoy={usadas:req.current??null,limite:req.limit_day??null};
+ if(s0!==200||errAF(st)){A.error=errAF(st)||s0;log("API-Football no responde",JSON.stringify(A.error));return}
+ if(req.limit_day&&req.current!=null&&req.limit_day-req.current<25){A.error="Quedan menos de 25 peticiones hoy; diagnóstico omitido";log(A.error);return}
+ log("Plan",A.plan,"·",req.current,"/",req.limit_day,"peticiones hoy");
+ const LG={"Premier League":39,"LaLiga":140,"Bundesliga":78,"Serie A":135,"Ligue 1":61,"Champions League":2,"Europa League":3,"Conference League":848};const SOLO_JUG={"Europa League":1,"Conference League":1};
+ A.ligas={};
+ for(const [nom,id] of Object.entries(LG)){
+  const [s,j]=await af("leagues?id="+id);const x=j?.response?.[0];
+  A.ligas[nom]={estado:s,error:errAF(j),temporadas:(x?.seasons||[]).map(t=>({anio:t.year,actual:t.current,cobertura:t.coverage}))};
+ }
+ const actual=A.ligas["Premier League"].temporadas.find(t=>t.actual)?.anio;
+ A.acceso_temporadas={};
+ for(const y of [actual,actual-1,actual-3].filter(Boolean)){const [s,j]=await af(`fixtures?league=39&season=${y}&status=FT-AET-PEN&last=1`);A.acceso_temporadas[y]={estado:s,error:errAF(j),partidos:j?.results??null}}
+ A.muestras={};
+ for(const [nom,id] of [["Premier League",39],["Champions League",2],["Europa League",3],["Conference League",848]]){
+  const y=A.ligas[nom].temporadas.find(t=>t.actual)?.anio||actual;
+  const [s,j]=await af(`fixtures?league=${id}&season=${y}&last=1`);const f=j?.response?.[0];const M=A.muestras[nom]={estado:s,error:errAF(j),fixture:f?.fixture?.id||null,partido:f?(f.teams.home.name+" - "+f.teams.away.name):null,fecha:f?.fixture?.date||null,local:f?.teams?.home?.name||null,visitante:f?.teams?.away?.name||null};
+  if(!f){
+   const [s2,j2]=await af(`fixtures?league=${id}&season=${y}&status=FT`);const g=(j2?.response||[]).slice(-1)[0];
+   if(g){M.fixture=g.fixture.id;M.partido=g.teams.home.name+" - "+g.teams.away.name;M.fecha=g.fixture.date;M.local=g.teams.home.name;M.visitante=g.teams.away.name}else{M.nota="sin partido terminado accesible";continue}}
+  const fx=M.fixture;
+  const [sp,jp]=await af("fixtures/players?fixture="+fx);M.players={estado:sp,error:errAF(jp),campos:inventario(jp?.response||[],"players",{})};
+  RAW.af[fx]={liga:nom,partido:M.partido,fecha:M.fecha,local:M.local,visitante:M.visitante,jug:V39.V39P.afPlayers(jp)};
+  if(SOLO_JUG[nom]){log(nom,"·",M.partido,"players",sp);continue}
+  const [sl,jl]=await af("fixtures/lineups?fixture="+fx);M.lineups={estado:sl,error:errAF(jl),campos:inventario(jl?.response||[],"lineups",{})};
+  const [se,je]=await af("fixtures/events?fixture="+fx);M.events={estado:se,error:errAF(je),tipos:(je?.response||[]).reduce((o,e)=>(o[e.type+"/"+e.detail]=(o[e.type+"/"+e.detail]||0)+1,o),{})};
+  const [si,ji]=await af("injuries?fixture="+fx);M.injuries={estado:si,error:errAF(ji),n:ji?.results??null,campos:inventario(ji?.response||[],"injuries",{}),tipos:(ji?.response||[]).reduce((o,e)=>(o[e.player?.type+"/"+e.player?.reason]=(o[e.player?.type+"/"+e.player?.reason]||0)+1,o),{})};
+  const pid=jp?.response?.[0]?.players?.[0]?.player?.id;
+  if(pid){const [ss,js]=await af("sidelined?player="+pid);M.sidelined={estado:ss,error:errAF(js),n:js?.results??null,campos:inventario(js?.response||[],"sidelined",{})}}
+  log(nom,"·",M.partido,"players",sp,"lineups",sl,"events",se,"injuries",si);
+ }
+ // próximos partidos con lesiones/dudas (para «disponibilidad»)
+ const [sn,jn]=await af(`injuries?league=39&season=${actual}&date=${new Date().toISOString().slice(0,10)}`);A.lesiones_hoy_premier={estado:sn,error:errAF(jn),n:jn?.results??null};
+ A.peticiones=nA;A.restantes=restantes;
+ const k=Object.keys(A.muestras["Premier League"]?.players?.campos||{});
+ A.claves_relevantes=k.filter(x=>BUSCA.test(x));
+ log("Campos relevantes por jugador:",A.claves_relevantes.join(", ")||"ninguno");
+}
+
+// ---- v2: equivalencia entre proveedores (mismo partido en PitchAPI y API-Football), clave de duplicado y datos ausentes ----
+const STATS=["sh","sot","fo","fw","g","a","min","cd"];
+async function equivalencia(){
+ const Q=R.equivalencia={partidos:[]};
+ for(const [fx,A] of Object.entries(RAW.af)){
+  if(!A.fecha||!A.local)continue;
+  const dia=A.fecha.slice(0,10);let P=Object.values(RAW.pitch).find(p=>p.fecha&&p.fecha.slice(0,10)===dia&&V39.V39N.sim(p.local,A.local)>=0.6&&V39.V39N.sim(p.visitante,A.visitante)>=0.6),pid=null;
+  if(!P&&R.pitch&&R.pitch.via&&R.pitch.via!=="ninguna"){
+   const [s,j]=await pitch("date/"+dia);const L=(datos(j)||[]);const m=L.find(x=>V39.V39N.sim(x.home_team?.name,A.local)>=0.6&&V39.V39N.sim(x.away_team?.name,A.visitante)>=0.6);
+   if(m){pid=m.id;const [s2,j2]=await pitch(`matches/${m.id}/players`);if(s2===200)P={partido:(m.home_team?.name||"?")+" - "+(m.away_team?.name||"?"),fecha:m.time_utc||dia,local:m.home_team?.name,visitante:m.away_team?.name,jug:V39.V39P.pitchPlayers(j2)}}}
+  const E={liga:A.liga,partido_af:A.partido,encontrado_en_pitch:!!P};Q.partidos.push(E);
+  if(!P)continue;
+  E.partido_pitch=P.partido;E.clave_af=V39.claveCanonica(A.fecha,A.local,A.visitante);E.clave_pitch=V39.claveCanonica(P.fecha||A.fecha,P.local,P.visitante);E.misma_clave=E.clave_af===E.clave_pitch;
+  const pj=Object.values(P.jug).map(x=>({nombre:x.nombre,lado:x.lado,s:V39.V39P.aModelo(V39.V39P.pitchAStats(x.st))}));
+  const aj=Object.values(A.jug).map(x=>({nombre:x.nombre,equipo:x.equipo,s:V39.V39P.aModelo(x)}));
+  const cand=pj.map((x,i)=>({id:i,nombre:x.nombre}));const asig=V39.V39N.asigna(aj.map(x=>x.nombre),cand);
+  E.jugadores={pitch:pj.length,af:aj.length,emparejados:asig.filter(x=>x!==null).length};E.por_estadistica={};
+  for(const k of STATS){const c={ambos:0,iguales:0,solo_pitch:0,solo_af:0,ninguno:0,dif_abs_media:0};
+   aj.forEach((a,i)=>{if(asig[i]===null)return;const b=pj[asig[i]],x=a.s[k],y=b.s[k];
+    if(x===null&&y===null)c.ninguno++;else if(x===null)c.solo_pitch++;else if(y===null)c.solo_af++;else{c.ambos++;if(x===y)c.iguales++;c.dif_abs_media+=Math.abs(x-y)}});
+   if(c.ambos)c.dif_abs_media=+(c.dif_abs_media/c.ambos).toFixed(3);E.por_estadistica[k]=c}
+  log("Equivalencia",A.liga,"·",A.partido,"emparejados",E.jugadores.emparejados,"de",aj.length,"· misma clave:",E.misma_clave);
+ }
+}
+// ---- v2: correcciones posteriores. Se guarda una huella compacta de cada partido revisado en localStorage («diag39_huellas»,
+// clave propia del diagnóstico; no toca los datos de la app). Al repetir el diagnóstico otro día se comparan los mismos partidos.
+function huellas(){
+ const out={};
+ for(const [id,P] of Object.entries(RAW.pitch))out["pitch|"+id]={partido:P.partido,v:Object.fromEntries(Object.values(P.jug).map(x=>[x.nombre,STATS.map(k=>V39.V39P.aModelo(V39.V39P.pitchAStats(x.st))[k])]))};
+ for(const [id,A] of Object.entries(RAW.af))out["af|"+id]={partido:A.partido,v:Object.fromEntries(Object.values(A.jug).map(x=>[x.nombre,STATS.map(k=>V39.V39P.aModelo(x)[k])]))};
+ return out}
+function correcciones(){
+ const C=R.correcciones={comparados:0,con_cambios:0,detalle:[]};let prev={};
+ try{prev=JSON.parse(localStorage.getItem("diag39_huellas")||"{}")}catch{}
+ const ahora=huellas(),hoy=new Date().toISOString();
+ for(const [k,h] of Object.entries(ahora)){const p=prev[k];if(!p)continue;C.comparados++;let n=0,campos={};
+  for(const [nom,v] of Object.entries(h.v)){const w=p.v&&p.v[nom];if(!w)continue;v.forEach((x,i)=>{if(x!==w[i]){n++;campos[STATS[i]]=(campos[STATS[i]]||0)+1}})}
+  if(n){C.con_cambios++;C.detalle.push({partido:h.partido,fuente:k.split("|")[0],guardado:p.fecha,valores_cambiados:n,campos})}}
+ const merged=Object.assign({},prev);for(const [k,h] of Object.entries(ahora))merged[k]=Object.assign({fecha:hoy},h);
+ const claves=Object.keys(merged).sort((a,b)=>String(merged[b].fecha).localeCompare(String(merged[a].fecha))).slice(0,60);
+ try{localStorage.setItem("diag39_huellas",JSON.stringify(Object.fromEntries(claves.map(k=>[k,merged[k]]))))}catch{}
+ C.nota=C.comparados?"":"Primera ejecución: se han guardado las huellas. Repite el diagnóstico otro día para detectar correcciones.";
+ log("Correcciones:",C.comparados,"partidos comparados,",C.con_cambios,"con cambios")}
+$("go").onclick=async()=>{
+ $("go").disabled=true;$("salida").textContent="";
+ try{
+  if($("usaPitch").checked)await diagPitch().catch(e=>{R.pitch.error=String(e);log("Error PitchAPI",e)});
+  if($("usaAF").checked&&KA)await diagAF().catch(e=>{R.apifootball.error=String(e);log("Error API-Football",e)});
+  if(Object.keys(RAW.af).length)await equivalencia().catch(e=>{R.equivalencia={error:String(e)};log("Error equivalencia",e)});
+  correcciones();
+  R.registro=L;
+  const txt=JSON.stringify(R,null,1);
+  if(KP&&txt.includes(KP)||KA&&txt.includes(KA))throw Error("el informe contenía una clave: no se genera"); // salvaguarda
+  const blob=Z36.zip([["diagnostico.json",Z36.seg(txt)],["registro.txt",Z36.seg(L.join("\n"))]]);
+  const n="diagnostico_apis_"+new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")+".zip";
+  const a=document.createElement("a");a.className="b";a.href=URL.createObjectURL(blob);a.download=n;a.textContent=`Guardar ${n} · ${(blob.size/1024).toFixed(0)} KB`;$("salida").append(a);
+  if(navigator.canShare){const f=new File([blob],n,{type:"application/zip"});if(navigator.canShare({files:[f]})){const b=document.createElement("button");b.textContent="Compartir el ZIP";b.onclick=()=>navigator.share({files:[f]}).catch(()=>{});$("salida").append(b)}}
+  log("Listo.");
+ }catch(e){log("No se pudo terminar:",e.message||e)}finally{$("go").disabled=false}
+};
+</script></body></html>
