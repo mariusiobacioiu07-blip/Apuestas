@@ -1,4 +1,4 @@
-importScripts("ajustes35.js","motores35.js?v=380","motor38.js?v=380","nucleo37.js?v=380","pako_deflate.min.js","zip36.js?v=363");
+importScripts("ajustes35.js","motores35.js?v=382","motor38.js?v=382","nucleo37.js?v=382","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
@@ -476,7 +476,7 @@ function record(m,info,prior){
   if(!prior){
    const representative=Object.values(info.fams).some(v=>v.c===c);
    item.motivoTop=pos.some(k=>k!=="Rey")?"seleccionado":representative?"fuera del Top 5":why;
-   item.motivoRey=pos.includes("Rey")?"seleccionado":!representative?why:info.contra(c[5],p)?"historial contrario":p<.66||(!opt34&&p>.82)?"fuera del rango de Rey":!info.fiable(cat)?"fiabilidad insuficiente":"menor puntuación";
+   item.motivoRey=pos.includes("Rey")?"seleccionado":!representative?why:info.contra(c[5],p)?"historial contrario":p<.66||(!opt34&&p>.82)?"fuera del rango de Rey":(motor35!==7&&!info.fiable(cat))?"fiabilidad insuficiente":"menor puntuación";
   }
   data.pronosticos.push(item)
  }
@@ -676,6 +676,34 @@ function previas37(d){
  }finally{({code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT}=saved)}
  return out;
 }
+// V38.1 · pestaña Predicciones: para los partidos de hoy sin previa guardada calcula la misma ficha que vería el usuario
+// (reconstrucción con los datos anteriores si ya empezó; si ha terminado, también el acierto de cada candidato) y, para las
+// previas guardadas de partidos terminados, solo el acierto de cada candidato. No guarda nada ni cambia ningún cálculo.
+function pred381(d){
+ const out=[],saved={code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT};
+ try{
+  code34=d.code;motor35=d.motor;opt34=d.motor!==0;ref33=false;
+  offers34.clear();fixed34.clear();for(const q of d.quotes||[])offers34.set(q.key,q);for(const f of d.fixed||[])fixed34.set(f.key,f);
+  const rows=d.rows.slice().sort((a,b)=>a.t-b.t),rec=x=>[x[0],x[1],x[2]];
+  for(const m of d.items){
+   try{
+    sAct=m.real?.s??m.s;P=rows.filter(r=>r.t<m.t);if(P.length<30){out.push({key:m.key,motivo:"historial insuficiente"});continue}
+    hook34=null;target34=null;SIL=false;BT=null;
+    if(m.modo==="reconstruir")try{backtest()}catch{BT=null}
+    seleccion=m;statsOnly34=true;quote34=null;ODDS=null;
+    if(m.modo==="reconstruir")inputs34(m.key,instante(m));
+    RR=null;let info=null;hook34=x=>{info=x};SIL=true;CAND=[];target34=m.real||null;
+    try{analizaCore(m.h,m.a,m.real?{t:m.t}:{...m,ok:false})}finally{target34=null}
+    if(!info){out.push({key:m.key,motivo:"sin cálculo"});continue}
+    const ev=m.real?info.cand.map(x=>[x[0],x[3]]):null;
+    if(m.modo==="evaluar"){out.push({key:m.key,ev});continue}
+    out.push({key:m.key,ev,s:{at:Date.now(),motor:V35.names[d.motor],captura:quote34,candidatos:info.cand.map(x=>[...rec(x),x[4]]),sa:sAct,
+     fi:info.FI,rey:info.rey?rec(info.rey.c):null,t5:info.t5.map(x=>rec(x.c)),lh:info.lh,la:info.la,nucleo:NUCLEO37,reconstruccion:true}});
+   }catch(e){out.push({key:m.key,motivo:"error: "+String(e&&e.message||e)})}
+  }
+ }finally{({code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT}=saved)}
+ return out;
+}
 // V38 · historial base: predicción del motor base (V37 Híbrido DC, sin ajustes V38) de cada partido jugado, con solo los datos
 // anteriores a su inicio. De aquí salen los ajustes adaptativos AH, C y la combinación DTS-F (los mismos cálculos del laboratorio).
 function registroBase38(m,info,rows){
@@ -720,6 +748,7 @@ self.onmessage=({data:d})=>{
  try{
   if(d.hist38)V38.cargar(d.hist38); // historial V38 que usa la ficha: la exportación y las previas calculan con el mismo
   if(d.base38){postMessage({base38:base38(d),code:d.code,id:d.id});return}
+  if(d.pred381){job={pool:d.pool||{},full:false,since:Infinity,engines:[d.motor]};postMessage({pred381:pred381(d),code:d.code,id:d.id});return}
   if(d.previa){job={pool:d.pool||{},full:false,since:Infinity,engines:[d.motor]};postMessage({previa:previas37(d),code:d.code,id:d.id})}
   else if(d.init){job=d;unavailable=[];postMessage({ready:true})}
   else if(d.final){

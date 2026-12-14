@@ -172,11 +172,11 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   +(Object.keys(FI).length&&!pasado?card("Fiabilidad en esta liga","Mide al modelo, no a los equipos: lo que acertó esta temporada en cada tipo de mercado, en todos los partidos de la liga, cuando daba entre 62 % y 93 %.",`<ul class="lst">${Object.entries(FI).sort((a,b)=>b[1].dif-a[1].dif).map(([c,v])=>`<li><span>${et(c)}</span><span>${esc(c)}</span><span class="dim" style="text-align:right">decía ${pct(v.sp/v.n)} · acertó ${pct(v.ok/v.n)}<br>${v.n} casos</span></li>`).join("")}</ul>`):"")
   +card("Cómo se calcula","",comoSeCalcula37());
 
- const T={resumen:["Resumen",resumen],equipos:["Equipos",null],goles:["Goles",g],corners:["Córners",co],tarjetas:["Tarjetas",ta],tiros:[fa?"Tiros y faltas":"Tiros",ti+fa],tabla:["Clasificación",tabla]};
+ const T={resumen:["Resumen",resumen],equipos:["Equipos",null],tendencias:["Tendencias",null],goles:["Goles",g],corners:["Córners",co],tarjetas:["Tarjetas",ta],tiros:[fa?"Tiros y faltas":"Tiros",ti+fa],tabla:["Clasificación",tabla]};
  if(!co)delete T.corners;
  if(!ta)delete T.tarjetas;
  if(!T[TAB])TAB="resumen";
- ULT={T,eq};
+ ULT={T,eq,H,A};
  const dP=pasado?new Date(pasado.t):null;
  const avisoTarjetas=ta&&posibleDoble&&RR&&(RR.hr>0||RR.ar>0)?" El CSV no distingue las rojas directas de las dobles amarillas. Las líneas de tarjetas sin resultado seguro quedan fuera del balance.":"";
  const aviso=pasado&&pasado.ok?`<div class="mute" style="margin:8px 0">${dstr(dP)} · ${mk(true)} acierto · ${mk(false)} fallo · Sin marca si faltan datos.${avisoTarjetas}</div>`:"";

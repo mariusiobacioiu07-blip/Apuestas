@@ -1,4 +1,21 @@
-# Pronósticos de fútbol · V38.0
+# Pronósticos de fútbol · V38.2
+
+## Novedades de V38.2 (sin cambios en el cálculo, la Rey ni el Top 5)
+- **Predicciones** ya no sale de la Rey ni del Top 5: analiza todos los candidatos del motor elegido con sus probabilidades.
+- Umbrales mínimos (iniciales, configurables con la clave `umbral382` de localStorage, pendientes de validación): ambos marcan sí 75 %, más de 2,5 goles 75 %, más de 1,5 goles 80 %, victoria directa 70 %, resto 80 %. Además, cuota ≥ 1,20 (real previa si existe; si no, justa) y fuera los mercados con fiabilidad «no fiarse».
+- «Mejores del día»: un pronóstico por partido, el de más confianza (probabilidad menos penalización por fiabilidad) entre todos los válidos.
+- Historial propio con selector de fecha (hoy, ayer, 7 días, 30 días, fecha concreta), registro automático antes del inicio, resultados, aciertos y resumen acumulado por categoría.
+
+# Pronósticos de fútbol · V38.1
+
+## Novedades de V38.1 (sin cambios en el cálculo)
+- Pestaña **Predicciones de hoy**: los partidos del día por categorías (mejores, victoria, doble oportunidad, goles, ambos marcan, goles por equipo, por mitades, córners, tarjetas, remates y tiros a puerta). Cada partido aparece una sola vez por categoría, con la apuesta rey o una selección del Top 5 del motor, cuota de al menos 1,20 (real o, si falta, justa), resultado con acierto o fallo y «¿Por qué este pronóstico?». Usa la previa guardada antes del partido cuando existe y, si no, la marca como reconstrucción.
+- Ficha: nueva pestaña **Tendencias** (local y visitante), con frases generadas de las estadísticas reales. Solo informativa.
+- El marcador numérico se muestra en rojo (#FF0000) en el calendario y en la ficha.
+- Un dato histórico corregido recalcula también los registros posteriores de su liga en el historial V38.
+- La exportación abre un worker nuevo cada ~3000 partidos para liberar memoria (misma salida).
+- Semilla historial38.json recalculada con la fecha del día, como la calcula el móvil.
+
 
 ## V38 Híbrido adaptativo (motor predeterminado en instalaciones nuevas)
 

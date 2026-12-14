@@ -41,7 +41,8 @@ const Export36=(()=>{
   }
   let header=idx.header,heads=idx.heads,w=null,stop=false,pending=null,last=Date.now(),engine=null,live={processed:0,errors:0,incomplete:0,phase:""};
   const t0=Date.now();let done=resumed,sessionDone=0;
-  const kill=()=>{try{w?.terminate()}catch(e){}w=null};
+  const kill=()=>{try{w?.terminate()}catch(e){}w=null;desdeSpawn=0};let desdeSpawn=0;
+  const RECICLA=(typeof RECICLA36==="number"?RECICLA36:3000); // V38.1: worker nuevo cada ~3000 partidos para que Safari libere memoria
   const finishWith=r=>{if(pending){const p=pending;pending=null;p(r)}};
   current={cancel(){stop=true;kill();finishWith({cancelled:true})}};
   const report=()=>{
@@ -107,6 +108,7 @@ const Export36=(()=>{
     }
     if(stop)break;
     done+=n;sessionDone+=n;live={processed:0,errors:0,incomplete:0,phase:""};report();
+    desdeSpawn+=n;if(desdeSpawn>=RECICLA)kill(); // el estado acumulado viaja en cada mensaje: el worker nuevo continúa igual
    }
    if(stop)return {cancelled:true,done:idx.done.length};
    live.phase="generando el archivo";report();
