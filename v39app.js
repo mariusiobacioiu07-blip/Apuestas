@@ -97,11 +97,20 @@ const nombreMercado=(n,H,A)=>{const d={"1":"Gana "+H,"X":"Empate","2":"Gana "+A,
  if(/Córners local/.test(n))return "Más de "+l+" córners "+H;if(/Córners/.test(n))return "Más de "+l+" córners";if(/Tarjetas/.test(n))return "Más de "+l+" tarjetas";
  if(/Remates/.test(n))return "Más de "+l+" remates";if(/A puerta local/.test(n))return "Más de "+l+" tiros a puerta "+H;if(/A puerta/.test(n))return "Más de "+l+" tiros a puerta";if(/Faltas/.test(n))return "Más de "+l+" faltas";return n};
 async function previsionUEFA(H,A,code){
- await listo();
+ await listo();return mercadosPreviosUEFA(H,A,code);
+}
+function mercadosPreviosUEFA(H,A,code){
  const h=equipoId(H,code),a=equipoId(A,code),hid=h||"app:"+V39.V39N.norm(H),aid=a||"app:"+V39.V39N.norm(A);
  const m=V39.mercadosEuropa(hid,aid,{europa:true,neutral:false});
  const lista=Object.keys(m).filter(k=>typeof m[k]==="number").map(k=>({k,t:nombreMercado(k,H,A),p:m[k],estado:estadoMercado(k),fam:familia(k)}));
  return {m,lista,conocidos:[!!h,!!a],lh:m.lambdas.G.local,la:m.lambdas.G.visitante,corte:estadoEU.corte,actualizado:estadoEU.actualizado||null};
+}
+async function previsionUEFASemilla(H,A,code,dia){
+ await listo();
+ const primer=new Date(Date.parse(EUseed.corte+"T00:00:00Z")+864e5).toISOString().slice(0,10);
+ // Para el siguiente día civil, todo el pasado utilizado por el motor ya está en la semilla.
+ if(dia!==primer)return null;
+ return V39.conSemillaEuropa(EUseed,()=>mercadosPreviosUEFA(H,A,code));
 }
 // Selección con las mismas reglas que V38: Top 5 entre 62 % y 93 % con cuota justa ≥ 1,20; Rey ≥ 66 %. SOLO mercados validados.
 function seleccionUEFA(lista){
@@ -149,7 +158,7 @@ async function guardaVersion(tipo,motor,key,v){
 }
 // Usa la clave real de cada versión para leer también su evaluación.
 async function listaVersiones(){
- const claves=await ctx.clavesVersion(["eu39o","ca39","rc39"]),out=[];
+ const claves=await ctx.clavesVersion(["eu39o","ca39","rc39","ca393"]),out=[];
  for(const k of claves){const v=await ctx.disco("datos","get",k);if(v)out.push([k,v])}
  return out;
 }
@@ -449,9 +458,9 @@ const ESPEC_CREAR={ubicacion:"ficha del partido, debajo de Apuesta Rey y Top 5",
  sinCuotaMaxima:true,sinMinimoIndividual120:true,sinMercadosObligatorios:true,
  limitacion:"Probabilidad conjunta validada solo para pares concretos; para 3–10 selecciones no hay modelo validado."};
 const n2=x=>x.toFixed(2).replace(".",",");
-function crearApuestaHTML(code,card,v,res){
+function crearApuestaHTML(code,card,v,res,motivo){
  if(!LIGAS8.has(code))return"";
- if(!v)return card("Crear apuesta","",'<p class="sub" style="margin:0">Sin selección guardada antes del inicio del partido.</p>');
+ if(!v)return card("Crear apuesta","",`<p class="sub" style="margin:0">${motivo?"Reconstrucción no disponible. "+esc(motivo):"Sin selección guardada antes del inicio del partido."}</p>`);
  const marca=o=>o==null||o==="pendiente"||o==="sin datos"?(o==="sin datos"?'<span class="ca-r dim">sin datos</span>':""):o==="anulada"?'<span class="ca-r ca-nula">anulada</span>':(o===true||o==="acierto")?'<span class="ca-r ok382">✓</span>':'<span class="ca-r ko382">✗</span>';
  const fila=(x,r)=>{const ind=x.tipo==="individual",suj=x.sujeto||(x.t.includes(": ")?x.t.split(": ")[0]:"Partido"),mer=x.mercado||(x.t.includes(": ")?x.t.split(": ").slice(1).join(": "):x.t);
   return`<li class="ca-f"><div class="ca-i"><b class="ca-s">${esc(suj)}${marca(r)}</b><span class="ca-m">${esc(mer)}</span><span class="ca-t">${ind?"Jugador"+(x.equipo?" · "+esc(x.equipo):"")+' · <span class="ca-sp">Sustituto+</span>':"Equipo / partido"}${x.motivo?` · <i>no incluida: ${esc(x.motivo)}</i>`:""}${x.dep&&x.dep.length?` · <span class="ca-d" title="${esc(x.dep.map(d=>d.motivo).join("; "))}">dependiente</span>`:""}</span></div>
@@ -461,15 +470,15 @@ function crearApuestaHTML(code,card,v,res){
   return`<section class="card ca-mod"><div class="ca-h"><h3>${esc(M.nombre)}</h3><span class="ca-b ${S.alcanza?"si":"no"}">${S.alcanza?"Alcanza la referencia":"No alcanza la referencia"}</span></div>
    <p class="ca-c">Confianza individual ≥ ${pct(cfg.p)} · referencia ≥ ${n2(cfg.q)}</p>
    ${S.sel.length?`<ol class="ca-l">${S.sel.map((x,i)=>fila(x,res?.[k]?.[i])).join("")}</ol>
-   <div class="ca-res"><span>${S.sel.length} ${S.sel.length===1?"selección":"selecciones"}${dep?` · ${dep} con dependencia`:""}</span><span>Producto de cuotas <b>${n2(S.producto)}</b></span></div>
+   <div class="ca-res"><span>${S.sel.length} ${S.sel.length===1?"selección":"selecciones"}${dep?` · ${dep} con dependencia`:""}</span><span>${v.version==="reconstruido"?"Producto teórico":"Producto de cuotas"} <b>${n2(S.producto)}</b></span></div>
    ${res?.[k]?(()=>{const r=res[k],c=v=>r.filter(x=>x===v||(v==="acierto"&&x===true)||(v==="fallo"&&x===false)).length,an=c("anulada");
     return`<div class="ca-res"><span>${c("acierto")} aciertos · ${c("fallo")} fallos · ${an} anuladas${c("sin datos")?` · ${c("sin datos")} sin datos`:""}</span><span>${an&&S.sel.length-an?`Sin las anuladas: <b>${n2(S.sel.filter((x,i)=>r[i]!=="anulada").reduce((q,x)=>q*(x.q&&x.q>1?x.q:1/x.p),1))}</b>`:""}</span></div>`})():""}
    ${S.alcanza?"":`<p class="ca-a">No hay suficientes selecciones válidas para llegar a ${n2(cfg.q)}: no se rellena con otras de menos confianza.</p>`}`
    :`<p class="ca-a">Ningún mercado llega al ${pct(cfg.p)} en este partido. No se fuerzan selecciones.</p>`}
    ${S.extra&&S.extra.length?`<details class="ca-x"><summary>${S.extra.length===1?"Otro candidato que supera":"Otros "+S.extra.length+" candidatos que superan"} el umbral (no incluidos)</summary><ol class="ca-l">${S.extra.map(x=>fila(x,null)).join("")}</ol></details>`:""}</section>`};
  const nInd=v.diag?v.diag.mercados_individuales_evaluados:null,nCol=v.diag?v.diag.mercados_colectivos_evaluados:null,nJ=v.diag?v.diag.jugadores_por_equipo.reduce((s,d)=>s+d.evaluados,0):null;
- return`<section class="card ca"><div class="ca-h"><h3>Crear apuesta</h3><small class="dim">${v.version==="recalculado"?"recalculada":"original"} · ${fmtF(v.at)}</small></div>
-  <p class="ca-c">Alineación ${esc(v.fuente)}${nJ!=null?` · ${nJ} jugadores · ${nInd} mercados individuales y ${nCol} colectivos evaluados`:""}</p></section>`
+ return`<section class="card ca"><div class="ca-h"><h3>Crear apuesta</h3><small class="dim">${v.version==="reconstruido"?"Reconstruido":v.version==="recalculado"?"recalculada":"original"} · ${fmtF(v.at)}</small></div>
+  ${v.version==="reconstruido"?`<p class="ca-c">${esc(v.motor||"Motor guardado")} · configuración del cálculo · cuotas teóricas</p>`:""}<p class="ca-c">Alineación ${esc(v.fuente)}${nJ!=null?` · ${nJ} jugadores · ${nInd} mercados individuales y ${nCol} colectivos evaluados`:""}</p></section>`
   +bloque(ESPEC_CREAR.modalidades[0],v.cfg.m1,"m1")+bloque(ESPEC_CREAR.modalidades[1],v.cfg.m2,"m2")
   +`<details class="card ca-av"><summary>Avisos estadísticos</summary><ul>
    <li>La probabilidad de cada fila es individual. La conjunta de 3–10 selecciones del mismo partido <b>no está validada</b>.</li>
@@ -481,6 +490,6 @@ function crearApuestaHTML(code,card,v,res){
    <li>Tarjetas del equipo o del partido: amarilla 1 y roja 2, como en el resto de la app.</li></ul>
    <div class="cfg385"><label>M1 ≥ <input data-c39="m1p" inputmode="decimal" value="${Math.round(v.cfgActual.m1.p*100)}"> %</label><label>ref. ≥ <input data-c39="m1q" inputmode="decimal" value="${v.cfgActual.m1.q}"></label><label>M2 ≥ <input data-c39="m2p" inputmode="decimal" value="${Math.round(v.cfgActual.m2.p*100)}"> %</label><label>ref. ≥ <input data-c39="m2q" inputmode="decimal" value="${v.cfgActual.m2.q}"></label></div><p class="sub">Los ajustes afectan a los partidos sin selección guardada.</p></details>`;
 }
-return {UEFA,LIGAS8,CINCO,esUEFA,init,listo,filasUEFA,datosUEFA,equipoId,equipoDoc,actualizaEU,previsionUEFA,seleccionUEFA,resuelveUEFA,pestanasUEFA,
+return {UEFA,LIGAS8,CINCO,esUEFA,init,listo,filasUEFA,datosUEFA,equipoId,equipoDoc,actualizaEU,previsionUEFA,previsionUEFASemilla,seleccionUEFA,resuelveUEFA,pestanasUEFA,
  leeVersion,guardaVersion,listaVersiones,claveV,jugadoresHTML,alineacionesHTML,apiLineups,factoresRemates,bajasHTML,crearApuestaHTML,ESPEC_CREAR,importancia,cfgCrear,guardaCfgCrear,mercadosJugadores,seleccionCrear,diagCrear,colectivo,relacion,aplicaPost,nombreMercado,estadoEU:()=>estadoEU};
 })();

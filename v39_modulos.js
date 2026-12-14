@@ -245,6 +245,11 @@ Registro.prototype.comprueba=function(clave,huella){const x=this.m[clave];if(!x)
 const EST=["G","H1","H2","C","K","T","S","F"];
 let EU=null;
 function cargaEuropaV3(seed){EU=JSON.parse(JSON.stringify(seed));EU.vistos=EU.vistos||{};return EU}
+// Permite consultar la semilla sin tocar el modelo europeo en vivo.
+function conSemillaEuropa(seed,consulta){
+ const vivo=EU;
+ try{cargaEuropaV3(seed);return consulta()}finally{EU=vivo}
+}
 function eqEU(id,liga){
  if(!EU.eq[id])EU.eq[id]={n:null,l:liga||null,p:{}};const t=EU.eq[id];if(liga)t.l=liga;
  for(const s of EST)if(!t.p[s])t.p[s]=[0,0];return t;
@@ -425,6 +430,6 @@ const V39P={
 const API={VERSION:"V39-lab-v3",J_CONST,colaNB,tasaJugador,lambdaTitular,probJugador,actualizaJugador,factoresEquipo,factoresPartido,
  cargaAlineacion,rasgosAlineacion,ajustaSuma,probEquipo,probAlineacion,onceProbable,resuelveAlineacion,lineupJugador,DISPONIBILIDAD,
  bajasDesdeInjuries,sancionesRoja,REGLAS_AMARILLAS,sancionAmarillas,ACUMULACION,claveCanonica,Registro,
- cargaEuropaV3,actualizaEuropa,lambdasEuropa,_xEU:xEU,mercadosEuropa,ESTADO_MERCADOS_EU,equipoEU,C_COEF,factorOnce,ajustaV38,V39N,V39P};
+ cargaEuropaV3,conSemillaEuropa,actualizaEuropa,lambdasEuropa,_xEU:xEU,mercadosEuropa,ESTADO_MERCADOS_EU,equipoEU,C_COEF,factorOnce,ajustaV38,V39N,V39P};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;else root.V39=API;
 })(typeof self!=="undefined"?self:this);
