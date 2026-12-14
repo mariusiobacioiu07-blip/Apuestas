@@ -59,6 +59,44 @@ function probJugador(est,stat,k,posRate,f,local,lineup){
  const pT=clip(L.pTit,0,1),pS=clip((1-pT)*L.pSup,0,1);
  return pT*colaNB(k,lt,c.alfa)+pS*colaNB(k,ls,c.alfa);
 }
+// V39.5 · Faltas cometidas con el adversario directo (variante integrable validada fuera de muestra: Opta, ajuste ≤2023-24,
+// prueba 2024-25→2026-27, Δ log-loss ≥1 falta −0,0018 [−0,0022; −0,0015], ≥2 faltas −0,0018). Solo con once oficial y
+// adversario directo identificado; si no, se usa el modelo anterior (J_CONST.fo). Coeficientes sin redondear más que el ajuste.
+const FO_TACT={b:[-0.0241,0.0157,0.0984,-0.0158],bAdv:0.1841,bAdvBanda:0.0594,alfa:0.0368,K:540,mfw:0.012227821036618566,medAdv90:1.2112726174374446};
+// tasa previa de faltas recibidas por 90 de un adversario (memoria hl 20, contraída hacia la media con 540 min)
+function fwAdv90(est){const e=est&&est.ew&&est.ew.fw||[0,0];return (e[0]+FO_TACT.K*FO_TACT.mfw)/(e[1]+FO_TACT.K)*90}
+// tac: {adv:[estados de los adversarios directos], banda:bool}
+function probFaltasTactico(est,k,posRate,f,local,M,tac){
+ const c=FO_TACT,[r,o,l]=J_FAC.fo;
+ const fr=f&&f[r]>0&&f[l]>0?ln(clip(f[r]/f[l],.3,3)):0,fo=f&&f[o]>0&&f[l]>0?ln(clip(f[o]/f[l],.3,3)):0;
+ const adv=tac.adv.reduce((s,e)=>s+fwAdv90(e),0)/tac.adv.length,lf=ln(clip(adv/c.medAdv90,.3,3));
+ const e=est&&est.ew&&est.ew.fo||[0,0],tasa=(e[0]+c.K*posRate)/(e[1]+c.K);
+ const lam=tasa*clip(M,15,95)*ex(c.b[0]+c.b[1]*fr+c.b[2]*fo+c.b[3]*(local?0.5:-0.5)+c.bAdv*lf+c.bAdvBanda*(tac.banda?lf:0));
+ return colaNB(k,lam,c.alfa);
+}
+// Línea y banda de cada titular a partir de la formación y las coordenadas de PitchAPI (pitch_x profundidad, pitch_y anchura,
+// en el sistema del propio equipo). Devuelve null si no se puede asignar con seguridad (entonces no se usa el modelo táctico).
+const BANDAS={1:[["C"]],2:[["L","C"],["C","R"]],3:[["L"],["C"],["R"]],4:[["L"],["L","C"],["C","R"],["R"]],5:[["L"],["L","C"],["C"],["C","R"],["R"]]};
+function posicionesOnce(formacion,xy){
+ const filas=String(formacion||"").split("-").map(Number);
+ if(!xy||xy.length!==11||!filas.length||filas.some(n=>!(n>=1&&n<=5))||filas.reduce((a,b)=>a+b,0)!==10)return null;
+ if(xy.some(p=>!p||!Number.isFinite(p[0])||!Number.isFinite(p[1])))return null;
+ const idx=xy.map((p,i)=>i).sort((a,b)=>xy[a][0]-xy[b][0]),out=new Array(11).fill(null);
+ out[idx[0]]={linea:0,lados:null,gk:true};let pos=1;
+ for(let f=0;f<filas.length;f++){
+  const n=filas[f],grupo=idx.slice(pos,pos+n).sort((a,b)=>xy[a][1]-xy[b][1]);pos+=n;
+  const linea=f===0?1:(f===filas.length-1||(filas.length>=4&&f===filas.length-2))?3:2;
+  grupo.forEach((i,j)=>{out[i]={linea,lados:BANDAS[n][j],banda:n>=3&&(j===0||j===n-1)}});
+ }
+ return out;
+}
+const ESPEJO={L:"R",R:"L",C:"C"};
+// adversarios directos de cada titular: rival en la línea opuesta (defensa↔ataque, medio↔medio) y banda simétrica
+function adversariosDirectos(pA,pB){
+ if(!pA||!pB)return null;
+ return pA.map(a=>{if(!a||a.gk)return null;const m=new Set(a.lados.map(x=>ESPEJO[x]));
+  const L=[];pB.forEach((b,j)=>{if(b&&!b.gk&&b.linea===4-a.linea&&b.lados.some(x=>m.has(x)))L.push(j)});return L.length?L:null});
+}
 // Actualización incremental tras un partido JUGADO por el jugador (minutos>0): s ← λ·s + x (misma recursión que el laboratorio).
 // v3: (1) estadística ausente (null/undefined/NaN) → esa estadística NO se actualiza (nunca se convierte en 0);
 //     (2) el mismo partido no se cuenta dos veces (registro por id); (3) corrección posterior del proveedor → se aplica la diferencia
@@ -437,7 +475,7 @@ const V39P={
  lineupsProxy(arr){return (arr||[]).map(t=>t?{confirmada:t.confirmed===true,nombres:t.names||[]}:null)}
 };
 
-const API={VERSION:"V39-lab-v3",J_CONST,colaNB,tasaJugador,lambdaTitular,probJugador,actualizaJugador,factoresEquipo,factoresPartido,factoresAusentes,
+const API={VERSION:"V39-lab-v3",J_CONST,colaNB,tasaJugador,lambdaTitular,probJugador,actualizaJugador,factoresEquipo,factoresPartido,factoresAusentes,FO_TACT,probFaltasTactico,posicionesOnce,adversariosDirectos,fwAdv90,
  cargaAlineacion,rasgosAlineacion,ajustaSuma,probEquipo,probAlineacion,onceProbable,resuelveAlineacion,lineupJugador,DISPONIBILIDAD,
  bajasDesdeInjuries,sancionesRoja,REGLAS_AMARILLAS,sancionAmarillas,ACUMULACION,claveCanonica,Registro,
  cargaEuropaV3,conSemillaEuropa,actualizaEuropa,lambdasEuropa,_xEU:xEU,mercadosEuropa,ESTADO_MERCADOS_EU,equipoEU,C_COEF,factorOnce,ajustaV38,V39N,V39P};
