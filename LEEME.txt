@@ -1,0 +1,18 @@
+DIAGNÓSTICO INTEGRAL PITCHAPI V41
+
+Archivos a copiar en el proyecto Vercel, respetando las carpetas:
+  diagnostico.html
+  diagnostico_v41.js
+  catalogo_metricas_v41.json
+  api/diag.js
+No se sustituyen motores de pronóstico. Conserva zip36.js y pako_deflate.min.js ya presentes en tu proyecto.
+
+Tras el despliegue, abre Ajustes y el diagnóstico de APIs desde el mismo navegador o instalación donde está guardada tu clave PitchAPI. Pulsa «Diagnóstico integral PitchAPI V41». Si falta la clave, introdúcela en el campo PitchAPI de esa página (no en el chat); solo se utiliza en memoria. Deja la página abierta, con el móvil encendido. Pulsa Pausar para detener de forma ordenada; al volver, el mismo botón reanuda. No borres los datos de Safari ni cambies de instalación de la app durante el proceso, pues el progreso se guarda localmente y no se comparte entre Safari y la app instalada.
+
+Pulsa «Guardar ZIP V41» para exportar cuando termine o para guardar un avance parcial. Comparte el ZIP generado en el chat. La clave no se incluye deliberadamente y las respuestas se filtran para ocultarla; revisa su contenido antes de compartir. El ZIP contiene información deportiva y detalles de las consultas.
+
+La tarea puede necesitar muchas consultas y bastante tiempo; se limita a menos de 50 por minuto normalmente. Si Safari se suspende, vuelve a abrir la página y reanuda. La disponibilidad de almacenamiento depende del iPhone. No es una descarga completa de todos los partidos: toma hasta un partido terminado por liga y por cada temporada solicitada, además de consultar la temporada 2021 cuando procede. Registra errores y nulos sin convertirlos en ceros. El inventario automático es orientativo: una clave observada no demuestra que tenga valor y una no identificada no demuestra que falte. El ZIP no permite por sí solo validar modelos predictivos fuera de muestra.
+
+Se registran los límites que el servidor devuelva en cabeceras; no se fuerza el agotamiento de la cuota. El acceso histórico 2021 solo comprueba la cuenta actual: no prueba en paralelo una cuenta Pro ni justifica contratarla.
+
+Pruebas realizadas con respuestas simuladas: 88 métricas en catálogo, 17 rutas de muestra, red de pases, calor, momentum, mitades, eliminación de clave y rutas aceptadas por el proxy. No probado con una cuenta real ni en Safari/iPhone o Vercel. No hay garantía de que todos los datos existan o de que cada endpoint funcione en todas las ligas.

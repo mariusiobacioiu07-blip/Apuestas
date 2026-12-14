@@ -24,6 +24,10 @@ button[disabled]{opacity:.5}label{display:flex;gap:8px;align-items:center;margin
 <label style="display:block">API-Football <input id="ka" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:inherit;padding:8px;border:1px solid #dbe3ee;border-radius:10px" placeholder="clave de API-Football"></label>
 </div>
 <button id="go" disabled>Ejecutar diagnóstico</button> <button id="go2" disabled>Comprobar solo competiciones (V39.2)</button> <button id="go3" disabled>Partidos de hoy y mañana · copas (V39.5)</button>
+<button id="v41go" disabled>Diagnóstico integral PitchAPI V41</button>
+<button id="v41pause" disabled>Pausar diagnóstico V41</button>
+<button id="v41zip" disabled>Guardar ZIP V41</button>
+<div id="v41status" class="mute" role="status">V41: esperando.</div>
 <div id="salida"></div>
 </div>
 <div class="card"><div id="log"></div></div>
@@ -355,4 +359,6 @@ $("go").onclick=async()=>{
 
 $("go2").onclick=()=>{SOLO392=true;R.solo_cobertura=true;$("go").onclick()};
 $("go3").onclick=()=>{SOLOCOPAS=true;R.solo_copas=true;$("go").onclick()};
-</script></body></html>
+</script>
+<script src="diagnostico_v41.js?v=1"></script>
+</body></html>
