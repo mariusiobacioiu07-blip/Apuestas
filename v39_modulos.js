@@ -96,24 +96,34 @@ function actualizaJugador(est,stats,minutos,partidoId){
  if(id){est.reg[id]=rec;est.regOrden.push(id);while(est.regOrden.length>REG_MAX)delete est.reg[est.regOrden.shift()]}
  return {estado:est,accion:"nuevo"};
 }
-// factores de equipo a partir de las filas de partidos de la app (Football-Data): últimos 19 partidos previos y liga 365 días previos
+// factores de equipo a partir de las filas de partidos de la app (Football-Data): últimos 19 partidos previos y liga 365 días previos.
+// V39.5: cada estadística comprueba SU disponibilidad por separado (antes se filtraba solo por remates y un NaN en tiros a puerta,
+// faltas o tarjetas dejaba ese factor neutro sin avisar). Con datos completos el resultado es idéntico al anterior.
+// Si una estadística tiene menos de 5 partidos del equipo (o 50 de liga) con dato, su factor queda ausente y se informa en «faltan».
 function factoresEquipo(rows,equipo,antes){
- const prev=rows.filter(r=>r.t<antes&&(r.h===equipo||r.a===equipo)&&Number.isFinite(r.hs)).sort((a,b)=>a.t-b.t).slice(-19);
- if(prev.length<5)return null;
- const m=(fn)=>prev.reduce((s,r)=>s+fn(r,r.h===equipo),0)/prev.length;
- const lg=rows.filter(r=>r.t<antes&&r.t>=antes-365*864e5&&Number.isFinite(r.hs));
- const lm=(fh,fa)=>lg.length>=50?lg.reduce((s,r)=>s+fh(r)+fa(r),0)/(2*lg.length):NaN;
- const card=(r,h)=>h?(r.hy||0)+(r.hr||0):(r.ay||0)+(r.ar||0);
- return {ownSh:m((r,h)=>h?r.hs:r.as),conSh:m((r,h)=>h?r.as:r.hs),ownSot:m((r,h)=>h?r.hst:r.ast),conSot:m((r,h)=>h?r.ast:r.hst),
-  ownFoCom:m((r,h)=>h?r.hf:r.af),ownFoWon:m((r,h)=>h?r.af:r.hf),ownCd:m(card),oppCd:m((r,h)=>card(r,!h)),
-  lgSh:lm(r=>r.hs,r=>r.as),lgSot:lm(r=>r.hst,r=>r.ast),lgFo:lm(r=>r.hf,r=>r.af),lgCd:lm(r=>card(r,true),r=>card(r,false))};
+ const fin=Number.isFinite,mio=rows.filter(r=>r.t<antes&&(r.h===equipo||r.a===equipo)).sort((a,b)=>a.t-b.t);
+ const lg=rows.filter(r=>r.t<antes&&r.t>=antes-365*864e5);
+ const ok=cols=>r=>cols.every(c=>fin(r[c]));
+ // media de los últimos 19 partidos del equipo con ese dato (mínimo 5)
+ const m=(cols,fn)=>{const L=mio.filter(ok(cols)).slice(-19);return L.length>=5?L.reduce((s,r)=>s+fn(r,r.h===equipo),0)/L.length:NaN};
+ const lm=(cols,fh,fa)=>{const L=lg.filter(ok(cols));return L.length>=50?L.reduce((s,r)=>s+fh(r)+fa(r),0)/(2*L.length):NaN};
+ const card=(r,h)=>h?r.hy+(fin(r.hr)?r.hr:0):r.ay+(fin(r.ar)?r.ar:0);   // amarillas obligatorias; roja ausente = 0 (como antes)
+ const SH=["hs","as"],SOT=["hst","ast"],FO=["hf","af"],CD=["hy","ay"];
+ const o={ownSh:m(SH,(r,h)=>h?r.hs:r.as),conSh:m(SH,(r,h)=>h?r.as:r.hs),ownSot:m(SOT,(r,h)=>h?r.hst:r.ast),conSot:m(SOT,(r,h)=>h?r.ast:r.hst),
+  ownFoCom:m(FO,(r,h)=>h?r.hf:r.af),ownFoWon:m(FO,(r,h)=>h?r.af:r.hf),ownCd:m(CD,card),oppCd:m(CD,(r,h)=>card(r,!h)),
+  lgSh:lm(SH,r=>r.hs,r=>r.as),lgSot:lm(SOT,r=>r.hst,r=>r.ast),lgFo:lm(FO,r=>r.hf,r=>r.af),lgCd:lm(CD,r=>card(r,true),r=>card(r,false))};
+ if(Object.values(o).every(v=>!fin(v)))return null;
+ o.faltan=Object.keys(o).filter(k=>!fin(o[k]));
+ return o;
 }
+// factores que faltan para una estadística del jugador (lista vacía = completos)
+function factoresAusentes(f,stat){const c=J_FAC[stat];if(!c)return [];if(!f)return c.slice();return c.filter(k=>!(f[k]>0))}
 // combina los factores propios y los del rival con los nombres que espera lambdaTitular
 function factoresPartido(fp,fr){
- if(!fp||!fr)return null;
+ if(!fp&&!fr)return null;fp=fp||{};fr=fr||{};
  return {ownSh:fp.ownSh,ownSot:fp.ownSot,ownFoCom:fp.ownFoCom,ownFoWon:fp.ownFoWon,ownCd:fp.ownCd,
   rivSh:fr.conSh,rivSot:fr.conSot,rivFoCom:fr.ownFoCom,rivFoWon:fr.ownFoWon,rivCdOpp:fr.oppCd,
-  lgSh:fp.lgSh,lgSot:fp.lgSot,lgFo:fp.lgFo,lgCd:fp.lgCd};
+  lgSh:fp.lgSh??fr.lgSh,lgSot:fp.lgSot??fr.lgSot,lgFo:fp.lgFo??fr.lgFo,lgCd:fp.lgCd??fr.lgCd};
 }
 
 /* ---------------- V39A · alineación (v3) ---------------- */
@@ -427,7 +437,7 @@ const V39P={
  lineupsProxy(arr){return (arr||[]).map(t=>t?{confirmada:t.confirmed===true,nombres:t.names||[]}:null)}
 };
 
-const API={VERSION:"V39-lab-v3",J_CONST,colaNB,tasaJugador,lambdaTitular,probJugador,actualizaJugador,factoresEquipo,factoresPartido,
+const API={VERSION:"V39-lab-v3",J_CONST,colaNB,tasaJugador,lambdaTitular,probJugador,actualizaJugador,factoresEquipo,factoresPartido,factoresAusentes,
  cargaAlineacion,rasgosAlineacion,ajustaSuma,probEquipo,probAlineacion,onceProbable,resuelveAlineacion,lineupJugador,DISPONIBILIDAD,
  bajasDesdeInjuries,sancionesRoja,REGLAS_AMARILLAS,sancionAmarillas,ACUMULACION,claveCanonica,Registro,
  cargaEuropaV3,conSemillaEuropa,actualizaEuropa,lambdasEuropa,_xEU:xEU,mercadosEuropa,ESTADO_MERCADOS_EU,equipoEU,C_COEF,factorOnce,ajustaV38,V39N,V39P};

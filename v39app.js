@@ -443,6 +443,9 @@ function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag,prior){
  if(!doc||!COMUN)return [];
  const R=filasModelo(rows),fe=V39.factoresEquipo(R,eq,t),fr=V39.factoresEquipo(R,rival,t),f=V39.factoresPartido(fe,fr);
  D.factores_equipo=!!f;
+ // V39.5: disponibilidad de factores por estadística (no se neutraliza en silencio: se registra y se muestra)
+ const FA={};for(const M of MERC_J)if(!(M.st in FA))FA[M.st]=V39.factoresAusentes?V39.factoresAusentes(f,M.st):[];
+ D.factores_ausentes=Object.fromEntries(Object.entries(FA).filter(([,v])=>v.length));
  const E=estimada(doc,t,null),out=[];
  for(const j of doc.jugadores){
   const P=E.P[j.id];
@@ -459,7 +462,7 @@ function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag,prior){
    const tp=tasaPos(M.st,j.pos,prior);if(!tp.ok)posOk=false;if(!(tp.r>0))continue;
    const p=V39.probJugador({ew:j.ews,mt:j.mt_p||80},M.st,M.k,tp.r,f,local,L);D.mercados++;
    if(!(p>0))continue;
-   out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pTit,anulable:true,sustituto:true,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a"});
+   out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pTit,anulable:true,sustituto:true,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a",sinFactores:FA[M.st].length?FA[M.st]:undefined});
   }
   if(!posOk)D.posicion_desconocida++;
  }
@@ -505,19 +508,142 @@ function relacion(x,y){
  if(i.stat==="fw"&&/^(faltas|tarjetas)/.test(c.stat)&&(c.lado!==i.lado||!c.lado))return {tipo:"dependiente",motivo:"las faltas que recibe el jugador son faltas del rival"};
  return null;
 }
-// Selección de una modalidad: candidatos con probabilidad ≥ mínima, de más a menos probable; se descarta lo incompatible o redundante
-// y se marcan las dependencias. Se detiene al alcanzar la cuota de referencia o 10 selecciones. Nunca se completa con menos confianza.
-function seleccionCrear(cands,cfg){
- const pool=cands.filter(x=>x.p>=cfg.p-1e-12).sort((a,b)=>b.p-a.p),sel=[],desc=[];let prod=1,parada=null;
- for(const x of pool){
-  if(parada){desc.push({t:x.t,p:x.p,motivo:parada});continue}
-  let ex=null;const dep=[];
-  for(const s of sel){const r=relacion(x,s);if(!r)continue;if(r.tipo==="excluye"){ex={con:s.t,motivo:r.motivo};break}dep.push({con:s.t,motivo:r.motivo})}
-  if(ex){desc.push({t:x.t,p:x.p,motivo:ex.motivo,con:ex.con});continue}
-  sel.push({...x,dep});prod*=x.q&&x.q>1?x.q:1/x.p;
-  if(prod>=cfg.q-1e-9)parada="ya se alcanzó la cuota de referencia";else if(sel.length>=10)parada="máximo de 10 selecciones";
+// Identidad del acontecimiento dentro del partido, independiente de cuota y probabilidad.
+function claveCrear(x){
+ const norma=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");
+ const mercado=norma(x.stat||x.mercado||x.t);
+ const equipo=x.lado||norma(x.equipo||x.sujeto);
+ if(x.tipo==="individual")
+  return JSON.stringify(["jugador",x.jug??norma(x.sujeto),equipo,mercado,x.k==null?null:Number(x.k)]);
+ const texto=norma(x.t),linea=texto.match(/(?:mas|menos) de (\d+(?:[,.]\d+)?)/)?.[1];
+ if(mercado==="resultado"&&x.res?.length)return JSON.stringify(["resultado",[...x.res].sort()]);
+ if(mercado==="btts"||mercado.endsWith("_cmp")||linea)
+  return JSON.stringify(["colectivo",equipo,mercado,x.dir||null,linea?Number(linea.replace(",",".")):null]);
+ return JSON.stringify(["colectivo",equipo,mercado,texto]);
+}
+// V39.5 · «Familia» del acontecimiento para diferenciar las modalidades: el mismo jugador (cualquier mercado) o la misma
+// estadística colectiva del mismo equipo/partido (cualquier línea o dirección; todos los mercados de resultado juntos).
+function familiaCrear(x){
+ const norma=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+ if(x.tipo==="individual")return JSON.stringify(["jugador",x.jug??norma(x.sujeto)]);
+ const st=norma(x.stat||x.mercado||x.t);
+ if(st==="resultado")return JSON.stringify(["colectivo","resultado"]);
+ if(st.startsWith("otro:"))return JSON.stringify(["colectivo",norma(x.t)]);
+ return JSON.stringify(["colectivo",st.replace(/_cmp$/,""),x.lado||null]);
+}
+// V39.5 · Tipo de mercado para la diversidad (remates ≥1 y ≥2 son el mismo tipo; los colectivos, por estadística).
+function catCrear(x){
+ if(x.tipo==="individual")return "jug:"+x.stat;
+ const st=String(x.stat||"otro");return "col:"+(st.startsWith("otro:")?"otro":st.replace(/_cmp$/,"").split("_")[0]);
+}
+const ordenProb=(a,b)=>b.p-a.p;
+// Selector. Las probabilidades NO se modifican y los umbrales/referencia/máximo de 10 son los mismos.
+// criterio "equilibrio" (V39.5, por defecto): en cada paso elige primero el TIPO de mercado menos usado en la combinación; a igualdad,
+//   el más escaso (menos jugadores o acontecimientos válidos disponibles), y dentro del tipo: datos completos antes que con factores
+//   ausentes, menos dependencias con lo ya elegido y, por último, mayor probabilidad. Sin coeficientes: solo reglas de orden.
+//   Así, si un jugador tiene remate, 2 remates y tiro a puerta válidos, se decide cuál usar según lo que aporta a la combinación
+//   (p. ej. el tiro a puerta, escaso, y los remates quedan para otros jugadores) en vez de quedarse siempre con el más probable.
+//   Un jugador sigue teniendo un solo mercado por modalidad (sus mercados están anidados o muy correlacionados: no hay conjunta validada).
+// criterio "probabilidad": el orden anterior (solo probabilidad), conservado para comparar.
+function seleccionCrear(cands,cfg,excluidas=new Set()){
+ const orden=cands.filter(x=>x.p>=cfg.p-1e-12).sort(ordenProb);
+ const pool=new Map(),sel=[],desc=[];let prod=1,parada=null,repetidas=0;
+ for(const x of orden){const k=claveCrear(x);if(!pool.has(k))pool.set(k,x)}
+ const descarta=(x,motivo,con)=>desc.push({t:x.t,p:x.p,motivo,con,candidato:x});
+ const resto=[];
+ for(const [k,x] of pool){
+  if(excluidas.has(k)||excluidas.has(familiaCrear(x))){repetidas++;descarta(x,excluidas.has(k)?"ya incluida en Modalidad 1":"mismo jugador o acontecimiento equivalente en Modalidad 1");continue}
+  resto.push(x);
  }
- return {sel,producto:prod,alcanza:prod>=cfg.q-1e-9,disponibles:pool.length,descartes:desc,bajo_umbral:cands.length-pool.length};
+ const anade=x=>{const dep=[];for(const s of sel){const r=relacion(x,s);if(r&&r.tipo!=="excluye")dep.push({con:s.t,motivo:r.motivo})}
+  sel.push({...x,dep});prod*=x.q&&x.q>1?x.q:1/x.p;
+  if(prod>=cfg.q-1e-9)parada="ya se alcanzó la cuota de referencia";else if(sel.length>=10)parada="máximo de 10 selecciones"};
+ const excluye=x=>{for(const s of sel){const r=relacion(x,s);if(r&&r.tipo==="excluye")return {con:s.t,motivo:r.motivo}}return null};
+ const criterio=cfg.criterio||"equilibrio";
+ if(criterio==="probabilidad"){
+  for(const x of resto){if(parada){descarta(x,parada);continue}const ex=excluye(x);if(ex){descarta(x,ex.motivo,ex.con);continue}anade(x)}
+ }else{
+  let vivos=resto.slice();const usados={};
+  // Cobertura (requisito de Mario): si hay candidatos válidos, primero un tiro a puerta (cualquier equipo) y una falta cometida de cada
+  // equipo, el más probable de cada grupo que sea compatible. No se fuerza nada: sin candidato ≥ umbral, el grupo queda vacío.
+  for(const f of [x=>x.stat==="sot",x=>x.stat==="fo"&&x.lado==="h",x=>x.stat==="fo"&&x.lado==="a"]){
+   if(parada)break;const x=vivos.filter(y=>y.tipo==="individual"&&f(y)&&!excluye(y)).sort((a,b)=>(a.sinFactores?1:0)-(b.sinFactores?1:0)||b.p-a.p)[0];
+   if(x){anade(x);const c=catCrear(x);usados[c]=(usados[c]||0)+1;vivos=vivos.filter(y=>y!==x)}
+  }
+  while(vivos.length&&!parada){
+   vivos=vivos.filter(x=>{const ex=excluye(x);if(ex){descarta(x,ex.motivo,ex.con);return false}return true});
+   if(!vivos.length)break;
+   const G=new Map();for(const x of vivos){const c=catCrear(x);if(!G.has(c))G.set(c,[]);G.get(c).push(x)}
+   let mejor=null;
+   for(const [c,L] of G){const k=[usados[c]||0,new Set(L.map(familiaCrear)).size,-Math.max(...L.map(x=>x.p))];
+    if(!mejor||k[0]<mejor.k[0]||(k[0]===mejor.k[0]&&(k[1]<mejor.k[1]||(k[1]===mejor.k[1]&&k[2]<mejor.k[2]))))mejor={c,L,k}}
+   const nd=x=>sel.reduce((n,s)=>{const r=relacion(x,s);return n+(r&&r.tipo!=="excluye"?1:0)},0);
+   const x=mejor.L.slice().sort((a,b)=>(a.sinFactores?1:0)-(b.sinFactores?1:0)||nd(a)-nd(b)||b.p-a.p)[0];
+   anade(x);usados[mejor.c]=(usados[mejor.c]||0)+1;vivos=vivos.filter(y=>y!==x);
+  }
+  for(const x of vivos)descarta(x,parada||"no evaluado");
+ }
+ return {sel,producto:prod,alcanza:prod>=cfg.q-1e-9,disponibles:pool.size,descartes:desc,bajo_umbral:cands.length-orden.length,repetidas,criterio};
+}
+const COBERTURA_CREAR=[
+ {id:"fo_h",nombre:"Faltas cometidas · local",stat:"fo",lado:"h"},
+ {id:"fo_a",nombre:"Faltas cometidas · visitante",stat:"fo",lado:"a"},
+ {id:"sot",nombre:"Tiros a puerta",stat:"sot",lado:null}
+];
+// V39.5: motivo real por el que un candidato válido no entró (p. ej. otro mercado del mismo jugador con más probabilidad).
+function motivoCobertura(d){
+ if(!d)return null;
+ if(/^mismo jugador o acontecimiento/.test(d.motivo))return "jugador o acontecimiento equivalente ya en Modalidad 1";
+ if(/^mismo jugador:/.test(d.motivo))return "ya se usa otro mercado del mismo jugador"+(d.con?` (${d.con.replace(/^.*?: /,"")})`:"");
+ return d.motivo;
+}
+function coberturaCrear(cands,sel,cfg,excluidas,descartes=[]){
+ const incluidas=new Set(sel.map(claveCrear)),porClave=new Map();
+ for(const d of descartes){const k=claveCrear(d.candidato);if(!porClave.has(k))porClave.set(k,d)}
+ return COBERTURA_CREAR.map(m=>{
+  const validos=cands.filter(x=>x.tipo==="individual"&&x.stat===m.stat&&(!m.lado||x.lado===m.lado)&&x.p>=cfg.p-1e-12);
+  const distintos=new Map();
+  for(const x of validos.sort((a,b)=>b.p-a.p)){const k=claveCrear(x);if(!distintos.has(k))distintos.set(k,x)}
+  const libres=[...distintos].filter(([k,x])=>!excluidas.has(k)&&!excluidas.has(familiaCrear(x))),dentro=libres.find(([k])=>incluidas.has(k));
+  const cand=dentro?.[1]||libres[0]?.[1]||null,k=dentro?.[0]||libres[0]?.[0];
+  return {...m,validos:distintos.size,disponibles:libres.length,candidato:cand,seleccionado:!!dentro,motivo:dentro||!cand?null:motivoCobertura(porClave.get(k))};
+ });
+}
+// V39.5 · Candidatos válidos por mercado (solo consulta; no cambia la selección ni fuerza nada). Umbral = el menor de las dos
+// modalidades; cada candidato indica en qué modalidad entró o por qué no (motivo real del descarte).
+const MERCADOS_CONSULTA=[
+ {id:"fo_h",nombre:"Faltas cometidas · local",f:x=>x.stat==="fo"&&x.lado==="h"},
+ {id:"fo_a",nombre:"Faltas cometidas · visitante",f:x=>x.stat==="fo"&&x.lado==="a"},
+ {id:"sot",nombre:"Tiros a puerta · ambos equipos",f:x=>x.stat==="sot"},
+ {id:"sh",nombre:"Remates totales · ambos equipos",f:x=>x.stat==="sh"}];
+function candidatosMercadoCrear(cands,S,cfg){
+ const umbral=Math.min(cfg.m1.p,cfg.m2.p),sel={m1:new Set(S.m1.sel.map(claveCrear)),m2:new Set(S.m2.sel.map(claveCrear))},mot={m1:new Map(),m2:new Map()};
+ for(const k of ["m1","m2"])for(const d of S[k].descartes){const c=claveCrear(d.candidato);if(!mot[k].has(c))mot[k].set(c,d)}
+ return MERCADOS_CONSULTA.map(M=>{
+  const vistos=new Map();
+  for(const x of cands.filter(x=>x.tipo==="individual"&&M.f(x)&&x.p>=umbral-1e-12).sort((a,b)=>b.p-a.p)){const c=claveCrear(x);if(!vistos.has(c))vistos.set(c,x)}
+  const lista=[...vistos].map(([c,x])=>{
+   const en=sel.m1.has(c)?"M1":sel.m2.has(c)?"M2":null;
+   const k=x.p>=cfg.m1.p-1e-12?"m1":"m2",d=mot[k].get(c)||mot.m2.get(c),j1=S.m1.sel.find(y=>y.tipo==="individual"&&y.jug===x.jug);
+   if(!en&&j1)return {t:x.t,sujeto:x.sujeto,mercado:x.mercado,equipo:x.equipo,lado:x.lado,p:x.p,pTit:x.pTit??null,en:null,motivo:`el jugador ya está en Modalidad 1 (${j1.mercado||j1.t})`,sinFactores:x.sinFactores||null};
+   return {t:x.t,sujeto:x.sujeto,mercado:x.mercado,equipo:x.equipo,lado:x.lado,p:x.p,pTit:x.pTit??null,en,motivo:en?null:(motivoCobertura(d)||"no evaluado"),sinFactores:x.sinFactores||null};
+  });
+  return {id:M.id,nombre:M.nombre,umbral,validos:lista.length,incluidos:lista.filter(x=>x.en).length,lista};
+ });
+}
+function seleccionModalidadesCrear(cands,cfg){
+ // Cobertura de tiros a puerta en M2: si ningún tiro a puerta llega al umbral de M1 pero alguno llega al de M2, ese jugador se reserva
+ // para M2 (no entra en M1). No cambia probabilidades ni umbrales. Solo con el criterio «equilibrio».
+ let reservaM2=null;
+ if((cfg.m2.criterio||"equilibrio")==="equilibrio"&&!cands.some(x=>x.stat==="sot"&&x.p>=cfg.m1.p-1e-12))
+  reservaM2=cands.filter(x=>x.stat==="sot"&&x.p>=cfg.m2.p-1e-12).sort((a,b)=>(a.sinFactores?1:0)-(b.sinFactores?1:0)||b.p-a.p)[0]?.jug??null;
+ const c1=reservaM2==null?cands:cands.filter(x=>!(x.tipo==="individual"&&x.jug===reservaM2));
+ const m1=seleccionCrear(c1,cfg.m1),excluidas=new Set([...m1.sel.map(claveCrear),...m1.sel.map(familiaCrear)]);
+ const m2=seleccionCrear(cands,cfg.m2,excluidas);
+ m1.cobertura=coberturaCrear(cands,m1.sel,cfg.m1,new Set(),m1.descartes);
+ const porMercado=candidatosMercadoCrear(cands,{m1,m2},cfg);
+ m2.cobertura=coberturaCrear(cands,m2.sel,cfg.m2,excluidas,m2.descartes);
+ return {m1,m2,porMercado};
 }
 // Diagnóstico completo (para la exportación): qué se evaluó y por qué se descartó cada cosa
 function diagCrear(cands,diagEq,mods,cfg){
@@ -528,56 +654,86 @@ function diagCrear(cands,diagEq,mods,cfg){
   lineas_individuales_sin_modelo_validado:NO_VALIDADOS_J,modalidades:{}};
  for(const k of ["m1","m2"]){const S=mods[k],c=cfg[k];
   out.modalidades[k]={umbral:c.p,referencia:c.q,superan_umbral:S.disponibles,superan_individuales:cands.filter(x=>x.tipo==="individual"&&x.p>=c.p-1e-12).length,
-   superan_colectivos:cands.filter(x=>x.tipo!=="individual"&&x.p>=c.p-1e-12).length,bajo_umbral:S.bajo_umbral,seleccionadas:S.sel.length,alcanza:S.alcanza,
+   superan_colectivos:cands.filter(x=>x.tipo!=="individual"&&x.p>=c.p-1e-12).length,bajo_umbral:S.bajo_umbral,ya_en_modalidad_1:S.repetidas,seleccionadas:S.sel.length,alcanza:S.alcanza,
    descartes_por_motivo:por(S.descartes,x=>x.motivo),descartes:S.descartes.slice(0,80).map(x=>({mercado:x.t,p:+x.p.toFixed(4),motivo:x.motivo,con:x.con||null})),
    dependencias:S.sel.flatMap(x=>(x.dep||[]).map(d=>({a:x.t,b:d.con,motivo:d.motivo})))}}
  return out;
 }
-function cfgCrear(){const b={m1:{p:.75,q:5.5},m2:{p:.65,q:7.5}};try{const x=JSON.parse(localStorage.getItem("crear39cfg")||"{}");for(const k of ["m1","m2"])if(x[k]){if(x[k].p>=.5&&x[k].p<.99)b[k].p=+x[k].p;if(x[k].q>=1.5&&x[k].q<=50)b[k].q=+x[k].q}}catch{}return b}
+function cfgCrear(){const b={m1:{p:.75,q:5.5,criterio:"equilibrio"},m2:{p:.65,q:7.5,criterio:"equilibrio"}};try{const x=JSON.parse(localStorage.getItem("crear39cfg")||"{}");for(const k of ["m1","m2"])if(x[k]){if(x[k].p>=.5&&x[k].p<.99)b[k].p=+x[k].p;if(x[k].q>=1.5&&x[k].q<=50)b[k].q=+x[k].q}}catch{}return b}
 function guardaCfgCrear(c){try{localStorage.setItem("crear39cfg",JSON.stringify(c))}catch{}}
 const ESPEC_CREAR={ubicacion:"ficha del partido, debajo de Apuesta Rey y Top 5",competiciones:[...LIGAS8],maxSelecciones:10,
  modalidades:[{id:"m1",nombre:"Modalidad 1",confianzaIndividualMinima:0.75,cuotaConjuntaMinima:5.5,rango:"5–6"},{id:"m2",nombre:"Modalidad 2",confianzaIndividualMinima:0.65,cuotaConjuntaMinima:7.5,rango:"7–8"}],
  sinCuotaMaxima:true,sinMinimoIndividual120:true,sinMercadosObligatorios:true,
  limitacion:"Probabilidad conjunta validada solo para pares concretos; para 3–10 selecciones no hay modelo validado."};
 const n2=x=>x.toFixed(2).replace(".",",");
+// V39.5 · consulta de candidatos válidos por mercado (cerrada por defecto; no altera la selección)
+const NOM_FAC={rivSh:"remates concedidos por el rival",ownSh:"remates del equipo",lgSh:"remates de la liga",rivSot:"tiros a puerta concedidos por el rival",ownSot:"tiros a puerta del equipo",lgSot:"tiros a puerta de la liga",
+ rivFoCom:"faltas del rival",ownFoCom:"faltas del equipo",rivFoWon:"faltas recibidas por el rival",ownFoWon:"faltas recibidas por el equipo",lgFo:"faltas de la liga",rivCdOpp:"tarjetas del rival",ownCd:"tarjetas del equipo",lgCd:"tarjetas de la liga"};
+function mercadosHTML(M){
+ if(!M?.length)return"";
+ const li=x=>`<li class="ca-f"><div class="ca-filas"><div class="ca-principal"><b class="ca-s">${esc(x.sujeto)}</b><div class="ca-pr"><strong>${pct(x.p)}</strong>${x.en?`<span class="ca-en">${x.en}</span>`:""}</div></div>
+  <div class="ca-secundaria"><span class="ca-m">${esc(x.mercado)}</span><div class="ca-meta">${x.pTit!=null?`<span>Tit. ${pct(x.pTit)}</span>`:""}<span>${esc(x.equipo||"")}</span></div></div>
+  ${x.en?"":`<small class="ca-t">No incluido: ${esc(x.motivo)}</small>`}${x.sinFactores?`<small class="ca-t">Sin dato de ${x.sinFactores.map(k=>NOM_FAC[k]||k).join(", ")}: ese ajuste no se aplica.</small>`:""}</div></li>`;
+ return `<details class="card ca-av ca-merc"><summary>Candidatos por mercado · ${M.map(m=>`${m.id==="fo_h"?"Faltas L":m.id==="fo_a"?"Faltas V":m.id==="sot"?"Puerta":"Remates"} ${m.validos}`).join(" · ")}</summary>
+  <p class="ca-c">Todos los candidatos individuales que alcanzan el ${pct(M[0].umbral)}, con la modalidad en la que entraron o el motivo por el que no. Solo consulta: no cambia las selecciones.</p>
+  ${M.map(m=>`<h4>${esc(m.nombre)} · ${m.validos} válidos, ${m.incluidos} incluidos</h4>${m.lista.length?`<ol class="ca-l">${m.lista.map(li).join("")}</ol>`:`<p class="ca-c">Ningún candidato alcanza el ${pct(m.umbral)}.</p>`}`).join("")}</details>`;
+}
 function crearApuestaHTML(code,card,v,res,motivo,marcaPronostico){
  if(!LIGAS8.has(code))return"";
  if(!v)return card("Crear apuesta","",`<p class="sub" style="margin:0">${motivo?"Reconstrucción no disponible. "+esc(motivo):"Sin selección guardada antes del inicio del partido."}</p>`);
  const marca=o=>{
-  if(o===true||o==="acierto")return `<span class="ca-r ok"><span aria-hidden="true">${marcaPronostico(true)}</span>Acierto</span>`;
-  if(o===false||o==="fallo")return `<span class="ca-r ko"><span aria-hidden="true">${marcaPronostico(false)}</span>Fallo</span>`;
+  if(o===true||o==="acierto")return `<span class="ca-r" title="Acierto">${marcaPronostico(true)}</span>`;
+  if(o===false||o==="fallo")return `<span class="ca-r" title="Fallo">${marcaPronostico(false)}</span>`;
   if(o==="anulada")return '<span class="ca-r ca-nula">Anulada</span>';
   if(o==="sin datos")return '<span class="ca-r ca-sin-datos">Sin datos</span>';
   return '<span class="ca-r ca-pendiente">Pendiente</span>';
  };
- const fila=(x,r,seleccionada=true)=>{const ind=x.tipo==="individual",suj=x.sujeto||(x.t.includes(": ")?x.t.split(": ")[0]:"Partido"),mer=x.mercado||(x.t.includes(": ")?x.t.split(": ").slice(1).join(": "):x.t);
-  return`<li class="ca-f"><div class="ca-i"><b class="ca-s">${esc(suj)}</b><span class="ca-m">${esc(mer)}</span><span class="ca-t">${ind?"Jugador"+(x.equipo?" · "+esc(x.equipo):"")+' · <span class="ca-sp">Sustituto+</span>':"Equipo / partido"}${x.motivo?` · <i>no incluida: ${esc(x.motivo)}</i>`:""}${x.dep&&x.dep.length?` · <span class="ca-d" title="${esc(x.dep.map(d=>d.motivo).join("; "))}">dependiente</span>`:""}</span></div>
-   <div class="ca-p">${seleccionada?marca(r):""}<strong>${pct(x.p)}</strong>${x.pTit!=null?`<span class="ca-q">titular ${pct(x.pTit)}</span>`:""}<span class="ca-q">${x.q?`<b>real ${n2(x.q)}</b>`:`teórica ${cuota(x.p).replace(".",",")}`}</span></div></li>`};
- const bloque=(M,cfg,k)=>{const S=v.modalidades[k];if(!S)return"";
-  const dep=S.sel.filter(x=>x.dep&&x.dep.length).length;
-  return`<section class="card ca-mod"><div class="ca-h"><h3>${esc(M.nombre)}</h3><span class="ca-b ${S.alcanza?"si":"no"}">${S.alcanza?"Alcanza la referencia":"No alcanza la referencia"}</span></div>
+ const fila=(x,r,seleccionada=true)=>{
+  const suj=x.sujeto||(x.t.includes(": ")?x.t.split(": ")[0]:"Partido");
+  const mer=x.mercado||(x.t.includes(": ")?x.t.split(": ").slice(1).join(": "):x.t);
+  return `<li class="ca-f"><div class="ca-filas">
+    <div class="ca-principal"><b class="ca-s">${esc(suj)}</b><div class="ca-pr"><strong>${pct(x.p)}</strong>${seleccionada?marca(r):""}</div></div>
+    <div class="ca-secundaria"><span class="ca-m">${esc(mer)}</span><div class="ca-meta">${x.pTit!=null?`<span>Tit. ${pct(x.pTit)}</span>`:""}
+     <span>${x.q?`<b>Real ${n2(x.q)}</b>`:`Teórica ${cuota(x.p).replace(".",",")}`}</span></div></div>
+    ${!seleccionada&&x.motivo?`<small class="ca-t">${esc(x.motivo)}</small>`:""}
+   </div></li>`;
+ };
+ const bloque=(M,cfg,k)=>{
+  const S=v.modalidades[k];if(!S)return"";
+  const detalles=S.sel.map((x,i)=>({x,i})).filter(({x})=>x.tipo==="individual"||x.dep?.length);
+  const r=res?.[k],cuenta=est=>r.filter(x=>x===est||(est==="acierto"&&x===true)||(est==="fallo"&&x===false)).length;
+  const anuladas=r?cuenta("anulada"):0,pendientes=r?r.filter(x=>x==="pendiente"||x==null).length:0;
+  const distinto=k==="m2"&&S.diferenciada;
+  const cobertura=S.cobertura||[];
+  const cubiertos=cobertura.filter(x=>x.disponibles>0).length;
+  const aviso=!S.alcanza?(S.sel.length>=10?"Límite de 10 selecciones alcanzado.":distinto?"No hay suficientes alternativas válidas para alcanzar la referencia.":S.sel.length?"No hay suficientes selecciones válidas para alcanzar la referencia.":`Ningún mercado llega al ${pct(cfg.p)}.`):"";
+  return `<section class="card ca-mod"><div class="ca-h"><h3>${esc(M.nombre)}</h3><span class="ca-b ${S.alcanza?"si":"no"}">${S.alcanza?"Referencia alcanzada":"Por debajo de la referencia"}</span></div>
    <p class="ca-c">Confianza individual ≥ ${pct(cfg.p)} · referencia ≥ ${n2(cfg.q)}</p>
-   ${S.sel.length?`<ol class="ca-l">${S.sel.map((x,i)=>fila(x,res?.[k]?.[i])).join("")}</ol>
-   <div class="ca-res"><span>${S.sel.length} ${S.sel.length===1?"selección":"selecciones"}${dep?` · ${dep} con dependencia`:""}</span><span>${v.version==="reconstruido"?"Producto teórico":"Producto de cuotas"} <b>${n2(S.producto)}</b></span></div>
-   ${res?.[k]?(()=>{const r=res[k],c=v=>r.filter(x=>x===v||(v==="acierto"&&x===true)||(v==="fallo"&&x===false)).length,an=c("anulada");
-    return`<div class="ca-res"><span>${c("acierto")} aciertos · ${c("fallo")} fallos · ${an} anuladas${c("sin datos")?` · ${c("sin datos")} sin datos`:""}</span><span>${an&&S.sel.length-an?`Sin las anuladas: <b>${n2(S.sel.filter((x,i)=>r[i]!=="anulada").reduce((q,x)=>q*(x.q&&x.q>1?x.q:1/x.p),1))}</b>`:""}</span></div>`})():""}
-   ${S.alcanza?"":`<p class="ca-a">No hay suficientes selecciones válidas para llegar a ${n2(cfg.q)}: no se rellena con otras de menos confianza.</p>`}`
-   :`<p class="ca-a">Ningún mercado llega al ${pct(cfg.p)} en este partido. No se fuerzan selecciones.</p>`}
-   ${S.extra&&S.extra.length?`<details class="ca-x"><summary>${S.extra.length===1?"Otro candidato que supera":"Otros "+S.extra.length+" candidatos que superan"} el umbral (no incluidos)</summary><ol class="ca-l">${S.extra.map(x=>fila(x,null,false)).join("")}</ol></details>`:""}</section>`};
+   ${S.sel.length?`<ol class="ca-l">${S.sel.map((x,i)=>fila(x,r?.[i])).join("")}</ol>
+    <div class="ca-res"><span>${S.sel.length} ${S.sel.length===1?"selección":"selecciones"}</span><span>${v.version.startsWith("reconstruido")?"Producto teórico":"Producto de cuotas"} <b>${n2(S.producto)}</b></span></div>`:""}
+   ${r?`<div class="ca-res ca-liquidacion"><span>${cuenta("acierto")} aciertos · ${cuenta("fallo")} fallos · ${anuladas} anuladas${cuenta("sin datos")?` · ${cuenta("sin datos")} sin datos`:""}${pendientes?` · ${pendientes} pendientes`:""}</span>
+    ${anuladas&&S.sel.length>anuladas?`<span>Sin anuladas <b>${n2(S.sel.filter((x,i)=>r[i]!=="anulada").reduce((q,x)=>q*(x.q&&x.q>1?x.q:1/x.p),1))}</b></span>`:""}</div>`:""}
+   ${aviso?`<p class="ca-a">${aviso}</p>`:""}
+   ${cobertura.length||detalles.length||S.extra?.length?`<details class="ca-x"><summary>${cobertura.length?`Cobertura individual ${cubiertos}/3 · detalles`:detalles.length&&S.extra?.length?"Detalles y descartes":detalles.length?"Detalles de las selecciones":"Candidatos descartados"}</summary>
+    ${cobertura.length?`<ul class="ca-cobertura">${cobertura.map(x=>`<li><b>${esc(x.nombre)}</b> · ${x.candidato?`${esc(x.candidato.sujeto)} · ${esc(x.candidato.mercado)} · ${pct(x.candidato.p)} · ${x.seleccionado?"Incluido":x.motivo?`No incluido: ${esc(x.motivo)}`:"Alternativa válida"}`:x.validos?"Los candidatos válidos (o sus jugadores) ya figuran en Modalidad 1.":`Sin candidato que alcance el ${pct(cfg.p)}.`}</li>`).join("")}</ul>`:""}
+    ${detalles.length?`<ul>${detalles.map(({x,i})=>`<li><b>${i+1}. ${esc(x.sujeto||x.t)}</b>${x.tipo==="individual"?` · ${esc(x.equipo||"Jugador")} · Sustituto+`:""}${x.dep?.length?` · Dependencias: ${x.dep.map(d=>esc(d.motivo)).join("; ")}`:""}</li>`).join("")}</ul>`:""}
+    ${S.extra?.length?`<h4>Candidatos descartados</h4><ol class="ca-l">${S.extra.map(x=>fila(x,null,false)).join("")}</ol>`:""}</details>`:""}</section>`;
+ };
  const nInd=v.diag?v.diag.mercados_individuales_evaluados:null,nCol=v.diag?v.diag.mercados_colectivos_evaluados:null,nJ=v.diag?v.diag.jugadores_por_equipo.reduce((s,d)=>s+d.evaluados,0):null;
  return`<section class="card ca"><div class="ca-h"><h3>Crear apuesta</h3><small class="dim">${v.version==="reconstruido_oficial"?"Reconstruido con alineación oficial":v.version==="reconstruido"?"Reconstruido":v.version==="recalculado"?"recalculada":"original"} · ${fmtF(v.at)}</small></div>
   ${v.version.startsWith("reconstruido")?`<p class="ca-c">${esc(v.motor||"Motor guardado")} · configuración del cálculo · cuotas teóricas</p>`:""}<p class="ca-c">Alineación ${esc(v.fuente)}${nJ!=null?` · ${nJ} jugadores · ${nInd} mercados individuales y ${nCol} colectivos evaluados`:""}</p></section>`
-  +bloque(ESPEC_CREAR.modalidades[0],v.cfg.m1,"m1")+bloque(ESPEC_CREAR.modalidades[1],v.cfg.m2,"m2")
+  +bloque(ESPEC_CREAR.modalidades[0],v.cfg.m1,"m1")+bloque(ESPEC_CREAR.modalidades[1],v.cfg.m2,"m2")+mercadosHTML(v.mercados)
   +`<details class="card ca-av"><summary>Avisos estadísticos</summary><ul>
    <li>La probabilidad de cada fila es individual. La conjunta de 3–10 selecciones del mismo partido <b>no está validada</b>.</li>
    <li>El producto de cuotas supone independencia: es una referencia teórica, no la cuota de bet365.</li>
+   <li>Las alternativas de las dos modalidades se distinguen por sus selecciones. La diversidad no valida su probabilidad conjunta.</li>
    <li>«Dependiente»: la selección está relacionada con otra de la lista. Lo incompatible o redundante se descarta.</li>
-   <li>Jugadores: un solo mercado por jugador. Si no es titular, bet365 <b>anula</b> esa selección (no es fallo) y recalcula la cuota; por eso la probabilidad mostrada es la condicionada a ser titular y la titularidad estimada aparece aparte. Solo se proponen jugadores con titularidad ≥ 50 %.</li>
+   <li>Jugadores: un solo mercado por jugador y modalidad (sus mercados están anidados o muy correlacionados). El mercado de cada jugador no se elige solo por probabilidad: primero se cubre un tiro a puerta y una falta cometida de cada equipo si alguno supera el umbral, y después se reparte por tipo de mercado (el menos usado y más escaso primero). La Modalidad 2 no repite jugadores ni acontecimientos equivalentes de la 1. Si no es titular, bet365 <b>anula</b> esa selección (no es fallo) y recalcula la cuota; por eso la probabilidad mostrada es la condicionada a ser titular y la titularidad estimada aparece aparte. Solo se proponen jugadores con titularidad ≥ 50 %.</li>
    <li>Sustituto+: si el jugador es sustituido, el que entra hereda la selección. No se suma ninguna probabilidad por ello (no está validado): la probabilidad mostrada es prudente.</li>
    <li>Cuota «real» solo cuando la fuente la tiene; si no, «teórica» = 1 / probabilidad.</li>
    <li>Tarjetas del equipo o del partido: amarilla 1 y roja 2, como en el resto de la app.</li></ul>
    <div class="cfg385"><label>M1 ≥ <input data-c39="m1p" inputmode="decimal" value="${Math.round(v.cfgActual.m1.p*100)}"> %</label><label>ref. ≥ <input data-c39="m1q" inputmode="decimal" value="${v.cfgActual.m1.q}"></label><label>M2 ≥ <input data-c39="m2p" inputmode="decimal" value="${Math.round(v.cfgActual.m2.p*100)}"> %</label><label>ref. ≥ <input data-c39="m2q" inputmode="decimal" value="${v.cfgActual.m2.q}"></label></div><p class="sub">Los ajustes afectan a los partidos sin selección guardada.</p></details>`;
 }
 return {UEFA,LIGAS8,CINCO,esUEFA,init,listo,filasUEFA,datosUEFA,equipoId,equipoDoc,actualizaEU,previsionUEFA,previsionUEFASemilla,previsionUEFAArchivo,seleccionUEFA,resuelveUEFA,pestanasUEFA,
- leeVersion,guardaVersion,listaVersiones,claveV,jugadoresHTML,alineacionesHTML,apiLineups,factoresRemates,bajasHTML,crearApuestaHTML,ESPEC_CREAR,importancia,cfgCrear,guardaCfgCrear,mercadosJugadores,seleccionCrear,diagCrear,colectivo,relacion,aplicaPost,nombreMercado,estadoEU:()=>estadoEU};
+ leeVersion,guardaVersion,listaVersiones,claveV,jugadoresHTML,alineacionesHTML,apiLineups,factoresRemates,bajasHTML,crearApuestaHTML,ESPEC_CREAR,importancia,cfgCrear,guardaCfgCrear,mercadosJugadores,seleccionCrear,seleccionModalidadesCrear,catCrear,diagCrear,colectivo,relacion,aplicaPost,nombreMercado,estadoEU:()=>estadoEU};
 })();

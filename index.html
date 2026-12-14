@@ -27,26 +27,25 @@ button,select,input,.btn{font:inherit;font-size:16px;min-height:46px;border-radi
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* V39.2 · Crear apuesta */
-.ca .ca-h,.ca-mod .ca-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.ca h3,.ca-mod h3{margin:0}
-.ca{padding-bottom:10px}.ca-c{margin:4px 0 0;font-size:max(11px,calc(var(--size,15px) - 2px));color:var(--mute)}
-.ca-mod{padding:12px 12px 8px}.ca-b{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
-.ca-b.si{background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--g2,var(--g))}.ca-b.no{background:var(--bar);color:var(--mute)}
-.ca-l{list-style:none;margin:8px 0 0;padding:0;counter-reset:ca}
-.ca-f{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);counter-increment:ca}
-.ca-f:before{content:counter(ca);width:20px;height:20px;border-radius:50%;background:var(--bar);color:var(--mute);font-size:11px;font-weight:700;display:grid;place-items:center}
-.ca-i{display:flex;flex-direction:column;min-width:0;gap:1px}.ca-s{font-size:var(--size,15px);line-height:1.25;overflow-wrap:anywhere}
-.ca-m{font-size:max(12px,calc(var(--size,15px) - 1px));line-height:1.3}.ca-t{font-size:11px;color:var(--mute)}
-.ca-d{color:#c27b00;font-weight:600}.ca-sp{font-weight:600;color:var(--g2,var(--g))}.ca-r{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin-bottom:3px;font-size:12px;font-weight:700;line-height:1.25}
-.ca-nula,.ca-sin-datos{border-radius:6px;padding:2px 6px}
-.ca-nula{color:var(--mute);background:var(--bar)}
-.ca-sin-datos{color:var(--gold);background:var(--sand)}
-.ca-pendiente{color:var(--mute);font-weight:500}
-.ca-p{display:flex;flex-direction:column;align-items:flex-end;text-align:right;min-width:64px}.ca-p strong{font-size:calc(var(--size,15px) + 3px);font-variant-numeric:tabular-nums;line-height:1.1}
-.ca-q{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}.ca-q b{color:var(--g2,var(--g))}
-.ca-res{display:flex;justify-content:space-between;gap:8px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}.ca-res b{color:var(--ink);font-variant-numeric:tabular-nums}
-.ca-a{margin:8px 0 2px;font-size:12px;color:var(--mute);background:var(--bar);border-radius:8px;padding:7px 9px}
-.ca-x{margin-top:8px}.ca-x summary{font-size:12px;color:var(--mute);cursor:pointer;padding:4px 0}.ca-x .ca-f{opacity:.85}
-.ca-av{padding:10px 12px}.ca-av summary{font-size:13px;font-weight:600;cursor:pointer}.ca-av ul{margin:8px 0 6px;padding-left:18px;font-size:12px;color:var(--mute);line-height:1.45}
+.ca .ca-h,.ca-mod .ca-h{display:flex;align-items:center;justify-content:space-between;gap:6px}.ca h3,.ca-mod h3{margin:0}
+.ca{padding-bottom:8px}.ca-c{margin:2px 0 0;font-size:12px;color:var(--mute)}
+#panel .ca-mod{padding:9px 10px 7px}.ca-b{font-size:11px;font-weight:700;padding:2px 6px;border-radius:999px;text-align:right}
+.ca-b.si{background:var(--soft);color:var(--g2)}.ca-b.no{background:var(--bar);color:var(--mute)}
+.ca-l{list-style:none;margin:5px 0 0;padding:0;counter-reset:ca}
+.ca-f{display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 6px;align-items:center;padding:3px 0;border-top:1px solid var(--line);counter-increment:ca}
+.ca-f:before{content:counter(ca);color:var(--mute);font-size:11px;font-weight:700;text-align:center}
+.ca-filas{display:grid;min-width:0;gap:1px}.ca-principal,.ca-secundaria{display:flex;align-items:baseline;justify-content:space-between;gap:5px}.ca-s,.ca-m{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.14}
+.ca-s{font-size:var(--size,15px);font-weight:700}.ca-m{font-size:max(12px,calc(var(--size,15px) - 1px))}.ca-t{font-size:11px;color:var(--mute)}
+.ca-pr,.ca-meta{flex:none}.ca-pr{display:flex;align-items:center;justify-content:flex-end;gap:4px;line-height:1.05}
+.ca-pr strong{font-size:calc(var(--size,15px) + 1px);font-variant-numeric:tabular-nums}.ca-r{font-size:11px;font-weight:650;white-space:nowrap}
+.ca-nula,.ca-sin-datos{border-radius:4px;padding:1px 3px}.ca-nula{color:var(--mute);background:var(--bar)}
+.ca-sin-datos{color:var(--gold);background:var(--sand)}.ca-pendiente{color:var(--mute);font-weight:500}
+.ca-meta{display:flex;gap:5px;font-size:11px;color:var(--mute);line-height:1.15;font-variant-numeric:tabular-nums}.ca-meta b{color:var(--g2)}
+.ca-res{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1px 7px;margin-top:3px;padding-top:3px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);line-height:1.2}
+.ca-res b{color:var(--ink);font-variant-numeric:tabular-nums}.ca-liquidacion{margin-top:2px;padding-top:0;border-top:0}
+.ca-a{margin:4px 0 0;font-size:12px;color:var(--mute);background:var(--bar);border-radius:5px;padding:3px 5px}
+.ca-en{font-size:11px;font-weight:700;color:var(--g2);background:var(--soft);border-radius:4px;padding:0 4px}.ca-merc h4{margin:8px 0 2px;font-size:12px}.ca-merc .ca-l{margin-top:2px}.ca-x{margin-top:3px}.ca-x summary{font-size:12px;color:var(--mute);cursor:pointer;padding:1px 0}.ca-x .ca-f{opacity:.9}.ca-x ul{margin:4px 0;font-size:12px;padding-left:17px}
+.ca-av{padding:7px 10px}.ca-av summary{font-size:13px;font-weight:600;cursor:pointer}.ca-av ul{margin:8px 0 6px;padding-left:18px;font-size:12px;color:var(--mute);line-height:1.45}
 </style>
 <style>
 .info22{margin:12px 0 0;padding:12px 14px}
@@ -272,7 +271,7 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
 <select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option><option value="8">V39 (V38 + mejoras validadas + Europa)</option></select>
 <p class="mute" id="explain34"></p>
-<p class="mute" id="version36">Versión de la app: V39.4</p>
+<p class="mute" id="version36">Versión de la app: V39.5</p>
 <details><summary>Exportar auditoría estadística</summary>
 <label>Comparación<select id="eng34"><option value="-1">Los ocho motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select></label>
 <label>Periodo<select id="days34"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
@@ -594,8 +593,8 @@ body:has(#ordenLigas29[open]){overflow:hidden}
 svg.marca30{display:inline-block;width:18px;height:18px;vertical-align:middle;margin:-2px 1px 0 5px;border-radius:50%;box-shadow:0 0 0 1px #08244452;flex:none}
 svg.marca30.acierto30{background:#00ee78;color:#002e19;box-shadow:0 0 0 1px #008642}
 svg.marca30.fallo30{background:#ed0033;color:#fff}
-.t5h .marca30,.ca-r .marca30{width:20px;height:20px}
-.ca-r .marca30{margin:0}
+.t5h .marca30{width:20px;height:20px}
+.ca-r .marca30{width:15px;height:15px;margin:0}
 .rey .rt .marca30{width:22px;height:22px}
 .rey svg.marca30,:root[data-tono=noche] svg.marca30{box-shadow:0 0 0 1.5px #fff,0 1px 4px #04132766}
 .ou svg.marca30,.row svg.marca30{width:15px;height:15px;margin-left:3px}
@@ -686,6 +685,15 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 .ali-sup394 div small{display:block}
 .ali-nota394{margin:7px 4px}
 </style>
+<style>
+/* Mantiene cerrada y compacta la información de apoyo de cada modalidad. */
+#panel .ca-mod{padding:7px 9px 6px}
+.ca-mod .ca-c{margin:2px 0 0;padding:0;line-height:1.2}
+.ca-mod .ca-f{grid-template-columns:12px minmax(0,1fr);gap:0 6px;padding:2px 0}
+.ca-mod details.ca-x{padding:0;margin:3px 0 0;border:0}
+.ca-mod details.ca-x>summary{min-height:0;margin:0;padding:2px 0;font-size:12px;line-height:1.2}
+.ca-mod .ca-x h4{margin:6px 0 3px;font-size:12px}
+</style>
 <script src="ajustes35.js"></script>
 <script src="motores35.js?v=390"></script>
 <script src="motor38.js?v=386"></script>
@@ -693,8 +701,8 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
-<script src="v39_modulos.js?v=3930"></script>
-<script src="v39app.js?v=3942"></script>
+<script src="v39_modulos.js?v=3952"></script>
+<script src="v39app.js?v=3952"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
 {
@@ -1374,13 +1382,12 @@ async function calculaCrear39(m,oficial,fuente,version){
 function montaCrear393(m,fuente,version,cands,dEq){
  const cfg=V39APP.cfgCrear();
  const red=x=>({t:x.t,p:x.p,q:x.q||null,tipo:x.tipo,sujeto:x.sujeto,mercado:x.mercado,equipo:x.equipo||null,stat:x.stat||null,k:x.tipo==="individual"?x.k:(x.k||null),lado:x.lado||null,pTit:x.pTit??null,anulable:!!x.anulable,dep:x.dep||[],motivo:x.motivo||null});
- const mod={},S={};
- for(const k of ["m1","m2"]){S[k]=V39APP.seleccionCrear(cands,cfg[k]);
-  const idx=new Map(cands.map(x=>[x.t,x]));
+ const mod={},S=V39APP.seleccionModalidadesCrear(cands,cfg);
+ for(const k of ["m1","m2"]){
   mod[k]={sel:S[k].sel.map(red),producto:S[k].producto,alcanza:S[k].alcanza,disponibles:S[k].disponibles,
-   extra:S[k].descartes.slice(0,15).map(d=>red({...idx.get(d.t),motivo:d.motivo}))}}
- return {tipo39:"crear",version,key:m.key,code:m.code,partido:{h:m.h,a:m.a,t:m.t,kick:instante(m),pid:m.pid||null},at:Date.now(),fuente,cfg,modalidades:mod,candidatos:cands.length,
-  diag:V39APP.diagCrear(cands,dEq,S,cfg),app:"V39.4"};
+   diferenciada:k==="m2",cobertura:S[k].cobertura.map(x=>({...x,candidato:x.candidato?red(x.candidato):null})),extra:S[k].descartes.slice(0,15).map(d=>red({...d.candidato,motivo:d.motivo}))}}
+ return {tipo39:"crear",version,key:m.key,code:m.code,partido:{h:m.h,a:m.a,t:m.t,kick:instante(m),pid:m.pid||null},at:Date.now(),fuente,cfg,modalidades:mod,mercados:S.porMercado,diferenciacion:"jugador_y_familia",candidatos:cands.length,
+  diag:V39APP.diagCrear(cands,dEq,S,cfg),app:"V39.5"};
 }
 // Crear apuesta: antes del inicio se calcula y se guarda el ORIGINAL (nunca se sobrescribe); después se muestra el guardado.
 async function crearApuesta39(m){
@@ -1876,7 +1883,7 @@ async function exporta39(){
   return {aciertos:a,fallos:f,anuladas:g.anulada||0,sin_datos:g["sin datos"]||0,porcentaje_acierto:a+f?+(a/(a+f)).toFixed(4):null};
  };
  const registrados=rendimiento(suma.crear.registrados),reconstruidos=rendimiento(suma.crear.reconstruidos);
- const doc={app:"V39.4",generado:new Date().toISOString(),notas:["Cada partido aparece con su id_partido; «original» y «recalculado» son versiones del MISMO partido (no cuentan como partidos distintos).","El recalculado nunca sustituye al original ni a los registros de Predicciones o Cuotas altas.","Pronósticos UEFA: modelo europeo V39, solo mercados validados en la Rey y el Top 5."],
+ const doc={app:"V39.5",generado:new Date().toISOString(),notas:["Cada partido aparece con su id_partido; «original» y «recalculado» son versiones del MISMO partido (no cuentan como partidos distintos).","El recalculado nunca sustituye al original ni a los registros de Predicciones o Cuotas altas.","Pronósticos UEFA: modelo europeo V39, solo mercados validados en la Rey y el Top 5."],
   resumen:{original:{rey:fmt(suma.original.rey),top5:fmt(suma.original.top)},recalculado:{rey:fmt(suma.recalculado.rey),top5:fmt(suma.recalculado.top)},crear_apuesta:{...registrados,registrados,reconstruidos,nota:"El resumen general conserva solo los registrados. Las anuladas no cuentan como fallo ni entran en el porcentaje"}},versiones:filas,crear_apuesta:crear,especificacion_crear_apuesta:V39APP.ESPEC_CREAR};
  return doc;
 }
@@ -2573,7 +2580,7 @@ async function exporta386(){
     suma(R.categorias,nomCat(k),e);if(primera)suma(R.mercados,x.catM,e)}
    for(const o of [R.categorias,R.mercados])for(const s of Object.values(o))s.porcentaje_acierto=s.aciertos+s.fallos?s.aciertos/(s.aciertos+s.fallos):null}
   const per={hoy:"hoy",ayer:"ayer",d7:"últimos 7 días",d30:"últimos 30 días"}[H382.vista]||H382.dia;
-  const doc={app:"V39.4",generado:new Date().toISOString(),periodo:{vista:per,dias},origen_filtro:{todo:"todos",reg:"solo registrados",rec:"solo reconstruidos"}[D382.fuente],motor:V35.names[motor35],
+  const doc={app:"V39.5",generado:new Date().toISOString(),periodo:{vista:per,dias},origen_filtro:{todo:"todos",reg:"solo registrados",rec:"solo reconstruidos"}[D382.fuente],motor:V35.names[motor35],
    configuracion:{predicciones:{umbrales:{...UMBRAL382},cuota_minima:min342},cuotas_altas:{...CFG385}},
    notas:["Las filas reproducen las listas visibles de cada categoría. Una misma selección puede aparecer en la vista general y en su categoría: usa contar_una_vez (o id_pronostico) para no contarla dos veces.","El % de acierto se calcula solo sobre los resueltos. Una cuota justa no demuestra rentabilidad."],
    resumen:res,pronosticos:recs};
