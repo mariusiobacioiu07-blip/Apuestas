@@ -1,4 +1,25 @@
-# Pronósticos de fútbol · V36.2 híbrida
+# Pronósticos de fútbol · V38.0
+
+## V38 Híbrido adaptativo (motor predeterminado en instalaciones nuevas)
+
+Parte de V37 Híbrido DC y añade los ajustes validados en el laboratorio con partidos de 2025 y 2026:
+
+- **AH · nivel goleador adaptativo.** Goles esperados × factor (local y visitante) común a todas las ligas: (goles reales + 300) / (goles previstos por el motor base + 300). Pesos exp(−días/60), goles recortados a 3 y solo fechas anteriores al partido.
+- **HlC · goles por partes.** Reparto de la liga con los partidos anteriores, contraído hacia el 45 % (peso de 300 goles). 1.ª parte, 2.ª parte y descanso/final cuadran exactamente con el resultado final previsto.
+- **C · remates, tiros a puerta y faltas.** El mismo ajuste de nivel por familia y lado (contracción de 100 partidos).
+- **DTS-F · faltas dinámicas.** Filtro de Kalman por liga combinado con el motor base mediante coeficientes estimados con los semestres anteriores. Solo usa partidos con inicio anterior.
+- **S · líneas simétricas** de Más/Menos alrededor de la media.
+- **Apuesta rey** sin la exigencia obligatoria de fiabilidad del mercado. Los demás filtros no cambian (66 %, cuota mínima 1,20, historial de los equipos).
+
+**Historial V38.** AH, C y DTS-F necesitan la predicción del motor base (V37 Híbrido DC sin ajustes) de cada partido jugado desde el 1-7-2025. Se guarda en este dispositivo (IndexedDB «historial38») y se completa sola en segundo plano con los partidos nuevos.
+
+En una instalación nueva se parte de historial38.json, calculado con este mismo código. En cada liga, el móvil recalcula los dos partidos más recientes. Si no coinciden con su copia (datos distintos), recalcula la liga entera con sus datos. Sin historial38.json, el móvil lo calcula todo: unos 2 minutos en un ordenador.
+
+Hasta completar el historial, la ficha lo indica, y el guardado automático y la exportación con V38 esperan a que termine.
+
+Los motores anteriores (V33 a V37) siguen disponibles y calculan exactamente igual que en V37.4. Quien eligió un motor en Ajustes lo conserva; sin preferencia guardada, la app usa V38. Las previas automáticas se guardan con V38; las de V37 ya guardadas se conservan.
+
+# Historial de versiones anteriores · V36.2 híbrida
 
 Actualiza el mismo proyecto y dominio con el contenido del ZIP. En Ajustes puedes elegir V33 original, V34.2 K12, V35 IntegralFD, V35 Integral, V35 Shots o V36 Híbrido. Una instalación nueva empieza en K12, que sigue siendo el motor estable.
 

@@ -1,7 +1,7 @@
 // Núcleo compartido de cálculo y selección: la ficha de la app y la exportación ejecutan este mismo código.
 // Se evalúa dentro del ámbito de cada uno (index.html lo hace dentro de su bloque principal) para usar sus mismas variables.
 function NUCLEO37_FUENTE(){
-var NUCLEO37="37.4";
+var NUCLEO37="38.0";
 function bloqueOU(nombre,m,d,n=2,val,soloCerca=1.6,extra=null,pmf=null){return cabOU+lineas(m,n).map(l=>{
  const p=cal(pmf?V35.tail(pmf,l):masDe(l,m,d),CAT),g25=nombre==="goles"&&l===2.5;
  const vO=val&&(r=>superaLinea(val(r),l,extra?extra(r):0));
@@ -23,17 +23,23 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const prediction=forecast35($("liga").value,fixture?.t??Date.now(),fixture?.s??sAct,H,A,baseGoals);
  if(prediction&&!prediction.goals&&motor35<5){if(typeof missingModels35!=="undefined"&&target34)missingModels35.set(version34()+"|"+firma(code34,target34),prediction.trace);if(!SIL)res.innerHTML=card(V35.names[motor35],"","Datos previos insuficientes para el motor seleccionado.");return}
  const pg=prediction?.goals?prediction:null; // familia de goles avanzada; si no, K12 completo
- const [lh,la]=pg?.goals||baseGoals;
+ let [lh,la]=pg?.goals||baseGoals;
+ // V38 (AH): nivel goleador adaptativo global, un factor para el local y otro para el visitante (solo fechas anteriores)
+ const v38=motor35===7&&typeof V38!=="undefined",AH38=v38?V38.factorAH(fixture?.t??Date.now()):null;
+ if(AH38){lh*=AH38[0];la*=AH38[1]}
  const m1=ajustar("hh","ha"),m2=ajustar("h2","a2");
  // reparto de goles entre las dos partes (si hay datos), manteniendo el total
  let s1h=0.45,s1a=0.45;
  if(m1&&m2){const[a1,b1]=esper(m1,"hh","ha"),[a2,b2]=esper(m2,"h2","a2");s1h=a1/(a1+a2);s1a=b1/(b1+b2)}
  if(pg){s1h=Math.min(.95,Math.max(.05,s1h));s1a=Math.min(.95,Math.max(.05,s1a))}
+ if(v38)s1h=s1a=V38.repartoLiga(P); // V38 (HlC): reparto de la liga, contraído hacia 0,45
  const L1=[lh*s1h,la*s1a],L2=[lh*(1-s1h),la*(1-s1a)];
  const N=pg?12:9,mat=(x,y)=>{const M=[];let s=0;for(let i=0;i<N;i++){M[i]=[];for(let j=0;j<N;j++){M[i][j]=pois(i,x)*pois(j,y);s+=M[i][j]}}for(const f of M)for(let j=0;j<N;j++)f[j]/=s;return M};
  const MF=mat(lh,la),M1=mat(...L1),M2=mat(...L2);
  // V37: corrección Dixon-Coles sobre la matriz final cuando los goles vienen del respaldo Dixon-Coles
  if(pg?.dcRho){const r=pg.dcRho;MF[0][0]*=1-lh*la*r;MF[0][1]*=1+lh*r;MF[1][0]*=1+la*r;MF[1][1]*=1-r;let z=0;for(const f of MF)for(const v of f)z+=v;for(const f of MF)for(let j=0;j<N;j++)f[j]/=z}
+ // V38 (HlC): 1.ª y 2.ª parte coherentes con la matriz del partido completo
+ const J38=v38?V38.coherencia(MF,M1,M2,N):null;
  const res3=M=>{let a=0,b=0,c=0,bt=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=M[i][j];if(i>j)a+=p;else if(i===j)b+=p;else c+=p;if(i&&j)bt+=p}return{a,b,c,bt}};
  const totals35=M=>{const p=Array(2*N-1).fill(0);M.forEach((row,i)=>row.forEach((v,j)=>p[i+j]+=v));return p};
  const totG=pg?totals35(MF):null,totH=pg?totals35(M1):null,totJ=pg?totals35(M2):null;
@@ -44,6 +50,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const HF={};let mas1=0,igu=0,mas2=0;const r_=(x,y)=>x>y?"1":x<y?"2":"X";
  for(let a=0;a<N;a++)for(let b=0;b<N;b++){const p1=M1[a][b];if(!pg&&p1<1e-7)continue;for(let c=0;c<N;c++)for(let d=0;d<N;d++){const p=p1*M2[c][d];if(!pg&&p<1e-9)continue;
   const k=r_(a,b)+"/"+r_(a+c,b+d);HF[k]=(HF[k]||0)+p;if(a+b>c+d)mas1+=p;else if(a+b===c+d)igu+=p;else mas2+=p}}
+ if(J38){for(const k in HF)delete HF[k];mas1=igu=mas2=0;for(let a=0;a<N;a++)for(let b=0;b<N;b++)for(let c=0;a+c<N;c++)for(let d=0;b+d<N;d++){const p=J38.J[J38.ix(a,b,c,d)];if(!p)continue;const k=r_(a,b)+"/"+r_(a+c,b+d);HF[k]=(HF[k]||0)+p;if(a+b>c+d)mas1+=p;else if(a+b===c+d)igu+=p;else mas2+=p}}
  const nm={"1":H,"X":"Empate","2":A};
 
  /* --- GOLES --- */
@@ -143,7 +150,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  let rey=null;
  for(const {c,sc} of Object.values(fams)){
   const [t,p,cat,o,id,evc]=c;
-  if(contra(evc,p)||p<.66||(!opt34&&p>.82)||!fiable(cat))continue;
+  if(contra(evc,p)||p<.66||(!opt34&&p>.82)||(motor35!==7&&!fiable(cat)))continue; // V38: la Rey ya no exige fiabilidad
   if(!rey||sc>rey.s2)rey={c,s2:sc,mo:price34(c,H,A)};
  }
  if(SIL){if(target34){RR=target34;for(const c of CAND)c[3]=evalua(c[5])}if(hook34)hook34({lh,la,t5,rey,FI,H,A,pen,fams,contra,fiable,prediction,pg,N,s1h,s1a,MF,M1,M2,HF,mas1,igu,mas2,top,cand:CAND});REYSIL=rey?{nom:rey.c[0],p:rey.c[1],o:rey.c[3]}:null;return}
@@ -175,7 +182,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const aviso=pasado&&pasado.ok?`<div class="mute" style="margin:8px 0">${dstr(dP)} · ${mk(true)} acierto · ${mk(false)} fallo · Sin marca si faltan datos.${avisoTarjetas}</div>`:"";
  titulo25(H+" vs "+A,$("liga").value);
  res.innerHTML=` <div class="tabs" role="tablist">${Object.entries(T).map(([k,[n]])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${n}</button>`).join("")}</div><div id="vivo22"></div><div class="vs"><div><b>${eH}</b><small>${pos(H)} · local</small></div><div class="xg">${lh.toFixed(1)} – ${la.toFixed(1)}</div><div><b>${eA}</b><small>${pos(A)} · visitante</small></div></div>
- <p class="mute" style="text-align:center;margin:6px 0 0">${V35.names[motor35]}${prediction?.trace.componentes.G.modelo==="GMXshotElo"&&!prediction.trace.componentes.G.xg?" · base de goles sin xG":""}${motor35>=5&&prediction?" · "+comp36(prediction.trace):""} · Goles previstos antes del inicio</p>${motor35>=5&&prediction?respaldos37(prediction.trace):""}
+ <p class="mute" style="text-align:center;margin:6px 0 0">${V35.names[motor35]}${prediction?.trace.componentes.G.modelo==="GMXshotElo"&&!prediction.trace.componentes.G.xg?" · base de goles sin xG":""}${motor35>=5&&prediction?" · "+comp36(prediction.trace):""}${motor35===7&&typeof aviso38==="function"?aviso38():""} · Goles previstos antes del inicio</p>${motor35>=5&&prediction?respaldos37(prediction.trace):""}
 <div id="panel"></div>`+aviso;
  pinta();centrar25();window.scrollTo(0,0)}
 
@@ -190,9 +197,16 @@ function respaldos37(tr){
 function comoSeCalcula37(){
  const p=s=>`<p class="sub" style="margin:0 0 8px">${s}</p>`;
  if(motor35>=5)return p("<b>Goles.</b> Integral: fuerzas de ataque y defensa de cada equipo (partidos de esta temporada y la anterior; uno de hace 5 meses pesa la mitad), corregidas con remates, tiros a puerta y Elo mediante una regresión archivada. Probabilidades con Poisson.")
-  +(motor35===6?p("<b>Si la liga no tiene remates:</b> Dixon-Coles con los partidos de los 730 días anteriores al lunes de la semana (peso exp(−0,004·días), regularización 20, corrección de marcadores bajos ρ = −0,04). Si tampoco hay datos suficientes (60 partidos), K12."):p("<b>Si la liga no tiene remates:</b> K12."))
+  +(motor35>=6?p("<b>Si la liga no tiene remates:</b> Dixon-Coles con los partidos de los 730 días anteriores al lunes de la semana (peso exp(−0,004·días), regularización 20, corrección de marcadores bajos ρ = −0,04). Si tampoco hay datos suficientes (60 partidos), K12."):p("<b>Si la liga no tiene remates:</b> K12."))
   +p("<b>Tarjetas, córners, tiros, tiros a puerta y faltas.</b> IntegralFD: fuerzas por equipo y regresión cruzada con otras estadísticas, con distribuciones propias de cada familia (binomial negativa, Conway-Maxwell-Poisson, Poisson compuesta, aclarado binomial) y correlación entre equipos. Si faltan datos, K12 para esa familia.")
   +p("<b>K12:</b> fuerzas multiplicativas corregidas por rival y campo, peso con vida media de 150 días, mezcla con el cara a cara y Poisson o binomial negativa.")
+  +(motor35===7?p("<b>Ajustes V38 (validados con partidos de 2025 y 2026, solo con datos anteriores a cada partido):</b>")
+   +p("<b>Nivel goleador adaptativo (AH).</b> Los goles esperados de local y visitante se multiplican por un factor común a todas las ligas: (goles reales recientes + 300) / (goles previstos por el motor base + 300). Cada partido anterior pesa exp(−días/60) y los goles se cuentan hasta 3. Corrige que el motor base se adaptaba tarde cuando cambia el nivel goleador y que infravaloraba la ventaja de jugar en casa.")
+   +p("<b>Goles por partes (HlC).</b> El reparto entre 1.ª y 2.ª parte es el de la liga con los partidos anteriores, contraído hacia el 45 % (peso de 300 goles). Las dos partes y el descanso/final se ajustan para que sumen exactamente el resultado final previsto.")
+   +p("<b>Remates, tiros a puerta y faltas (C).</b> Mismo ajuste de nivel que los goles, por familia y por lado (peso de 100 partidos).")
+   +p("<b>Faltas dinámicas (DTS-F).</b> Filtro de Kalman por liga que sigue la tendencia de faltas de cada equipo y se combina con el motor base con un coeficiente estimado en los semestres anteriores.")
+   +p("<b>Líneas simétricas (S).</b> Las líneas de Más/Menos se generan a la misma distancia por encima y por debajo de la media.")
+   +p("<b>Apuesta rey.</b> Igual que antes, pero ya no exige un historial mínimo de fiabilidad del tipo de mercado. Se mantienen los demás filtros (66 %, cuota mínima 1,20, historial de los equipos)."):"")
   +p("Cada familia usa un único componente; no se mezclan motores. El filtro por liga limita los mercados mostrados. Sin IA.");
  if(motor35>=2)return p("Motor "+esc(V35.names[motor35])+": fuerzas por equipo con remates y regresión archivada; recuentos con IntegralFD cuando hay datos. Sin IA.");
  return p("Para cada equipo se estiman los goles y las demás estadísticas disponibles, corrigiendo por la calidad de cada rival y por si jugó en casa o fuera. Los partidos recientes pesan más (uno de hace 5 meses pesa la mitad). Se mezclan con el cara a cara y se pasan a probabilidades con Poisson para los goles y la binomial negativa cuando hay mayor dispersión. Sin IA.");

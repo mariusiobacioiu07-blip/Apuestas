@@ -1,4 +1,4 @@
-importScripts("ajustes35.js","motores35.js?v=374","nucleo37.js?v=374","pako_deflate.min.js","zip36.js?v=363");
+importScripts("ajustes35.js","motores35.js?v=380","motor38.js?v=380","nucleo37.js?v=380","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
@@ -220,7 +220,8 @@ const cab=`<div class="hd"><span>Mercado</span><span>Prob.</span><span>Cuota jus
 const cabOU=`<div class="hdo"><span>Línea</span><span>Más de · cuota justa</span><span>Menos de · cuota justa</span></div>`;
 const celda=(p,o)=>`<div class="t ${colorP25(p)}"><i style="width:${(p*100).toFixed(1)}%"></i><span>${pct(p)}${mk(o)}</span><span>${cuota(p)}</span></div>`;
 const filaOU=(l,p,o)=>`<div class="ou"><div class="ln">${coma(l)}</div>${celda(p,o)}${celda(1-p,o==null?null:!o)}</div>`;
-const lineas=(m,n=2)=>{const b=Math.round(m),o=[];for(let k=-n;k<n+1;k++){const l=b+k+0.5;if(l>0)o.push(l)}return o};
+// V38 (S): líneas simétricas, una más por debajo, para que Más y Menos lleguen igual de lejos de la media
+const lineas=(m,n=2)=>{const b=Math.round(m),o=[];for(let k=motor35===7?-n-1:-n;k<n+1;k++){const l=b+k+0.5;if(l>0)o.push(l)}return o};
 const dstr=t=>{const d=new Date(t);return f2(d.getDate())+"/"+f2(d.getMonth()+1)+"/"+String(d.getFullYear()).slice(2)};
 const card=(t,sub,body)=>`<section class="card"><h3>${t}</h3>${sub?`<p class="sub">${sub}</p>`:""}${body}</section>`;
 let CAND=[],CAT="",RR=null,SIL=false; // mercados, categoría, partido real (si ya se jugó), modo silencioso
@@ -397,7 +398,8 @@ function componentes36(c,engine){
  const map={GMVshotElo:"IntegralFD",GMXshotElo:"Integral",Gshots:"Shots",K12:"K12",K6:"K6","control K12 del laboratorio":"K12","recuento V34.2":engine===0?"V33":"K12","K12 (respaldo)":"K12"};
  return Object.fromEntries(["G","K","C","T","S","F"].map(k=>{const v=c?.[k];if(!v)return [k,{componente:null,respaldo:false,motivo:"Sin parámetros"}];
   const comp=v.componente&&v.modelo?v.componente:v.modelo?(map[v.modelo]||(engine===2?"IntegralFD":engine===3?"Integral":engine>=5?"IntegralFD":String(v.modelo))):null;
-  return [k,{componente:comp,modelo:v.modelo??null,respaldo:!!v.respaldo&&!!v.modelo,motivo:v.motivoRespaldo||v.motivo||null}]}));
+  const ajustes=engine!==7||!comp?null:k==="G"?["AH","HlC"]:v.respaldo?[]:k==="T"||k==="S"?["C"]:k==="F"?["C","DTS-F"]:[]; // V38: ajustes sobre el componente base
+  return [k,{componente:comp,modelo:v.modelo??null,respaldo:!!v.respaldo&&!!v.modelo,motivo:v.motivoRespaldo||v.motivo||null,...(ajustes?{ajustesV38:ajustes}:{})}]}));
 }
 function parameters35(info,m){
  const params=info.prediction?.trace||{componentes:{}};
@@ -641,7 +643,7 @@ function finish(){
   const n=a.aciertos+a.fallos;return {...a,beneficio:a.conCuota?a.beneficio:null,acierto:n?a.aciertos/n:null,probabilidadMedia:n?sp/n:null,brier:n?bs/n:null,logLoss:n?ll/n:null,roi:a.conCuota?a.beneficio/a.conCuota:null}
  });
  const comparativa=Object.values(paired);
- const info={cobertura:cobertura36,fallosExportacion:fallos36,generado:iso(Date.now()),partidos:processed,incompletos:incomplete,errores:errors,avisos:unavailable,desde:job.since?isoLocal(job.since):null,ligas:job.codes,formatoMercados:"familia/mercado: [probabilidad, resultado 0/1/null]; Oi equivale a más de i+0,5",todosCandidatos:job.full,criterio:"Seis motores con mínimo de 1,20 sobre la cuota real previa o, si falta, la justa exacta. VE informativo. Solo datos de fechas anteriores. ROI por unidad. Los previos van separados. Las diferencias comparan posiciones liquidadas."};
+ const info={cobertura:cobertura36,fallosExportacion:fallos36,historialV38:(job.engines||[]).includes(7)?V38.estado():null,generado:iso(Date.now()),partidos:processed,incompletos:incomplete,errores:errors,avisos:unavailable,desde:job.since?isoLocal(job.since):null,ligas:job.codes,formatoMercados:"familia/mercado: [probabilidad, resultado 0/1/null]; Oi equivale a más de i+0,5",todosCandidatos:job.full,criterio:"Seis motores con mínimo de 1,20 sobre la cuota real previa o, si falta, la justa exacta. VE informativo. Solo datos de fechas anteriores. ROI por unidad. Los previos van separados. Las diferencias comparan posiciones liquidadas."};
  let out;
  if(job.fmt==="JSON")out={tail:'],"informe":'+JSON.stringify({info,resumen,comparativa,diferencias:diff})+'}'};
  else out={texts:[["resumen.csv",csvText(resumen)],["diferencias.csv",csvText(diff.length?diff:[{estado:"Sin diferencias evaluables"}])],["comparativa.csv",csvText(comparativa.length?comparativa:[{estado:"Sin pares evaluables"}])],["control.csv",csvText([info])],["cobertura.csv",csvText(cov36rows())]]};
@@ -674,8 +676,50 @@ function previas37(d){
  }finally{({code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT}=saved)}
  return out;
 }
+// V38 · historial base: predicción del motor base (V37 Híbrido DC, sin ajustes V38) de cada partido jugado, con solo los datos
+// anteriores a su inicio. De aquí salen los ajustes adaptativos AH, C y la combinación DTS-F (los mismos cálculos del laboratorio).
+function registroBase38(m,info,rows){
+ const params=parameters35(info,m),mc=markets35(info,m,params),comp=componentes36(params.componentes,6)||{};
+ const r={id:firma(code34,m),c:code34,f:isoLocal(m.t),t:m.t,g:null,T:null,S:null,F:null,fm:null,fc:0,fo:null,fd:null,v:V38.VERSION};
+ if(mc["G/H0"]&&mc["G/H0"][1]!=null){const s=(L,i)=>[0,1,2].reduce((x,j)=>x+mc["G/"+L+j][i],0);r.g=[s("H",0),s("A",0),s("H",1),s("A",1)]}
+ for(const k of ["T","S","F"]){
+  const lado=L=>{const ks=Object.keys(mc).filter(x=>x.startsWith(k+"/"+L+"_")).sort((a,b)=>parseFloat(a.split("_")[1])-parseFloat(b.split("_")[1]));
+   if(!ks.length||ks.some(x=>mc[x][1]==null))return null;
+   const ls=ks.map(x=>parseFloat(x.split("_")[1])),paso=ls[1]-ls[0];
+   return [0,1].map(i=>ls[0]-0.5+paso*ks.reduce((z,x)=>z+mc[x][i],0))};
+  const a=lado("Local"),b=lado("Visita");if(a&&b)r[k]=[a[0],a[1],b[0],b[1]];
+ }
+ const fF=params.componentes.F;if(fF?.mu)r.fm=[fF.mu[0],fF.mu[1]];
+ r.fc=comp.F?.componente==="IntegralFD"?1:0;
+ if(Number.isFinite(m.hf)&&Number.isFinite(m.af))r.fo=[m.hf,m.af];
+ r.fd=V38.dinamicaF(code34,rows,m.t,m.s,m.h,m.a);
+ r.sg=V38.firmaObs(m); // si cambian los datos observados del propio partido, el registro se recalcula
+ return r;
+}
+function base38(d){
+ const out=[],saved={code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT,job};
+ try{
+  job={pool:d.pool||{},full:false,since:Infinity,engines:[6]};
+  code34=d.code;motor35=6;opt34=true;ref33=false;offers34.clear();fixed34.clear();AJ.clear();
+  const rows=d.rows.slice().sort((a,b)=>a.t-b.t),quiero=new Set(d.ids);let n=0;
+  for(const m of rows){
+   const id=firma(code34,m);if(!quiero.has(id))continue;
+   P=rows.filter(r=>r.t<m.t);
+   if(P.length<30){out.push({id,c:code34,f:isoLocal(m.t),t:m.t,sin:"historial insuficiente",v:V38.VERSION,sg:V38.firmaObs(m)});continue}
+   sAct=m.s;BT=null;statsOnly34=true;ODDS=null;quote34=null;RR=null;CAND=[];
+   let info=null;hook34=x=>{info=x};SIL=true;target34=m;
+   try{analizaCore(m.h,m.a,{t:m.t})}catch(e){info=null}finally{target34=null;SIL=false;RR=null}
+   if(AJ.size>200)AJ.clear();
+   out.push(info?registroBase38(m,info,rows):{id,c:code34,f:isoLocal(m.t),t:m.t,sin:"sin cálculo",v:V38.VERSION,sg:V38.firmaObs(m)});
+   if(++n%25===0)postMessage({base38progreso:true,code:d.code,hechos:n,total:quiero.size});
+  }
+ }finally{({code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT,job}=saved);AJ.clear()}
+ return out;
+}
 self.onmessage=({data:d})=>{
  try{
+  if(d.hist38)V38.cargar(d.hist38); // historial V38 que usa la ficha: la exportación y las previas calculan con el mismo
+  if(d.base38){postMessage({base38:base38(d),code:d.code,id:d.id});return}
   if(d.previa){job={pool:d.pool||{},full:false,since:Infinity,engines:[d.motor]};postMessage({previa:previas37(d),code:d.code,id:d.id})}
   else if(d.init){job=d;unavailable=[];postMessage({ready:true})}
   else if(d.final){

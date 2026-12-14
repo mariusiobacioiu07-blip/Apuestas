@@ -1,7 +1,7 @@
 // Inferencia y ajuste local. Las fechas representan jornadas civiles, sin hora de inicio.
 const V35 = (() => {
  const fields={G:['hg','ag'],K:['hk','ak'],C:['hc','ac'],T:['th','ta'],S:['ph','pa'],F:['hf','af'],X:['hx','ax']};
- const names=['V33 original','V34.2 K12','V35 IntegralFD','V35 Integral','V35 Shots','V36 Híbrido','V37 Híbrido DC'];
+ const names=['V33 original','V34.2 K12','V35 IntegralFD','V35 Integral','V35 Shots','V36 Híbrido','V37 Híbrido DC','V38 Híbrido adaptativo'];
  const cross={K:['F','C','T'],C:['T','S','G'],S:['T','C','G']};
  const clip=(v,l,h)=>Math.max(l,Math.min(h,v));
  const sum=a=>a.reduce((s,v)=>s+v,0);
@@ -306,7 +306,7 @@ const V35 = (() => {
    record('G','weak');record('T','std');record('S','std');if(d.xg)record('X','weak');
   }else trace.componentes.G={modelo:null,componente:'K12',respaldo:true,
    motivoRespaldo:!d?why36('G',st,rows):'Sin parámetros de regresión GMXshotElo (no hay temporadas previas con remates en los datos cargados)'};
-  if(engine===6&&!result.goals){const G=trace.componentes.G,dc=dixonColes(code,t,h,a,rows);
+  if(engine>=6&&!result.goals){const G=trace.componentes.G,dc=dixonColes(code,t,h,a,rows);
    if(dc.goals){result.goals=dc.goals;result.dcRho=DC37.rho;trace.componentes.G={modelo:'Dixon-Coles',componente:'Dixon-Coles',respaldo:true,motivoRespaldo:G.motivoRespaldo,mu:dc.goals,rho:DC37.rho,xi:DC37.xi,ridge:DC37.ridge,ventanaDias:DC37.ventana,minimo:DC37.minimo,semana:dc.semana,partidos:dc.partidos}}
    else G.motivoRespaldo+=' · '+dc.motivo}
   for(const k of ['K','C','T','S','F']){
@@ -315,7 +315,11 @@ const V35 = (() => {
     :cross[k]&&!b?'Sin parámetros de regresión cruzada para '+label36[k]:k==='S'&&!result.stats.T?'Tiros a puerta avanzados requieren tiros totales avanzados (T en respaldo)':null;
    if(motivo){trace.componentes[k]={modelo:null,componente:'K12',respaldo:true,motivoRespaldo:motivo};continue}
    record(k,k==='C'?'gamma':'adapt');for(const v of cross[k]||[])record(v,'std');
-   const mu=(cross[k]?predict(f,b):f.mu).map(Math.fround);
+   let mu=(cross[k]?predict(f,b):f.mu).map(Math.fround);
+   // V38: nivel adaptativo de remates, tiros a puerta y faltas (C) y fortaleza dinámica de las faltas (DTS-F), sobre la media base
+   if(engine===7&&typeof V38!=='undefined'){const cf=V38.factorC(t)[k],df=k==='F'?V38.factorF(code,rows,t,s,h,a,mu):null;
+    if(cf){mu=mu.map((v,i)=>Math.fround(v*cf[i]));(trace.v38||(trace.v38={}))['C_'+k]=cf}
+    if(df){mu=mu.map((v,i)=>Math.fround(v*df[i]));(trace.v38||(trace.v38={})).DTS_F=df}}
    const v=counts(k,mu,...dr,result.stats.T);
    if(!v||!v.mu.every(Number.isFinite)){trace.componentes[k]={modelo:null,componente:'K12',respaldo:true,motivoRespaldo:'Distribución avanzada no finita'};continue}
    result.stats[k]=v;
@@ -325,7 +329,7 @@ const V35 = (() => {
   return result;
  }
  function forecast(engine,code,s,t,h,a,rows,base,pool,native){
-  if(engine===5||engine===6)return hybrid(code,s,t,h,a,rows,base,pool,native,engine);
+  if(engine>=5&&engine<=7)return hybrid(code,s,t,h,a,rows,base,pool,native,engine);
   if(!rows.some(r=>Number.isFinite(r.th)&&Number.isFinite(r.ph)))return {trace:{componentes:{G:{modelo:null,motivo:"Sin remates históricos"}}},stats:{}};
   const params=annual(code,s,t,pool,native),st=daily(code,rows,t,s);
   const goal=['GMVshotElo','GMXshotElo','Gshots'][engine-2];

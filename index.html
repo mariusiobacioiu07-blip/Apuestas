@@ -107,7 +107,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <li>Toca los botones de descarga.</li>
 <li>Toca «Cargar archivos» y elige los archivos descargados.</li>
 <li>Quedan guardados en este móvil. Repítelo cada semana.</li>
-</ol><p class="mute">Football-Data y PitchAPI · V37 Híbrido DC</p>
+</ol><p class="mute">Football-Data y PitchAPI · V38 Híbrido adaptativo</p>
 <div class="links" id="links"></div>
 <label class="btn main" for="fich">Cargar archivos descargados (.csv)</label>
 <input type="file" id="fich" accept=".csv,text/csv,text/plain" multiple>
@@ -241,11 +241,11 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <section class="apariencia"><h3>Pantalla</h3><div class="grupo24"><span>Color</span><div><button data-elige="tono" value="suave">Claro</button><button data-elige="tono" value="noche">Noche</button></div></div><div class="grupo24"><span>Tamaño</span><div><button data-elige="tam" value="mini">Mini</button><button data-elige="tam" value="compacto">Compacto</button><button data-elige="tam" value="normal">Normal</button></div></div></section>
 <button class="abrir29" type="button" id="editar29">Ordenar ligas</button>
 <section class="apariencia audit34"><h3>Motor de pronósticos</h3>
-<select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option></select>
+<select id="motor34" aria-label="Motor de pronósticos"><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select>
 <p class="mute" id="explain34"></p>
-<p class="mute" id="version36">Versión de la app: V37.4</p>
+<p class="mute" id="version36">Versión de la app: V38.0</p>
 <details><summary>Exportar auditoría estadística</summary>
-<label>Comparación<select id="eng34"><option value="-1">Los siete motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option></select></label>
+<label>Comparación<select id="eng34"><option value="-1">Los ocho motores</option><option value="0">V33 original</option><option value="1">V34.2 K12</option><option value="2">V35 IntegralFD</option><option value="3">V35 Integral</option><option value="4">V35 Shots</option><option value="5">V36 Híbrido</option><option value="6">V37 Híbrido DC</option><option value="7">V38 Híbrido adaptativo</option></select></label>
 <label>Periodo<select id="days34"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="0">Todo el histórico disponible</option></select></label>
 <details><summary id="num34">Todas las ligas</summary><button id="all34">Todas</button> <button id="none34">Ninguna</button><div id="codes34"></div></details>
 <label>Modalidad<select id="modo34"><option value="app">Lo que muestra la app (reconstrucción)</option><option value="registrados">Pronósticos guardados antes del partido</option></select></label>
@@ -594,8 +594,9 @@ svg.marca30.fallo30{background:#ed0033;color:#fff}
 .t5c .cq[data-auto]{border-color:var(--azul);color:var(--azul);font-weight:600}
 </style>
 <script src="ajustes35.js"></script>
-<script src="motores35.js?v=374"></script>
-<script src="nucleo37.js?v=374"></script>
+<script src="motores35.js?v=380"></script>
+<script src="motor38.js?v=380"></script>
+<script src="nucleo37.js?v=380"></script>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=363"></script>
@@ -658,7 +659,9 @@ function forecast35(code,t,s,H,A,base){
 }
 function comp36(tr){
  const n={G:"Goles",K:"Tarjetas",C:"Córners",T:"Tiros",S:"A puerta",F:"Faltas"};
- return Object.entries(n).map(([k,l])=>{const c=tr.componentes[k];return c?.modelo?l+" "+(c.componente==="Dixon-Coles"?"Dixon-Coles":c.respaldo?"K12":c.componente):null}).filter(Boolean).join(" · ");
+ // V38: a cada componente base se le añaden los ajustes que recibe (AH y HlC en goles, C en tiros y faltas, DTS-F en faltas)
+ const v38=tr.motor==="V38 Híbrido adaptativo",aj=k=>!v38?"":k==="G"?" + AH + HlC":k==="F"?(tr.v38?.C_F?" + C":"")+(tr.v38?.DTS_F?" + DTS-F":""):(k==="T"||k==="S")&&tr.v38?.["C_"+k]?" + C":"";
+ return Object.entries(n).map(([k,l])=>{const c=tr.componentes[k];return c?.modelo?l+" "+(c.componente==="Dixon-Coles"?"Dixon-Coles":c.respaldo?"K12":c.componente)+aj(k):null}).filter(Boolean).join(" · ");
 }
 const version34=()=>motor35>=2?V35.names[motor35]:ref33?"v33-sin-filtro":opt34?"optimizado-34.2":"original-34.2";
 const min342=1.20;
@@ -963,7 +966,8 @@ const cab=`<div class="hd"><span>Mercado</span><span>Prob.</span><span>Cuota jus
 const cabOU=`<div class="hdo"><span>Línea</span><span>Más de · cuota justa</span><span>Menos de · cuota justa</span></div>`;
 const celda=(p,o)=>`<div class="t ${colorP25(p)}"><i style="width:${(p*100).toFixed(1)}%"></i><span>${pct(p)}${mk(o)}</span><span>${cuota(p)}</span></div>`;
 const filaOU=(l,p,o)=>`<div class="ou"><div class="ln">${coma(l)}</div>${celda(p,o)}${celda(1-p,o==null?null:!o)}</div>`;
-const lineas=(m,n=2)=>{const b=Math.round(m),o=[];for(let k=-n;k<n+1;k++){const l=b+k+0.5;if(l>0)o.push(l)}return o};
+// V38 (S): líneas simétricas, una más por debajo, para que Más y Menos lleguen igual de lejos de la media
+const lineas=(m,n=2)=>{const b=Math.round(m),o=[];for(let k=motor35===7?-n-1:-n;k<n+1;k++){const l=b+k+0.5;if(l>0)o.push(l)}return o};
 const dstr=t=>{const d=new Date(t);return f2(d.getDate())+"/"+f2(d.getMonth()+1)+"/"+String(d.getFullYear()).slice(2)};
 const card=(t,sub,body)=>`<section class="card"><h3>${t}</h3>${sub?`<p class="sub">${sub}</p>`:""}${body}</section>`;
 let CAND=[],CAT="",RR=null,SIL=false; // mercados, categoría, partido real (si ya se jugó), modo silencioso
@@ -1058,7 +1062,7 @@ function statsEquipo(e,venue){ // venue: "todo" | "casa" | "fuera"
   btts:avg(r=>r.hg>0&&r.ag>0?1:0),cs:avg(r=>gc(r)===0?1:0),fts:avg(r=>gf(r)===0?1:0),g1:avg(r=>hh(r)+ch(r)),
   cf:avg(hc),cc:avg(cc),c95:avg(r=>isNaN(r.hc+r.ac)?NaN:r.hc+r.ac>9.5?1:0),kf:avg(hk),kc:avg(ck),pf:avg(hp),pc:avg(cp),
   w:avg(r=>gf(r)>gc(r)?1:0),o15:avg(r=>r.hg+r.ag>1.5?1:0),o35:avg(r=>r.hg+r.ag>3.5?1:0),tg:avg(r=>r.hg+r.ag),ct:avg(r=>r.hc+r.ac),kt:avg(r=>r.hk+r.ak)}}
-const FILAS_EQ=[["% victoria","p","w","g"],["Goles por partido","f","tg","g"],["Marcados","f","gf","g"],["Recibidos","f","gc","g"],["xG a favor","f","xgf","g"],["xG en contra","f","xgc","g"],["Ambos marcan","p","btts","g"],["Porterías a cero","p","cs","g"],["Sin marcar","p","fts","g"],["Más de 1,5","p","o15","g"],["Más de 2,5","p","o25","g"],["Más de 3,5","p","o35","g"],["Goles 1ª parte","f","g1","g"],["Córners a favor","f1","cf","c"],["Córners en contra","f1","cc","c"],["Córners total","f1","ct","c"],["Córners +9,5","p","c95","c"],["Tarjetas propias","f1","kf","k"],["Tarjetas rival","f1","kc","k"],["Tarjetas total","f1","kt","k"],["Tiros puerta favor","f1","pf","t"],["Tiros puerta contra","f1","pc","t"]];
+const FILAS_EQ=[["% victoria","p","w","g"],["Goles totales del encuentro","f","tg","g"],["Marcados","f","gf","g"],["Recibidos","f","gc","g"],["xG a favor","f","xgf","g"],["xG en contra","f","xgc","g"],["Ambos marcan","p","btts","g"],["Porterías a cero","p","cs","g"],["Sin marcar","p","fts","g"],["Más de 1,5","p","o15","g"],["Más de 2,5","p","o25","g"],["Más de 3,5","p","o35","g"],["Goles 1ª parte","f","g1","g"],["Córners a favor","f1","cf","c"],["Córners en contra","f1","cc","c"],["Córners total","f1","ct","c"],["Córners +9,5","p","c95","c"],["Tarjetas propias","f1","kf","k"],["Tarjetas rival","f1","kc","k"],["Tarjetas total","f1","kt","k"],["Tiros puerta favor","f1","pf","t"],["Tiros puerta contra","f1","pc","t"]];
 function filasLiga(c){
  const m=mercadosLiga(c);
  return FILAS_EQ.filter(([,,,g])=>g==="c"?m.corners:g==="k"?m.tarjetas:true);
@@ -1203,7 +1207,7 @@ function calcPartido(c,m){const k=c+"|"+version34()+"|"+m.h+"|"+m.a+"|"+m.t;if(k
   if(mg&&(m.h in mg.att)&&(m.a in mg.att)){
    const base=esperP(mg,m.h,m.a,"hg","ag"),pred=forecast35(c,m.t,m.s??sAct,m.h,m.a,base);
    if(pred&&!pred.goals&&motor35<5)return CALC[k]={};
-   const pg=pred?.goals?pred:null,[lh,la]=pg?.goals||base,N=pg?12:9;
+   const pg=pred?.goals?pred:null,AH38=motor35===7?V38.factorAH(m.t):[1,1],[lh,la]=(pg?.goals||base).map((v,i)=>v*AH38[i]),N=pg?12:9;
    let p1=0,px=0,p2=0,bt=0,o15=0,o25=0,s=0;
    const r37=pg?.dcRho||0,tau37=(i,j)=>!r37||i>1||j>1?1:i===0&&j===0?1-lh*la*r37:i===0?1+lh*r37:j===0?1+la*r37:1-r37;
    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=pois(i,lh)*pois(j,la)*tau37(i,j);s+=q;if(i>j)p1+=q;else if(i===j)px+=q;else p2+=q;if(i&&j)bt+=q;if(i+j>1)o15+=q;if(i+j>2)o25+=q}
@@ -1647,6 +1651,7 @@ async function inicio22(force=false){
  }};
  await Promise.all([worker(),worker(),worker(),agenda(force)]);
  listado();
+ programa38(); // V38: completa el historial base con los partidos nuevos (en segundo plano)
 }
 async function cambia22(force=false){
  const c=$("liga").value;seleccion=null;pintado++;escribe('ultima22',c);
@@ -2384,10 +2389,11 @@ function saveQuote34(m,data,at){
  AUTO37.ultimo=0
 }
 const preferencia35=lectura("motor34");
-motor35=Number.isInteger(preferencia35)&&V35.names[preferencia35]?preferencia35:6;opt34=motor35!==0;
+// V38 es el motor predeterminado en instalaciones nuevas (sin preferencia guardada)
+motor35=Number.isInteger(preferencia35)&&V35.names[preferencia35]?preferencia35:7;opt34=motor35!==0;
 function motorText34(){
  $("motor34").value=String(motor35);
- $("explain34").textContent=(V35.names[motor35]+". ")+(motor35===5?"Experimental: goles con Integral, recuentos con IntegralFD y K12 como respaldo en cada familia sin datos suficientes. K12 sigue siendo el motor estable. ":motor35===6?"Igual que V36 Híbrido, pero si no hay remates para los goles usa Dixon-Coles (y K12 solo si Dixon-Coles tampoco se puede calcular). ":"")+"Rey y Top 5 desde 1,20. Se usa la cuota previa de cada selección o, si falta, la justa. El VE no afecta al orden.";
+ $("explain34").textContent=(V35.names[motor35]+". ")+(motor35===5?"Experimental: goles con Integral, recuentos con IntegralFD y K12 como respaldo en cada familia sin datos suficientes. K12 sigue siendo el motor estable. ":motor35===6?"Igual que V36 Híbrido, pero si no hay remates para los goles usa Dixon-Coles (y K12 solo si Dixon-Coles tampoco se puede calcular). ":motor35===7?"V37 Híbrido DC con nivel goleador adaptativo (local y visitante), goles por partes de la liga coherentes con el resultado final, nivel adaptativo de remates, tiros a puerta y faltas, faltas dinámicas y líneas simétricas. La apuesta rey ya no exige fiabilidad mínima del mercado. "+estado38():"")+"Rey y Top 5 desde 1,20. Se usa la cuota previa de cada selección o, si falta, la justa. El VE no afecta al orden.";
 }
 motorText34();
 $("motor34").onchange=()=>{
@@ -2473,11 +2479,12 @@ $("go34").onclick=async()=>{
   if(run34!==token)return;
   if(!total)return end34("No hay partidos terminados disponibles. Espera a la carga o amplía el periodo.");
   $("bar34").hidden=false;$("bar34").max=total;$("bar34").value=0;
-  const engines=mode===-1?[0,1,2,3,4,5,6]:[mode],modo=$("modo34").value;
+  const engines=mode===-1?[0,1,2,3,4,5,6,7]:[mode],modo=$("modo34").value;
   const jobId=[new Date().toLocaleDateString("sv-SE"),codes.join(","),since,until,fmt,full,engines.join(""),modo,total].join("|");
   worker34={terminate(){Export36.cancel()}};
-  const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines,modo},pool:pool35(),queue,names:V35.names,
-   newWorker:()=>new Worker("audit34.js?v=374"),hidden:()=>document.hidden,
+  if(engines.includes(7)){$("msg34").textContent="Completando el historial V38…";await programa38()}
+  const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines,modo,hist38:engines.includes(7)?V38.historial():null},pool:pool35(),queue,names:V35.names,
+   newWorker:()=>new Worker("audit34.js?v=380"),hidden:()=>document.hidden,
    store:store36(),partMB:60,
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;
@@ -2486,16 +2493,94 @@ $("go34").onclick=async()=>{
  }catch(e){if(run34===token)end34("No se pudo exportar · "+e.message)}
 };
 
-const archivoListo=iniciaArchivo();
+// ---------- V38 · historial base ----------
+// Predicción del motor base (V37 Híbrido DC sin ajustes) de cada partido jugado desde el 1-7-2025, calculada con solo los datos
+// anteriores a su inicio. Se guarda en IndexedDB («historial38»), se completa de forma incremental en un worker y alimenta AH, C y DTS-F.
+// En una instalación limpia se parte de historial38.json: el mismo cálculo hecho con este código; el móvil comprueba en cada liga
+// los partidos más recientes y, si su cálculo no coincide (datos distintos), recalcula la liga entera.
+var H38={db:null,mapa:new Map(),corriendo:null,pendientes:0,hechos:0,verificadas:new Set(),completo:false,origen:"",error:""};
+function abre38(){return new Promise(res=>{try{const o=indexedDB.open("historial38",1);o.onupgradeneeded=()=>{o.result.createObjectStore("base");o.result.createObjectStore("meta")};o.onsuccess=()=>{H38.db=o.result;res(true)};o.onerror=o.onblocked=()=>res(false)}catch{res(false)}})}
+function op38(store,modo,fn){return new Promise(res=>{try{if(!H38.db)return res(null);const tx=H38.db.transaction(store,modo),s=tx.objectStore(store),q=fn(s);tx.oncomplete=()=>res(q&&"result" in q?q.result:true);tx.onabort=tx.onerror=()=>res(null)}catch{res(null)}})}
+const guarda38=lista=>op38("base","readwrite",s=>{for(const r of lista)s.put(r,r.id)});
+function recarga38(){
+ V38.cargar([...H38.mapa.values()]);
+ // las predicciones V38 ya calculadas pueden cambiar: se vacían las cachés que dependen del motor
+ for(const k of Object.keys(CALC))if(k.includes("|"+V35.names[7]+"|"))delete CALC[k];
+ AUTO37.bt.clear();if(motor35===7){BT=null}
+}
+async function inicia38(){
+ await abre38();
+ let lista=await op38("base","readonly",s=>s.getAll())||[];
+ if(!lista.length){
+  try{const r=await fetch("historial38.json?v=380");if(r.ok){lista=(await r.json()).map(x=>({...x,o:"semilla"}));if(!await guarda38(lista))H38.error="No se pudo guardar el historial V38 en este móvil."}}
+  catch(e){H38.error="Sin historial inicial: se calculará en este móvil."}
+  H38.origen=lista.length?"semilla":"vacío";
+ }else H38.origen="guardado";
+ for(const r of lista)H38.mapa.set(r.id,r);
+ const v=await op38("meta","readonly",s=>s.get("verificadas"));if(Array.isArray(v))for(const c of v)H38.verificadas.add(c);
+ recarga38();
+}
+const difiere38=(a,b)=>{const n=x=>x==null?[]:Array.isArray(x)?x:[x];
+ for(const k of ["g","T","S","F","fm","fd","fo"]){const x=n(a[k]),y=n(b[k]);if(x.length!==y.length)return true;for(let i=0;i<x.length;i++)if(Math.abs(x[i]-y[i])>1e-9*Math.max(1,Math.abs(y[i])))return true}
+ return (a.fc||0)!==(b.fc||0)};
+let w38=null,pide38=0;
+function trabajo38(code,rows,ids){
+ return new Promise((resolve,reject)=>{
+  try{if(!w38)w38=new Worker("audit34.js?v=380")}catch(e){return reject(e)}
+  const id=++pide38;
+  const base=H38.hechos;
+  w38.onmessage=({data})=>{if(data.base38progreso){H38.hechos=base+data.hechos;return}if(data.base38&&data.id===id){H38.hechos=base+ids.length;resolve(data.base38)}else if(data.fatal)reject(new Error(data.fatal))};
+  w38.onerror=e=>{w38=null;reject(new Error(e.message||"worker"))};
+  w38.postMessage({base38:true,id,code,rows,pool:pool35(),ids});
+ });
+}
+// Completa el historial: partidos jugados que faltan, registros cuyo propio partido cambió y comprobación de la semilla.
+function programa38(){
+ if(H38.corriendo)return H38.corriendo;
+ H38.corriendo=(async()=>{
+  await archivoListo;
+  const desde=new Date(V38.DESDE+"T00:00:00").getTime(),ahora=Date.now(),tareas=[];
+  for(const c of V38.LIGAS){
+   const rows=CACHE[c];if(!rows||!rows.length)continue;
+   const ids=[],comprobar=[];
+   for(const r of rows){if(r.t<desde||r.t>=ahora||!Number.isFinite(r.hg)||!Number.isFinite(r.ag))continue;
+    const id=firma(c,r),x=H38.mapa.get(id);
+    if(!x||x.v!==V38.VERSION||(x.sg!==undefined&&x.sg!==V38.firmaObs(r)))ids.push(id)}
+   if(!H38.verificadas.has(c)){const sem=rows.filter(r=>r.t>=desde&&r.t<ahora).map(r=>H38.mapa.get(firma(c,r))).filter(x=>x&&x.o==="semilla"&&!x.sin);
+    for(const x of sem.slice(-2))if(!ids.includes(x.id)){ids.push(x.id);comprobar.push(x.id)}}
+   if(ids.length)tareas.push({c,rows:rows.slice(),ids,comprobar});
+  }
+  H38.pendientes=tareas.reduce((s,t)=>s+t.ids.length,0);H38.hechos=0;H38.completo=!H38.pendientes;
+  for(const t of tareas){
+   let res;try{res=await trabajo38(t.c,t.rows,t.ids)}catch(e){H38.error="Historial V38: "+e.message;continue}
+   let distinto=false;
+   for(const r of res){const viejo=H38.mapa.get(r.id);if(t.comprobar.includes(r.id)&&viejo&&difiere38(r,viejo))distinto=true;r.o="dispositivo";H38.mapa.set(r.id,r)}
+   await guarda38(res);
+   if(distinto){ // los datos de este móvil no son los de la semilla: se recalcula toda la liga con ellos
+    const todos=t.rows.filter(r=>r.t>=desde&&r.t<ahora&&Number.isFinite(r.hg)&&Number.isFinite(r.ag)).map(r=>firma(t.c,r));
+    H38.pendientes+=todos.length;
+    try{const res2=await trabajo38(t.c,t.rows,todos);for(const r of res2){r.o="dispositivo";H38.mapa.set(r.id,r)}await guarda38(res2)}catch(e){H38.error="Historial V38: "+e.message;continue}
+   }
+   if(t.comprobar.length){H38.verificadas.add(t.c);await op38("meta","readwrite",s=>s.put([...H38.verificadas],"verificadas"))}
+   recarga38();
+  }
+  H38.completo=true;
+  if(tareas.length){recarga38();if(motor35===7){if(typeof motorText34==="function")motorText34();if(VISTA==="partido"&&seleccion)mostrar(enriquece(seleccion.code,seleccion),true)}}
+ })().finally(()=>{H38.corriendo=null});
+ return H38.corriendo;
+}
+function estado38(){if(!H38)return "";const e=V38.estado();return `Historial V38: ${e.registros} partidos${H38.corriendo?` · calculando ${H38.hechos} de ${H38.pendientes}`:""}${H38.error?" · "+H38.error:""}. `}
+function aviso38(){return H38&&H38.corriendo?` · historial V38 en cálculo (${H38.hechos} de ${H38.pendientes})`:""}
+const archivoListo=Promise.all([iniciaArchivo(),inicia38()]);
 vista(location.hash.slice(1)==="partido"?"inicio":location.hash.slice(1));
 if(location.hash==="#partido")history.replaceState(null,"","#inicio");
 pintaLinks();P=leeGuardado().rows;prepara();pintaJornadas(true);pintaHoy();
 
-/* ---------------- V37.4 · guardado automático de pronósticos previos (solo con la app abierta) ---------------- */
+/* ---------------- Guardado automático de pronósticos previos (V37.4; desde V38.0 con el motor V38) ---------------- */
 // Calcula, partido a partido y con pausas, la misma ficha que se vería al abrirla antes del inicio (motor V37 Híbrido DC),
 // sin pintarla, y la archiva como pronóstico previo. Nunca sobrescribe: la primera captura es el original y, si antes del
 // inicio cambian las cuotas o las probabilidades, se añade otra captura con su fecha (máximo 8 por partido).
-const AUTO37={motor:6,activo:false,ultimo:0,max:8,bt:new Map()};
+const AUTO37={motor:7,activo:false,ultimo:0,max:8,bt:new Map()}; // V38: las previas automáticas se guardan con V38 Híbrido adaptativo
 const firmaPrevia37=s=>JSON.stringify([s.rey?.[0]??null,(s.t5||[]).map(c=>c[0]),(s.candidatos||[]).map(c=>[c[0],Math.round(c[1]*1e6)]),s.captura?.prices||null]);
 function partidosHoy37(){
  const H0=diaLocal(Date.now());
@@ -2526,7 +2611,7 @@ function calculaPrevia37(m){
   return {base,rows:P,s:{motor:V35.names[AUTO37.motor],parametros:info.prediction?.trace,captura:quote34,candidatos:info.cand.map(x=>[...rec(x),x[4]]),code:c,at:Date.now(),od:ODDS?{...ODDS}:null,sa:sAct,
    m:{h:m.h,a:m.a,t:m.t,tm:m.tm,kick:m.kick,pid:m.pid,hid:m.hid,aid:m.aid,code:c},fi:info.FI,
    rey:info.rey?rec(info.rey.c):null,val:info.rey?.val,mo:info.rey?.mo,t5:info.t5.map(x=>rec(x.c)),top:info.top.map(rec),lh:info.lh,la:info.la,
-   auto:true,nucleo:NUCLEO37,version:"V37.4"}};
+   auto:true,nucleo:NUCLEO37,version:"V38.0"}};
  }finally{
   ({P,sAct,BT,quote34,ODDS,statsOnly34,RR,seleccion,CAND,motor35,opt34,hook34,SIL,target34,LK,REYSIL}=guardar);$("liga").value=guardar.liga;
  }
@@ -2534,11 +2619,12 @@ function calculaPrevia37(m){
 let worker37=null,pide37=0;
 function previasWorker37(code,fixtures){
  return new Promise((resolve,reject)=>{
-  try{if(!worker37)worker37=new Worker("audit34.js?v=374")}catch(e){return reject(e)}
+  try{if(!worker37)worker37=new Worker("audit34.js?v=380")}catch(e){return reject(e)}
   const id=++pide37,rows=CACHE[code]||[],t=setTimeout(()=>{worker37.terminate();worker37=null;reject(new Error("tiempo agotado"))},180e3);
   worker37.onmessage=({data})=>{if(data.previa&&data.id===id){clearTimeout(t);resolve(data.previa)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   worker37.onerror=e=>{clearTimeout(t);worker37=null;reject(new Error(e.message||"worker"))};
-  worker37.postMessage({previa:true,id,code,motor:AUTO37.motor,rows,pool:pool35(),quotes:[...offers34.values()].filter(q=>q.key.startsWith(code+"|")),
+  const g38=V38.estado().generacion,h38=worker37.gen38===g38?null:V38.historial();worker37.gen38=g38;
+  worker37.postMessage({previa:true,id,code,motor:AUTO37.motor,rows,pool:pool35(),hist38:h38,quotes:[...offers34.values()].filter(q=>q.key.startsWith(code+"|")),
    fixed:[...fixed34.entries()].filter(([k])=>k.startsWith(code+"|")).map(([key,v])=>({key,...v})),
    fixtures:fixtures.map(m=>({key:m.key,h:m.h,a:m.a,t:m.t,tm:m.tm,kick:m.kick,pid:m.pid,hid:m.hid,aid:m.aid,code:m.code,s:m.s??inferredSeason35(code,m.t),od:m.od||null,status:m.status}))});
  });
@@ -2546,7 +2632,7 @@ function previasWorker37(code,fixtures){
 function archivaPrevia37(m,s,rows){
  const base=V35.names[AUTO37.motor]+"|"+m.key;
  if(!previaReal(m)||!(s.at<instante(m)))return "empezado";
- s.m={h:m.h,a:m.a,t:m.t,tm:m.tm,kick:m.kick,pid:m.pid,hid:m.hid,aid:m.aid,code:m.code};s.code=m.code;s.auto=true;s.version="V37.4";
+ s.m={h:m.h,a:m.a,t:m.t,tm:m.tm,kick:m.kick,pid:m.pid,hid:m.hid,aid:m.aid,code:m.code};s.code=m.code;s.auto=true;s.version="V38.0";
  const prev=capturas37(base);
  if(!prev.length){s.key=base;s.capturaN=1;s.sig=firmaPrevia37(s);archiva(s,rows.map(compacta));return "original"}
  const sig=firmaPrevia37(s),ult=prev[prev.length-1];
@@ -2560,6 +2646,7 @@ async function autoGuarda37(){
  if(AUTO37.activo||document.hidden)return;AUTO37.activo=true;estadoAuto37();
  try{
   await archivoListo;
+  if(AUTO37.motor===7)await programa38(); // las previas V38 se calculan con el historial completo
   const ms=partidosHoy37().filter(previaReal);
   const porLigaHoy={};for(const m of ms)(porLigaHoy[m.code]||=[]).push(m);
   for(const [code,lista] of Object.entries(porLigaHoy)){
@@ -2578,6 +2665,8 @@ async function autoGuarda37(){
  }finally{AUTO37.activo=false;AUTO37.ultimo=Date.now();estadoAuto37()}
 }
 setInterval(()=>{if(Date.now()-AUTO37.ultimo>=5*60e3)autoGuarda37()},30e3);
+// Solo para las pruebas automáticas (?prueba38): expone funciones internas para comprobarlas desde fuera; no cambia nada más.
+if(/[?&]prueba38\b/.test(location.search))window.__app={abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
 inicio22().then(()=>autoGuarda37()).catch(()=>{$("hoyNota").textContent="No se ha podido actualizar. Prueba de nuevo con Actualizar."});
 setInterval(pulso,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){pulso();if(seleccion?.ok)completar(seleccion,true)}});
