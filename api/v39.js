@@ -21,12 +21,17 @@ function catalogo(data){
 }
 const paisDe=x=>String(x.country_code||x.country?.code||x.country||"").toUpperCase().slice(0,8);
 function catalogoNuevas(data,uefaIds){
- return ligasDe(data).filter(x=>/^l_[A-Za-z0-9_-]+$/.test(x.id||"")&&!CONOCIDAS.has(x.id)&&!uefaIds.has(x.id)&&!AMERICA.has(norm(paisDe(x))+"|"+norm(x.name)))
-  .map(x=>({id:x.id,nombre:String(x.name||"").slice(0,60),pais:paisDe(x),temporadas:(x.seasons||[]).map(String).slice(-6)}));
+ return ligasDe(data).filter(x=>ID_COMP.test(String(x.id||""))&&!CONOCIDAS.has(x.id)&&!uefaIds.has(x.id)&&!AMERICA.has(norm(paisDe(x))+"|"+norm(x.name)))
+  .map(x=>({id:String(x.id),nombre:String(x.name||"").slice(0,60),pais:paisDe(x),tipo:tipoDe(x),temporadas:(x.seasons||[]).map(String).slice(-6)}));
 }
 
+// V39.5 · copas: la competición puede venir como league, competition o tournament, y su id no siempre empieza por «l_».
+const ID_COMP=/^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$/;
+const compDe=m=>m?.league||m?.competition||m?.tournament||null;
+const idComp=m=>{const c=compDe(m);const v=c?.id??m?.league_id??m?.competition_id;return v==null?null:String(v)};
+const tipoDe=c=>String(c?.type||c?.category||c?.format||c?.kind||"").slice(0,30);
 const team=t=>({id:t?.id,name:t?.name});
-const row=x=>({id:x.id,l:x.league?.id,season:x.league?.season??x.season,h:team(x.home_team),a:team(x.away_team),utc:x.time_utc,status:x.status,hg:x.score_home,ag:x.score_away});
+const row=x=>({id:x.id,l:idComp(x),season:x.league?.season??x.season,h:team(x.home_team),a:team(x.away_team),utc:x.time_utc,status:x.status,hg:x.score_home,ag:x.score_away});
 async function pide(path,key){
  const now=Date.now(),date=new Date(now).toISOString().slice(0,10);
  if(day!==date){day=date;used=0}
@@ -64,7 +69,7 @@ async function carga(op,id,key,scope){
   return cacheado(scope+"d"+id,new Date(id+"T12:00:00Z")<Date.now()-2*86400e3?43200:1800,async()=>{
    const d=await pide("date/"+id+"?status=all",key),x=Array.isArray(d)?d:d?.matches;if(!Array.isArray(x))throw "FORMAT";
    const ue=new Set(Object.values((await carga("uefa","",key,scope)).data));
-   return x.filter(m=>m.league?.id&&!CONOCIDAS.has(m.league.id)&&!ue.has(m.league.id)).map(m=>({...row(m),liga:{id:m.league.id,nombre:String(m.league.name||"").slice(0,60),pais:paisDe(m.league)}}));
+   return x.filter(m=>{const id=idComp(m);return id&&ID_COMP.test(id)&&!CONOCIDAS.has(id)&&!ue.has(id)}).map(m=>{const c=compDe(m)||{};return {...row(m),liga:{id:idComp(m),nombre:String(c.name||m.league_name||m.competition_name||"").slice(0,60),pais:paisDe(c),tipo:tipoDe(c)}}});
   });
  }
  if(op==="temporada"){
@@ -83,7 +88,7 @@ module.exports=async(req,res)=>{
  const key=local?(typeof supplied==="string"&&/^pk_live_[A-Za-z0-9_-]{10,180}$/.test(supplied)?supplied:null):process.env.PITCHAPI_API_KEY?.trim();
  if(!key)return res.status(503).json({error:local?"MISSING_HEADER":"NO_KEY"});
  const op=String(req.query?.op||""),id=String(req.query?.id||"");
- const valido=op==="uefa"||op==="nuevas"||(op==="temporada"&&Object.hasOwn(UEFA,id))||(op==="liga"&&/^l_[A-Za-z0-9_-]{3,24}$/.test(id))||(op==="dia"&&/^\d{4}-\d\d-\d\d$/.test(id)&&Math.abs(Date.parse(id)-Date.now())<35*86400e3)||(["jugadores","alineacion"].includes(op)&&/^m_[a-zA-Z0-9]{3,24}$/.test(id));
+ const valido=op==="uefa"||op==="nuevas"||(op==="temporada"&&Object.hasOwn(UEFA,id))||(op==="liga"&&ID_COMP.test(id))||(op==="dia"&&/^\d{4}-\d\d-\d\d$/.test(id)&&Math.abs(Date.parse(id)-Date.now())<35*86400e3)||(["jugadores","alineacion"].includes(op)&&/^m_[a-zA-Z0-9]{3,24}$/.test(id));
  if(!valido)return res.status(400).json({error:"INVALID"});
  const scope=require("node:crypto").createHash("sha256").update(key).digest("hex")+":";
  try{
