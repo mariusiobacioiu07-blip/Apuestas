@@ -651,7 +651,7 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
 <script src="v39_modulos.js?v=3912"></script>
-<script src="v39app.js?v=3921"></script>
+<script src="v39app.js?v=3922"></script>
 <script>
 {
 /* ---------------- configuración ---------------- */
@@ -1186,7 +1186,7 @@ eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js, evaluado aquí p
 function pinta(){if(!ULT)return;if(!ULT.T[TAB])TAB="resumen";const[,h]=ULT.T[TAB];let eqH="";if(TAB==="equipos"||TAB==="tendencias"){const ALL=P,sa=sAct;P=ULT.P||P;sAct=ULT.sa??sa;try{eqH=TAB==="equipos"?ULT.eq():tendencias381(ULT.H,ULT.A)}finally{P=ALL;sAct=sa}}$("panel").innerHTML=TAB==="equipos"||TAB==="tendencias"?eqH:h;
  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===TAB));pinta39()}
 /* ---------------- V39 · integración (competiciones UEFA, jugadores, alineaciones, bajas, versiones original/recalculada) ---------------- */
-V39APP.init({disco:(...a)=>disco(...a)});
+V39APP.init({disco:(...a)=>disco(...a),guardaVersion:guardaVersion39,clavesVersion:clavesVersion39});
 let VER39="original";            // versión visible en la ficha: original | recalculado
 const MOTOR_EU39="Modelo europeo V39";
 const nombreMotor39=()=>V39ON&&motor35===7?"V39 (base V38 Híbrido adaptativo)":V35.names[motor35];
@@ -1332,25 +1332,25 @@ async function crearApuesta39(m){
  if(!v&&antes&&ULT&&(ULT.cand39||ULT.orig))v=await V39APP.guardaVersion("ca39",motor,m.key,await calculaCrear39(m,null,"estimada (modelo propio) / probable","original"));
  const rc=VER39==="recalculado"?await V39APP.leeVersion("rc39",motor,m.key):null;
  const ver=rc?.crear||v;
- const res=ver&&!antes?await resultadoCrear39(ver,m,motor,(rc?.crear?"rc39|":"ca39|")+motor+"|"+m.key).catch(()=>null):null;
+ const res=ver&&!antes?await resultadoCrear39(ver,m,(rc?.crear?"rc39|":"ca39|")+motor+"|"+m.key).catch(()=>null):null;
  return V39APP.crearApuestaHTML(m.code,card,ver?{...ver,cfgActual:V39APP.cfgCrear()}:null,res);
 }
 // V39.2 · Evaluación: acierto / fallo / anulada (jugador no titular: regla de bet365) / sin datos / pendiente.
 // Individuales: alineación del partido (titulares) + estadísticas por jugador de PitchAPI + eventos (tarjetas y cambios).
 // Sustituto+: si el titular fue sustituido y no había cumplido, cuenta lo que hizo el que entró por él (solo lo que registra el proveedor).
 const STAT392={sh:"sh",sot:"sot",fo:"fo",fw:"fw",g:"g",a:"a"};
-async function datosJugPartido392(m,pid){
- const [d,al,ev]=await Promise.all([api22("jugadores",pid,DAY).catch(()=>null),api22("lineups",pid,DAY).catch(()=>null),api22("events",pid,DAY).catch(()=>null)]);
- if(!d||!Array.isArray(al)||!al[0]?.names?.length||!al[1]?.names?.length)return null;
+async function datosJugPartido392(m,pid,row,eventos){
+ const [d,al,ev]=await Promise.all([api22("jugadores",pid,15*MIN),api22("lineups",pid,15*MIN),eventos??api22("events",pid,15*MIN)]);
+ if(![al?.[0],al?.[1]].every(x=>x?.confirmed&&x.names?.length===11))return null;
  const P=Object.values(V39.V39P.pitchPlayers(d)).map(p=>({nombre:p.nombre,tid:p.tid,s:V39.V39P.aModelo(V39.V39P.pitchAStats(p.st))}));
- const row=(CACHE[m.code]||[]).find(r=>r.t===m.t&&r.h===m.h&&r.a===m.a&&Number.isFinite(r.hg));
+ row??=filaCrear392(m);
  // huecos de PitchAPI (remates y faltas recibidas = 0 no se envían): se rellenan con 0 solo si la suma del equipo cuadra con su total
  const tids=[...new Set(P.map(p=>p.tid).filter(Boolean))];
  for(const tid of tids){const E=P.filter(p=>p.tid===tid&&p.s.min>0);if(!row||!E.length)continue;
   const esLocal=al[0].names.some(n=>E.some(p=>V39.V39N.puntua(n,p.nombre)>=0.8));
   for(const [k,tot,tol] of [["sh",esLocal?row.th:row.ta,0],["sot",esLocal?row.ph:row.pa,0],["fw",esLocal?row.af:row.hf,1]]){
    if(!Number.isFinite(tot))continue;const sum=E.reduce((a,p)=>a+(p.s[k]??0),0);if(Math.abs(sum-tot)<=tol)for(const p of E)if(p.s[k]===null)p.s[k]=0}}
- const cards={},cambios=[];for(const e of (Array.isArray(ev)?ev:[])){const t=String(e.type||"").toLowerCase();
+ const cards=Object.create(null),cambios=[];for(const e of (Array.isArray(ev)?ev:[])){const t=String(e.type||"").toLowerCase();
   if(e.name&&/yellow|red|card/.test(t))cards[V39.V39N.norm(e.name)]=1;if(/subst/.test(t)&&e.name&&e.out)cambios.push({entra:e.name,sale:e.out})}
  return {P,titulares:[...al[0].names,...al[1].names],cards,cambios,eventos:Array.isArray(ev)};
 }
@@ -1361,6 +1361,7 @@ function evaluaJugador392(x,D){
  const k=x.k||1,val=n=>{if(x.stat==="cd"){if(!D.eventos)return null;return D.cards[V39.V39N.norm(n)]||Object.keys(D.cards).some(c=>es(c,n))?1:0}
   const p=D.P.find(p=>es(p.nombre,n));if(!p)return null;if(x.stat==="ga")return p.s.g===null||p.s.a===null?null:p.s.g+p.s.a;return p.s[STAT392[x.stat]]??null};
  const v=val(nombre);if(v===null)return "sin datos";if(v>=k)return "acierto";
+ if(!D.eventos)return "sin datos";
  const c=D.cambios.find(c=>es(c.sale,nombre));                                  // Sustituto+
  if(c){const w=val(c.entra);if(w===null)return "sin datos";return v+w>=k?"acierto":"fallo"}
  return "fallo";
@@ -1393,46 +1394,86 @@ function resuelveColectivo392(t,r,H,A){
  if(m=t.match(/^Ambos marcan: (sí|no)$/i))return (r.hg>0&&r.ag>0)===(m[1].toLowerCase()==="sí");
  return null;
 }
-// Evaluación de una versión de Crear apuesta (original o recalculada). Resultado guardado aparte: la versión no se modifica nunca.
+// Evaluación de cada versión guardada. Las consultas completan una copia de la fila; el motor y su caché no cambian.
+function filaCrear392(m){
+ const r=real22(m)||(CACHE[m.code]||[]).find(x=>x.t===m.t&&x.h===m.h&&x.a===m.a);
+ return entero(r?.hg)&&entero(r?.ag)?r:null;
+}
 async function evaluaCrear392(v,m){
- const r=(CACHE[m.code]||[]).find(x=>x.t===m.t&&x.h===m.h&&x.a===m.a&&Number.isFinite(x.hg));if(!r)return null;
- const pid=v.partido?.pid||m.pid,ind=[...(v.modalidades.m1?.sel||[]),...(v.modalidades.m2?.sel||[])].some(x=>x.tipo==="individual");
- const D=ind&&pid?await datosJugPartido392(m,pid).catch(()=>null):null;
+ let r=filaCrear392(m);if(!r)return null;
+ const partido=porLiga[m.code]?.partidos.get(m.key),pid=partido?.pid||r.pid||m.pid;
+ const m1=v.modalidades.m1?.sel||[],m2=v.modalidades.m2?.sel||[],sel=[...m1,...m2];
+ const col=(x,fila)=>V39APP.esUEFA(m.code)?V39APP.resuelveUEFA(x.k,fila):resuelveColectivo392(x.t,fila,m.h,m.a);
+ const ind=sel.filter(x=>x.tipo==="individual");
+ const faltan=sel.some(x=>x.tipo!=="individual"&&col(x,r)==null);
+ const statsJug=ind.some(x=>x.stat==="sh"||x.stat==="sot"||x.stat==="fw");
+ const eventos=pid&&(ind.length||faltan)?api22("events",pid,15*MIN):null;
+ if(pid&&(faltan||statsJug&&[r.th,r.ta,r.ph,r.pa,r.hf,r.af].some(x=>!Number.isFinite(x)))){
+  const [stats,events]=await Promise.all([api22("stats",pid,15*MIN),eventos]);
+  const observado392=observado({...r,hid:partido?.hid,aid:partido?.aid},{stats,events});
+  const campos=["hc","ac","hy","ay","hr","ar","th","ta","ph","pa","hf","af","hh","ha"];
+  r={...r};
+  for(const k of campos){if(!Number.isFinite(r[k])&&Number.isFinite(observado392[k]))r[k]=observado392[k]}
+  deriva(r);
+ }
+ const D=ind.length&&pid?await datosJugPartido392(m,pid,r,eventos):null;
  const est=b=>b===true?"acierto":b===false?"fallo":"sin datos";
- const o=x=>x.tipo==="individual"?evaluaJugador392(x,D):est(V39APP.esUEFA(m.code)?V39APP.resuelveUEFA(x.k,r):resuelveColectivo392(x.t,r,m.h,m.a));
- return {m1:(v.modalidades.m1?.sel||[]).map(o),m2:(v.modalidades.m2?.sel||[]).map(o)};
+ const o=x=>x.tipo==="individual"?evaluaJugador392(x,D):est(col(x,r));
+ return {m1:m1.map(o),m2:m2.map(o)};
 }
-const claveRes392=k=>"ca39r|"+k;   // k = clave de la versión (ca39|motor|partido o rc39|motor|partido)
-async function resultadoCrear39(v,m,motor,claveV){
- const ck=claveRes392(claveV||((v.version==="recalculado"?"rc39|":"ca39|")+motor+"|"+m.key));
- let g=null;try{g=await disco("datos","get",ck)}catch{}
- if(g&&(g.final||Date.now()<g.siguiente))return g.res;
- const res=await evaluaCrear392(v,m);if(!res)return g?.res||null;
- const falta=JSON.stringify(res).includes("sin datos"),intentos=(g?.intentos||0)+1;
- // reintentos si el proveedor aún no ha publicado todo: 1 h, 3 h, 6 h, 12 h y luego cada 24 h (hasta 10 intentos)
- const espera=[1,3,6,12,24,24,24,24,24][Math.min(intentos-1,8)]*3600e3;
- try{await disco("datos","put",ck,{res,at:Date.now(),final:!falta||intentos>=10,intentos,siguiente:Date.now()+espera})}catch{}
- return res;
+const claveRes392=k=>"ca39r|"+k;
+const pendientesCrear392=new Map();
+function intentaCrear392(v,m,claveV){
+ const ck=claveRes392(claveV);
+ if(pendientesCrear392.has(ck))return pendientesCrear392.get(ck);
+ const job=(async()=>{
+  const g=await disco("datos","get",ck);
+  if(g&&(g.final||Date.now()<g.siguiente))return {res:g.res,guardada:false};
+  const res=await evaluaCrear392(v,m);if(!res)return {res:g?.res||null,guardada:false};
+  for(const k of Object.keys(res))res[k]=res[k].map((e,i)=>e==="sin datos"?(g?.res?.[k]?.[i]??e):e);
+  const falta=Object.values(res).some(xs=>xs.includes("sin datos")),intentos=(g?.intentos||0)+1;
+  const espera=([1,3,6,12][intentos-1]??24)*3600e3,at=Date.now();
+  const nuevo={res,at,final:!falta||intentos>=10,intentos,siguiente:at+espera};
+  const guardado=await escribeDatos39((store,fin)=>{
+   const q=store.get(ck);
+   q.onsuccess=()=>{
+    const actual=q.result;
+    if(actual&&(actual.final||actual.intentos!==g?.intentos||actual.at!==g?.at)){
+     fin({res:actual.res,guardada:false});return;
+    }
+    store.put(nuevo,ck);fin({res,guardada:true});
+   };
+  });
+  return guardado||{res,guardada:false};
+ })().finally(()=>pendientesCrear392.delete(ck));
+ pendientesCrear392.set(ck,job);
+ return job;
 }
-// V39.2 · evaluación automática de todas las versiones de Crear apuesta terminadas (sin abrir fichas). Integrada en la actualización periódica.
+async function resultadoCrear39(v,m,claveV){
+ return (await intentaCrear392(v,m,claveV)).res;
+}
+// Arranque y agenda evalúan versiones guardadas aunque no se haya abierto la ficha.
 let autoCrear392=null;
 async function autoEvalCrear392(){
  if(autoCrear392)return autoCrear392;
  autoCrear392=(async()=>{
-  await archivoListo;const idx=(await disco("datos","get","v39idx").catch(()=>null))||[];let n=0;
+  await archivoListo;const idx=await clavesVersion39(["ca39","rc39"]);let n=0;
   for(const k of idx){
-   const [tipo,motor]=k.split("|");if(tipo!=="ca39"&&tipo!=="rc39")continue;
-   const g=await disco("datos","get",claveRes392(k)).catch(()=>null);if(g&&(g.final||Date.now()<g.siguiente))continue;
-   const v0=await disco("datos","get",k).catch(()=>null),v=tipo==="rc39"?v0?.crear:v0;if(!v||!v.partido)continue;
-   if(!(v.partido.kick<Date.now()-2.5*3600e3))continue;                       // terminado (inicio + 2 h 30 min)
-   const m={code:v.code,key:v.key,t:v.partido.t,h:v.partido.h,a:v.partido.a,pid:v.partido.pid||null};
+   if(document.hidden)break;
+   const g=await disco("datos","get",claveRes392(k));if(g&&(g.final||Date.now()<g.siguiente))continue;
+   const v0=await disco("datos","get",k),v=k.startsWith("rc39|")?v0?.crear:v0;
+   if(!v?.partido||!(v.partido.kick<Date.now()-2.5*3600e3))continue;
+   const m=partidoCrear392(v);
    if(!CACHE[m.code])await cargarLiga22(m.code).catch(()=>{});
-   if(!(CACHE[m.code]||[]).some(x=>x.t===m.t&&x.h===m.h&&x.a===m.a&&Number.isFinite(x.hg)))continue;   // resultado aún no disponible: siguiente ciclo
-   await resultadoCrear39(v,m,motor,k).catch(()=>{});n++;
+   const x=await intentaCrear392(v,m,k).catch(()=>null);
+   if(x?.guardada)n++;
   }
   return n;
  })().finally(()=>{autoCrear392=null});
  return autoCrear392;
+}
+function partidoCrear392(v){
+ return {code:v.code,key:v.key,t:v.partido.t,h:v.partido.h,a:v.partido.a,pid:v.partido.pid||null};
 }
 $("res").addEventListener("change",e=>{const x=e.target.closest("[data-c39]");if(!x)return;const c=V39APP.cfgCrear(),k=x.dataset.c39,v=parseFloat(x.value.replace(",","."));
  if(!(v>0))return;if(k.endsWith("p"))c[k.slice(0,2)].p=v>1?v/100:v;else c[k.slice(0,2)].q=v;V39APP.guardaCfgCrear(c)});
@@ -1527,14 +1568,17 @@ async function evaluaOriginal39(s){
 // Exportación de las versiones V39 (originales UEFA y recalculadas) con su evaluación separada. No se cuentan como partidos distintos:
 // todas comparten id_partido con su original, y el resumen separa «original» y «recalculado».
 async function exporta39(){
- const L=await V39APP.listaVersiones();for(const v of L)if(v.tipo39==="recalculado")await evaluaRecalculo39(v);
+ const L=await V39APP.listaVersiones();for(const [,v] of L)if(v.tipo39==="recalculado")await evaluaRecalculo39(v);
  const filas=[],crear=[],suma={original:{rey:[0,0,0],top:[0,0,0]},recalculado:{rey:[0,0,0],top:[0,0,0]},crear:{}};
  const cuenta=(o,x)=>{o[x===true?0:x===false?1:2]++};
- for(const v of L){
-  if(v.tipo39==="crear"){const mm={code:v.code,key:v.key,t:v.partido.t,h:v.partido.h,a:v.partido.a,pid:v.partido.pid||null},
-   rr=v.partido.kick<Date.now()?await resultadoCrear39(v,mm,V39APP.esUEFA(v.code)?MOTOR_EU39:version34(),v.version==="recalculado"?null:undefined).catch(()=>null):null;
-   for(const k of ["m1","m2"])for(const e of (rr?.[k]||["pendiente"]))suma.crear[e]=(suma.crear[e]||0)+(rr?1:0);
-   crear.push({resultado_por_seleccion:rr||"pendiente (partido sin jugar o sin resultado)",regla_anulacion:"jugador no titular = selección anulada (no cuenta como fallo); Sustituto+ = cuenta el que entra si el titular es sustituido",id_partido:v.key,version:v.version,competicion:NOMBRE[v.code]||v.code,local:v.partido.h,visitante:v.partido.a,calculado:new Date(v.at).toISOString(),fuente_alineacion:v.fuente,configuracion:v.cfg,modalidades:v.modalidades,diagnostico_candidatos:v.diag||"no disponible (calculado con una versión anterior a V39.2)",nota:"Producto de cuotas = referencia teórica no validada"});continue}
+ const agregaCrear=async(v,k)=>{
+  const rr=v.partido.kick<Date.now()?await resultadoCrear39(v,partidoCrear392(v),k).catch(()=>null):null;
+  if(rr)for(const estados of Object.values(rr))for(const e of estados)suma.crear[e]=(suma.crear[e]||0)+1;
+   crear.push({resultado_por_seleccion:rr||"pendiente (partido sin jugar o sin resultado)",regla_anulacion:"jugador no titular = selección anulada (no cuenta como fallo); Sustituto+ = cuenta el que entra si el titular es sustituido",id_partido:v.key,version:v.version,competicion:NOMBRE[v.code]||v.code,local:v.partido.h,visitante:v.partido.a,calculado:new Date(v.at).toISOString(),fuente_alineacion:v.fuente,configuracion:v.cfg,modalidades:v.modalidades,diagnostico_candidatos:v.diag||"no disponible (calculado con una versión anterior a V39.2)",nota:"Producto de cuotas = referencia teórica no validada"});
+ };
+ for(const [k,v] of L){
+  if(v.tipo39==="crear"){await agregaCrear(v,k);continue}
+  if(v.tipo39==="recalculado"&&v.crear)await agregaCrear(v.crear,k);
   let res=v.resultado||null;
   if(v.tipo39==="original"&&V39APP.esUEFA(v.code)){const r=(CACHE[v.code]||[]).find(x=>x.t===v.partido.t&&x.h===v.partido.h&&x.a===v.partido.a&&Number.isFinite(x.hg));
    if(r)res={rey:v.sel?.rey?V39APP.resuelveUEFA(v.sel.rey.k,r):null,top:(v.sel?.top||[]).map(x=>V39APP.resuelveUEFA(x.k,r)),marcador:r.hg+"-"+r.ag}}
@@ -2304,6 +2348,42 @@ function disco(store,op,key,value){
    tx.onabort=tx.onerror=()=>resolve(null);
   }catch{resolve(null)}
  });
+}
+// Mantiene versión e índice en una sola transacción, incluso con varias pestañas.
+function escribeDatos39(operacion){
+ return new Promise(resolve=>{
+  try{
+   const tx=idb.transaction("datos","readwrite");let resultado;
+   tx.oncomplete=()=>resolve(resultado);
+   tx.onabort=tx.onerror=()=>resolve(null);
+   operacion(tx.objectStore("datos"),v=>{resultado=v});
+  }catch{resolve(null)}
+ });
+}
+async function guardaVersion39(clave,v){
+ return escribeDatos39((store,fin)=>{
+  const lee=store.get(clave);
+  lee.onsuccess=()=>{
+   const anterior=lee.result;if(!anterior)store.add(v,clave);
+   const indice=store.get("v39idx");
+   indice.onsuccess=()=>{
+    const idx=indice.result||[];
+    if(!idx.includes(clave))store.put([...idx,clave],"v39idx");
+    fin(anterior||v);
+   };
+  };
+ });
+}
+async function clavesVersion39(tipos){
+ // Las claves reales también recuperan versiones antiguas que quedaron fuera del índice.
+ return Promise.all(tipos.map(tipo=>new Promise(resolve=>{
+  try{
+   const store=idb.transaction("datos").objectStore("datos");
+   const q=store.getAllKeys(IDBKeyRange.bound(tipo+"|",tipo+"}"));
+   q.onsuccess=()=>resolve(q.result);
+   q.onerror=()=>resolve([]);
+  }catch{resolve([])}
+ }))).then(listas=>listas.flat());
 }
 async function iniciaArchivo(){
  await listo;

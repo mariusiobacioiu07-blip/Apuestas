@@ -145,16 +145,12 @@ function pestanasUEFA(v,H,A,real,card){
 const claveV=(tipo,motor,key)=>tipo+"|"+motor+"|"+key;
 async function leeVersion(tipo,motor,key){try{return await ctx.disco("datos","get",claveV(tipo,motor,key))}catch{return null}}
 async function guardaVersion(tipo,motor,key,v){
- // add: nunca sobrescribe. Si ya existe, se conserva la primera.
- const k=claveV(tipo,motor,key),ya=await leeVersion(tipo,motor,key);if(ya)return ya;
- await ctx.disco("datos","put",k,v);
- const idx=(await ctx.disco("datos","get","v39idx"))||[];if(!idx.includes(k)){idx.push(k);await ctx.disco("datos","put","v39idx",idx)}
- return v;
+ return await ctx.guardaVersion(claveV(tipo,motor,key),v)||v;
 }
-// todas las versiones guardadas (originales UEFA y recalculadas) para el historial y las exportaciones
+// Usa la clave real de cada versión para leer también su evaluación.
 async function listaVersiones(){
- const idx=(await ctx.disco("datos","get","v39idx"))||[],out=[];
- for(const k of idx){const v=await ctx.disco("datos","get",k);if(v)out.push(v)}
+ const claves=await ctx.clavesVersion(["eu39o","ca39","rc39"]),out=[];
+ for(const k of claves){const v=await ctx.disco("datos","get",k);if(v)out.push([k,v])}
  return out;
 }
 /* ---------------- actualización con PitchAPI (posterior a la semilla) ----------------
