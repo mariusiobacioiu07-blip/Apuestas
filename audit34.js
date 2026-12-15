@@ -1,4 +1,4 @@
-importScripts("ajustes35.js","motores35.js?v=390","motor38.js?v=386","nucleo37.js?v=390","pako_deflate.min.js","zip36.js?v=363");
+importScripts("v41.js?v=4101","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4101","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
@@ -456,6 +456,7 @@ function record(m,info,prior){
  anteriores:prior?null:P.length,xgLocal:prior?prior.lh:info?.lh??null,xgVisitante:prior?prior.la:info?.la??null,
  estado:!info&&!prior?"incompleto":"calculado",error:null,calculado:iso(Date.now()),nucleo:NUCLEO37,modalidad:job.modo==="registrados"?"pronósticos guardados antes del partido":"lo que muestra la app (reconstrucción)",rey:null,top:Array(5).fill(null),pronosticos:[]};
  data.parametros=prior?(prior.parametros||null):info?parameters35(info,m):missingModels35.get(version34()+"|"+key)||null;
+ data.v41=prior?(prior.v41||null):info?.v41||null; // V41 TEST: aplicado/respaldo, motivo y estados previos (null en otros motores)
  data.componentes=data.parametros?componentes36(data.parametros.componentes,motor35):null;
  data.familiasSinDatos=data.parametros?Object.entries(data.parametros.componentes).filter(([,v])=>!v.modelo).map(([k])=>k):null;
  data.mercadosComunes=!prior&&info&&job.full?markets35(info,m,data.parametros):null;
@@ -473,6 +474,7 @@ function record(m,info,prior){
   const orig=lookup.get(t),sel=prior?[t,p,cat,orig?.[3]??null,c[3]||orig?.[4]]:c;
   let why=pos.length?"seleccionado":prior?"candidato archivado":!permit34(c,m.h,m.a)?(price34(c,m.h,m.a)?"cuota real inferior a 1,20":"cuota justa inferior a 1,20"):p<.55||p>.9?"fuera de rango":info.pen(cat)>=1?"fiabilidad insuficiente":Object.values(info.fams).some(x=>x.c===c)?"fuera del corte":"otra línea de su familia";
   const item=details(sel,m,q,opt34,pos,why,!ref33&&(!prior||prior.motor===version34()));
+  if(!prior&&self.V41&&V41.on){const a=V41.ajusteDe(t);if(a){item.pOriginalV38=a.p0;item.ajusteV41=a.aplicado?"aplicado":"respaldo V38: "+a.motivo}}
   if(!prior){
    const representative=Object.values(info.fams).some(v=>v.c===c);
    item.motivoTop=pos.some(k=>k!=="Rey")?"seleccionado":representative?"fuera del Top 5":why;
@@ -591,12 +593,12 @@ for(const k of Object.keys(paired))delete paired[k];for(const k of Object.keys(c
   const k=firma(code34,s.m);
   if(!(s.at<instante(s.m)))continue;
   if(!s.motor||s.motor==="original-v33")fixed34.set(k,{at:s.at,kick:instante(s.m),od:s.od});
-  const slot=(V35.names.includes(s.motor)?V35.names.indexOf(s.motor):s.motor?.startsWith("optimizado-")?1:0)+k;
+  const slot=(s.motor==="V41 TEST"?8:V35.names.includes(s.motor)?V35.names.indexOf(s.motor):s.motor?.startsWith("optimizado-")?1:0)+k;
   if(!saved.has(slot))saved.set(slot,[]);
   saved.get(slot).push(s)
  }
  for(const engine of d.engines||job.engines){
-  motor35=engine;ref33=false;opt34=engine!==0;
+  motor35=engine===8?7:engine;ref33=false;opt34=engine!==0;if(self.V41)V41.on=engine===8; // 8 = V41 TEST (base 7 + mejoras congeladas)
   postMessage({processed,total:job.total,errors,incomplete,engine,phase:code34+" · "+version34()});
   try{
   for(const season of new Set([...real.values()].map(m=>m.s))){
@@ -626,7 +628,7 @@ for(const k of Object.keys(paired))delete paired[k];for(const k of Object.keys(c
  for(const [k0,l0] of out){
   // Modalidad: «app» = solo reconstrucciones (lo que muestra la ficha); «registrados» = solo pronósticos guardados antes del partido.
   let l=l0.filter(x=>modo36==="app"?x.tipo==="reconstrucción":x.tipo==="previo registrado");
-  if(modo36==="registrados")for(const e of d.engines||job.engines){const v=e>=2?V35.names[e]:e===1?"optimizado-34.2":"original-34.2";if(!l.some(x=>x.version===v))unavailable.push("sin pronóstico previo registrado · "+k0+" · "+(V35.names[e]||v))}
+  if(modo36==="registrados")for(const e of d.engines||job.engines){const v=e===8?"V41 TEST":e>=2?(e===7?"V38 Híbrido adaptativo":V35.names[e]):e===1?"optimizado-34.2":"original-34.2";if(!l.some(x=>x.version===v))unavailable.push("sin pronóstico previo registrado · "+k0+" · "+v)}
   const a=l.filter(x=>x.tipo==="reconstrucción");for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)compare(a[i],a[j]);
   if(a.some(x=>x.estado==="incompleto"))incomplete++;
   for(const x of l){aggregate(x);for(const k in x.out)add(k,x.out[k]);x.out=null}
@@ -669,7 +671,7 @@ function previas37(d){
     analizaCore(m.h,m.a,null);
     if(!info){out.push({key:m.key,motivo:"sin cálculo"});continue}
     const rec=x=>[x[0],x[1],x[2]];
-    out.push({key:m.key,s:{at:Date.now(),motor:V35.names[d.motor],parametros:info.prediction?.trace??null,captura:quote34,candidatos:info.cand.map(x=>[...rec(x),x[4]]),od:ODDS?{...ODDS}:null,sa:sAct,
+    out.push({key:m.key,s:{at:Date.now(),motor:V35.names[d.motor],parametros:info.prediction?.trace??null,captura:quote34,candidatos:info.cand.map(x=>[...rec(x),x[4]]),v41:info.v41||null,od:ODDS?{...ODDS}:null,sa:sAct,
      fi:info.FI,rey:info.rey?rec(info.rey.c):null,val:info.rey?.val,mo:info.rey?.mo,t5:info.t5.map(x=>rec(x.c)),top:info.top.map(rec),lh:info.lh,la:info.la,nucleo:NUCLEO37},n:P.length});
    }catch(e){out.push({key:m.key,motivo:"error: "+String(e&&e.message||e)})}
   }
@@ -697,7 +699,7 @@ function pred381(d){
     if(!info){out.push({key:m.key,motivo:"sin cálculo"});continue}
     const ev=m.real?info.cand.map(x=>[x[0],x[3]]):null;
     if(m.modo==="evaluar"){out.push({key:m.key,ev});continue}
-    out.push({key:m.key,ev,s:{at:Date.now(),motor:V35.names[d.motor],captura:quote34,candidatos:info.cand.map(x=>[...rec(x),x[4]]),sa:sAct,
+    out.push({key:m.key,ev,s:{at:Date.now(),motor:V35.names[d.motor],captura:quote34,candidatos:info.cand.map(x=>[...rec(x),x[4]]),v41:info.v41||null,sa:sAct,
      fi:info.FI,rey:info.rey?rec(info.rey.c):null,t5:info.t5.map(x=>rec(x.c)),lh:info.lh,la:info.la,nucleo:NUCLEO37,reconstruccion:true}});
    }catch(e){out.push({key:m.key,motivo:"error: "+String(e&&e.message||e)})}
   }
@@ -746,6 +748,7 @@ function base38(d){
 }
 self.onmessage=({data:d})=>{
  try{
+  if(self.V41){if(d.v41)V41.desdeMensaje(d.v41);else if(d.previa||d.pred381||d.base38)V41.on=false} // V41 TEST: datos y estado del motor de la app
   if(d.hist38)V38.cargar(d.hist38); // historial V38 que usa la ficha: la exportación y las previas calculan con el mismo
   if(d.base38){postMessage({base38:base38(d),code:d.code,id:d.id});return}
   if(d.pred381){job={pool:d.pool||{},full:false,since:Infinity,engines:[d.motor]};postMessage({pred381:pred381(d),code:d.code,id:d.id});return}

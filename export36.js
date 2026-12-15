@@ -83,7 +83,7 @@ const Export36=(()=>{
     const n=q.rows.filter(r=>r.t>=o.job.since).length;
     let engines=o.job.engines.slice(),retried=false;
     for(;;){
-     const r=await send({code:q.code,rows:q.rows,quotes:q.quotes,saved:q.saved,engines,header,sums:[...S.sums]});
+     const r=await send({code:q.code,rows:q.rows,quotes:q.quotes,saved:q.saved,engines,header,sums:[...S.sums],v41:q.v41||null});
      if(r.cancelled)break;
      if(r.ok){
       const d=r.ok;merge(S,d.agg);

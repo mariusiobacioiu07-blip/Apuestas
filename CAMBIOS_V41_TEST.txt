@@ -1,0 +1,22 @@
+V41 TEST (15/12/2026) · sobre la app R17 (copas, National League, historiales automáticos, alineaciones y liquidaciones intactos)
+
+QUÉ HAY NUEVO
+- Ajustes → Motor: «V41 TEST (V39 + 5 mejoras congeladas)». V38 y V39 siguen intactos (con V41 apagado la app da exactamente lo mismo que R17: comprobado en 705 partidos).
+- V41 TEST = V39/V38 de producción + 5 mejoras con los coeficientes congelados (sin reajustar):
+  1. Faltas cometidas C2 (FO_TACT16, R16), 1+ y 2+, con once oficial y adversario directo; FO_TACT si faltan memorias o la competición no está validada.
+  2. Remates de equipo con VAEP y xT. 3. Tiros a puerta de equipo con VAEP.
+  4. Tiros a puerta de jugador con toques en el área, xGOT, xG y pases al último tercio. 5. Asistencias con xA.
+- Solo Premier, LaLiga, Serie A, Bundesliga y Ligue 1. Fuera de ellas, o sin datos suficientes, se usa el cálculo anterior y queda anotado («respaldo»).
+- Afecta a: Apuesta Rey, Top 5, Predicciones, Cuotas altas, Crear apuesta (M1 y M2), probabilidades y cuotas justas de las fichas,
+  reconstrucciones y exportación de auditoría. Umbrales sin cambios.
+- Registros: los pronósticos de V41 se guardan con el nombre «V41 TEST», separados de V38.
+- Previas automáticas: antes de cada partido de las cinco ligas se guardan las de V38 y las de V41 TEST (validación prospectiva).
+- Exportación (Ajustes → Exportación → Comparación): «V41 TEST» o «V38 frente a V41 TEST». Cada partido incluye el motor, la
+  probabilidad original (pOriginalV38) y la experimental, si se aplicó el ajuste o el respaldo y por qué, y los estados avanzados usados.
+  «Lo que muestra la app» = reconstruido; «Pronósticos guardados antes del partido» = registrado (por separado).
+- PitchAPI: tras cada jornada, una consulta /advanced por partido de liga terminado (una sola vez, se guarda en el iPhone);
+  las estadísticas de jugador nuevas llegan con la consulta de jugadores que ya hacía la app. Sin datos → no se inventan ceros.
+
+ARCHIVOS
+- Nuevos: v41.js, v41/colectivo41.json, v41/jugadores41.json
+- Cambiados: index.html, sw.js (caché pronosticos-v4101), motores35.js, nucleo37.js, audit34.js, export36.js, v39_modulos.js, v39app.js

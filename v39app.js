@@ -199,6 +199,7 @@ function aplicaPost(doc,post){
    const j=porId[id],s=f.s,m=s.min;
    if(m!==null)hoja.j[id]=[f.titular?1:0,m,0,j.grupo==="Portero"?1:0];
    if(!(m>0))return;
+   (j.v41p=j.v41p||[]).push([p.fecha,m,s.box??null,s.xgot??null,s.xg??null,s.pft??null,s.xa??null]); // V41 TEST
    const t=j.tot[temp]||(j.tot[temp]=Array(12).fill(0)),v=x=>x===null||x===undefined?0:x;
    t[0]++;if(f.titular)t[1]++;t[2]+=m;t[3]+=v(s.sh);t[4]+=v(s.sot);t[5]+=s.sh!==null&&s.sot!==null?Math.max(0,s.sh-s.sot):0;t[6]+=v(s.fo);t[7]+=v(s.fw);t[10]+=v(s.g);t[11]+=v(s.a);
    j.ult=(j.ult||[]).concat([[p.fecha,"PitchAPI","",0,m,f.titular?1:0,v(s.sh),v(s.sot),s.sh!==null&&s.sot!==null?s.sh-s.sot:0,v(s.fo),v(s.fw),0,0,v(s.g),v(s.a)]]).slice(-10);
@@ -462,6 +463,7 @@ function tasaPos(st,pos,prior){const T=(prior||COMUN.posicion)[st]||{};if(T[pos]
  const L=["Defender","Midfielder","Striker","Attacking Midfielder","Defensive Midfielder","Wing Back"].map(x=>T[x]).filter(x=>x>0);return {r:L.reduce((a,b)=>a+b,0)/L.length,ok:false}}
 // mercados individuales con alineación estimada (o la oficial si se pasa «oficial»: Set de ids). diag (opcional) recibe los recuentos.
 function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag,prior,tactico){
+ const v41=typeof V41!=="undefined"&&V41.on;
  const D={equipo:eq,plantilla:doc?doc.jugadores.length:0,evaluados:0,porteros:0,sin_alineacion:0,sin_datos:0,posicion_desconocida:0,mercados:0};
  if(diag)diag.push(D);
  if(!doc||!COMUN)return [];
@@ -485,10 +487,17 @@ function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag,prior,tactico)
    if(prior&&!j.cobertura?.includes(M.st))continue;
    const tp=tasaPos(M.st,j.pos,prior);if(!tp.ok)posOk=false;if(!(tp.r>0))continue;
    const tac=M.st==="fo"&&tactico&&tactico.get(j.id);
-   const p=tac?V39.probFaltasTactico16({ew:j.ews,t16:j.t16},M.k,tp.r,f,local,L.mTit,tac):V39.probJugador({ew:j.ews,mt:j.mt_p||80},M.st,M.k,tp.r,f,local,L);D.mercados++;
+   // V41 TEST: tiros a puerta y asistencias con el multiplicador congelado (memoria avanzada previa al partido); si no hay datos, V39
+   const x41=v41&&(M.st==="sot"||M.st==="a")?V41.multiplicador(M.st,j.id,j.v41p,t,eq):null;
+   const est39={ew:j.ews,mt:j.mt_p||80};
+   const p=tac?V39.probFaltasTactico16({ew:j.ews,t16:j.t16},M.k,tp.r,f,local,L.mTit,tac):V39.probJugador(x41&&x41.ok?{...est39,m41:{[M.st]:x41.mult}}:est39,M.st,M.k,tp.r,f,local,L);D.mercados++;
+   const p0=x41&&x41.ok?V39.probJugador(est39,M.st,M.k,tp.r,f,local,L):null;
+   if(x41){D.v41=D.v41||{aplicado:0,respaldo:0,motivos:{}};if(x41.ok)D.v41.aplicado++;else{D.v41.respaldo++;D.v41.motivos[x41.motivo]=(D.v41.motivos[x41.motivo]||0)+1}}
+   if(v41&&M.st==="fo"){D.v41=D.v41||{aplicado:0,respaldo:0,motivos:{}};const k="faltas: "+(tac&&tac.c16===true&&V39.FO_TACT16.activo?"C2 táctico R16 si hay memorias (si no, FO_TACT)":tac?"FO_TACT (competición sin C2)":"V39 sin once oficial");D.v41.motivos[k]=(D.v41.motivos[k]||0)+1}
    if(tac&&M.k===1)D.faltas_tactico=(D.faltas_tactico||0)+1;
    if(!(p>0))continue;
-   out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pTit,anulable:true,sustituto:true,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a",modelo:tac?"faltas con adversario directo":undefined,sinFactores:FA[M.st].length?FA[M.st]:undefined});
+   out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pTit,anulable:true,sustituto:true,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a",modelo:tac?"faltas con adversario directo":undefined,sinFactores:FA[M.st].length?FA[M.st]:undefined,
+    ...(v41?{motor:"V41 TEST",pOriginalV39:p0??p,ajusteV41:x41?(x41.ok?"aplicado":x41.motivo):M.st==="fo"&&tac?"faltas tácticas":"sin cambio"}:{})});
   }
   if(!posOk)D.posicion_desconocida++;
  }

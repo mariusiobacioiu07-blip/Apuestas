@@ -2,6 +2,8 @@
 const V35 = (() => {
  const fields={G:['hg','ag'],K:['hk','ak'],C:['hc','ac'],T:['th','ta'],S:['ph','pa'],F:['hf','af'],X:['hx','ax']};
  const names=['V33 original','V34.2 K12','V35 IntegralFD','V35 Integral','V35 Shots','V36 Híbrido','V37 Híbrido DC','V38 Híbrido adaptativo'];
+ // V41 TEST: mismo cálculo base que V38 (motor 7) + mejoras congeladas; mientras V41 está activo el motor 7 se registra como «V41 TEST»
+ Object.defineProperty(names,7,{get(){return typeof V41!=="undefined"&&V41.on?"V41 TEST":"V38 Híbrido adaptativo"},enumerable:true});
  const cross={K:['F','C','T'],C:['T','S','G'],S:['T','C','G']};
  const clip=(v,l,h)=>Math.max(l,Math.min(h,v));
  const sum=a=>a.reduce((s,v)=>s+v,0);

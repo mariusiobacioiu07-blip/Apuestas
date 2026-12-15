@@ -49,7 +49,8 @@ function tasaJugador(est,stat,posRate){
 function lambdaTitular(est,stat,posRate,M,f,local){
  const c=J_CONST[stat],[r,o,l]=J_FAC[stat];
  const fr=f&&f[r]>0&&f[l]>0?ln(clip(f[r]/f[l],.3,3)):0,fo=f&&f[o]>0&&f[l]>0?ln(clip(f[o]/f[l],.3,3)):0;
- return tasaJugador(est,stat,posRate)*M*ex(c.b[0]+c.b[1]*fr+c.b[2]*fo+c.b[3]*(local?0.5:-0.5));
+ // V41 TEST: multiplicador congelado de λ (tiros a puerta / asistencias) si viene en est.m41; sin él, idéntico a V39
+ return tasaJugador(est,stat,posRate)*M*ex(c.b[0]+c.b[1]*fr+c.b[2]*fo+c.b[3]*(local?0.5:-0.5))*(est&&est.m41&&est.m41[stat]>0?est.m41[stat]:1);
 }
 // probabilidad de ≥k sucesos. lineup: {pTit, pSup, mTit, mSup} (alineación estimada) o {pTit:1,...} (confirmada titular)
 function probJugador(est,stat,k,posRate,f,local,lineup){
@@ -499,7 +500,9 @@ const V39P={
  // claves normalizadas de PitchAPI → estadísticas del modelo (la primera presente gana; las ausentes quedan sin dato)
  CLAVES_PITCH:{sh:["totalshots","shotstotal","shots","totalshot"],sot:["shotsontarget","ontarget","shotson","shotsontargets","ontargetscoringatt"],fo:["foulscommitted","fouls","foulcommitted","foulscommited","foulsfouls"],fw:["wasfouled","foulswon","foulsdrawn","fouled","foulsreceived"],g:["goals","goalstotal","goal"],a:["assists","goalsassists","goalassist","assist"],min:["minutesplayed","minutes","mins","gamesminutes","minsplayed"],yc:["yellowcards","yellowcard","cardsyellow","yellow"],rc:["redcards","redcard","cardsred","red"],
   // R16: entradas, duelos y regates intentados (equivalentes a Opta totalTackle, duelWon, duelLost y totalContest; ver lab/r16/equivalencia)
-  tk:["matchstatsheaderstackles","tackles","totaltackle"],dw:["duelwon","duelswon"],dl:["duellost","duelslost"],con:["dribblessucceededtotal","totalcontest","dribblesattempted"]},
+  tk:["matchstatsheaderstackles","tackles","totaltackle"],dw:["duelwon","duelswon"],dl:["duellost","duelslost"],con:["dribblessucceededtotal","totalcontest","dribblesattempted"],
+  // V41 TEST (R18): estadísticas avanzadas de jugador de PitchAPI
+  box:["touchesoppbox"],xgot:["expectedgoalsontargetvariant"],xg:["expectedgoals"],pft:["passesintofinalthird"],xa:["expectedassists"]},
  pitchAStats(st){const o={};for(const [k,cands] of Object.entries(V39P.CLAVES_PITCH)){const c=cands.find(x=>st[x]!==undefined&&st[x]!==null&&Number.isFinite(Number(st[x])));o[k]=c!==undefined?Number(st[c]):null}return o},
  // API-Football /fixtures/players
  afPlayers(resp){const out={};for(const t of (resp&&resp.response)||[])for(const p of t.players||[]){const s=(p.statistics||[])[0]||{};
@@ -510,7 +513,9 @@ const V39P={
  aModelo(x){const n=v=>(v===null||v===undefined||!Number.isFinite(Number(v)))?null:Number(v);const yc=n(x.yc!==undefined?x.yc:x.amarillas),rc=n(x.rc!==undefined?x.rc:x.rojas);
   // R16: con ficha completa (entradas presentes) un duelo o regate ausente es 0, como en Opta (equivalencia 98-99 % idéntica)
   const tk=n(x.tk),z=v=>n(v)!==null?n(v):(tk!==null?0:null);
-  return {sh:n(x.sh),sot:n(x.sot),fo:n(x.fo),fw:n(x.fw),g:n(x.g),a:n(x.a),cd:(yc===null&&rc===null)?null:((yc||0)+(rc||0)>0?1:0),min:n(x.min),titular:x.titular,tk,dw:z(x.dw),dl:z(x.dl),con:z(x.con)}},
+  return {sh:n(x.sh),sot:n(x.sot),fo:n(x.fo),fw:n(x.fw),g:n(x.g),a:n(x.a),cd:(yc===null&&rc===null)?null:((yc||0)+(rc||0)>0?1:0),min:n(x.min),titular:x.titular,tk,dw:z(x.dw),dl:z(x.dl),con:z(x.con),
+  // V41: PitchAPI omite las estadísticas avanzadas que valen 0; solo con ficha completa (entradas presentes) se toman como 0, si no, sin dato
+  box:z(x.box),xgot:z(x.xgot),xg:z(x.xg),pft:z(x.pft),xa:z(x.xa)}},
  lineupsProxy(arr){return (arr||[]).map(t=>t?{confirmada:t.confirmed===true,nombres:t.names||[]}:null)}
 };
 
