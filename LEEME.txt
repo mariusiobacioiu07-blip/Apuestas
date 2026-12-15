@@ -1,16 +1,9 @@
-EFL CUP, NATIONAL LEAGUE Y COPAS · V39.5
+REPARACIÓN DE COPAS Y NATIONAL LEAGUE — V39.5
 
-Este paquete sustituye al paquete anterior de copas. Base: Pronosticos_V39_5_completo_actual(1).zip; si tienes cambios posteriores en index.html, compáralos antes de sustituirlo.
+Sube index.html y sw.js a la raíz del proyecto y api/datos.js a la carpeta api. Conserva api/copas.js y los demás archivos de la última versión; este ZIP de cambios depende de ellos. El ZIP de aplicación completa contiene todos los archivos.
 
-1. Sube index.html y sw.js a la raíz del proyecto Vercel.
-2. Sube api/copas.js dentro de la carpeta api, sustituyendo el anterior. Conserva todos los demás archivos.
-3. Abre Ajustes > SportStatsAPI · Copas e introduce tu clave si aún no la tienes guardada. No se incluye ninguna clave en este ZIP. Si la clave anterior sigue activa, conviene regenerarla porque se compartió en una conversación.
-4. Abre la app en Safari y mantenla visible mientras carga. EFL Cup y National League se priorizan en la primera actualización. El límite de la cuenta puede impedir consultas si ya está agotado; la app conserva los datos previos.
+La National League se solicita a Football-Data.co.uk mediante su código EC, como calendario y resultados con actualización periódica del CSV del proveedor, no como directo. No usa SportStatsAPI y no activa pronósticos no validados. Si el CSV no incluye un partido o llega desactualizado, no aparecerá ni se inventará. No se ha comprobado el CSV actual del proveedor con una respuesta real.
 
-SportStatsAPI facilita calendarios, horas y resultados. Se incluyen 34 copas/supercopas y National League inglesa como liga externa, sin activar un motor matemático no validado. Los resultados históricos existentes en Football-Data.co.uk se investigan en el laboratorio: este paquete no los importa a la app. Tampoco ofrece alineaciones ni estadísticas que el proveedor no devuelva.
+En copas se muestran los datos guardados antes de esperar el turno de actualización y una caída del catálogo no bloquea la consulta individual. Se conserva el límite de peticiones existente. Si el cupo se ha agotado, aparecerá una advertencia y no se puede recuperar información nueva hasta que se restablezca. Mantén Safari abierto mientras se carga.
 
-El navegador conserva partidos terminados recibidos desde la instalación en IndexedDB; borrar los datos del navegador los elimina. La vista existente se limita a 31 días anteriores. Hay caché, reintentos de futuras ejecuciones y un límite local de 27 intentos por día UTC y 15 segundos entre intentos. Esta cuenta local coordina pestañas del mismo navegador y origen, no otros dispositivos ni usos de la cuenta; manda la cuota real del proveedor. Algunas competiciones pueden no actualizarse ese día. No se garantizan datos en directo o historial más allá de lo que ofrezca el plan.
-
-Se intenta evitar duplicados, pero nombres diferentes entre proveedores pueden no coincidir. Si falla SportStatsAPI, se conserva lo guardado y la aplicación principal puede seguir funcionando.
-
-Comprobación: respuestas reales de SportStatsAPI para Manchester City-Bradford, EFL Cup, 15/12/2026 20:00 UTC, y Barrow-Forest Green, National League, 15/12/2026 19:45 UTC. Sintaxis JavaScript y pruebas simuladas de caché y coordinación superadas. No se ha probado este paquete en tu Vercel ni en Safari/iPhone real; su horario y contenido dependen de la actualización del proveedor.
+Comprobaciones: sintaxis de JavaScript y pruebas simuladas de migración de caché, bloqueo, catálogo fallido, y lectura CSV EC; sin probar en tu Vercel o Safari. La causa exacta de tu incidencia no está confirmada. Si tu index.html tiene cambios posteriores a los archivos que nos proporcionaste, se sustituirán al subirlo. No borrar los datos de Safari.
