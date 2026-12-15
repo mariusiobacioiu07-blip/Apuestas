@@ -1,0 +1,13 @@
+ACTUALIZACIÓN R17 — 15/12/2026 (incluye R14, R15 y R16)
+
+ARCHIVO PARA VERCEL
+- api/divisiones.js
+
+Cambios en la lectura de clasificaciones de Wikipedia, probada con las páginas reales de hoy:
+- Los nombres de los equipos italianos (Serie C) ya no llevan restos de código HTML.
+- Las páginas se piden una a una, con una pausa: Wikipedia limita las peticiones seguidas (devolvió 429 a ráfagas).
+
+Resultado con la Wikipedia real:
+- Los 11 equipos de Primera y Segunda Federación de los dieciseisavos de la Copa del Rey se encuentran con datos actuales (15-16 PJ).
+
+Sin cambios matemáticos. Los resultados de las métricas avanzadas de PitchAPI están en el laboratorio R17 y aún no se integran.
