@@ -386,4 +386,18 @@ b.onclick=()=>{msg.textContent='Leyendo…';const rq=indexedDB.open("pronosticos
    const doc={tipo:"cuotas_previas_q34",version:"R15",exportado:new Date().toISOString(),n:L.length,nota:"Solo capturas anteriores al inicio. La última captura previa de cada partido sustituye a las anteriores.",cuotas:L};
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));a.download='cuotas_previas_q34_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);msg.textContent=L.length+' partidos con cuotas previas exportados.'}}}})();
 </script>
+<section class="card" id="oddsSec"><h2>The Odds API · diagnóstico de cuotas (independiente)</h2>
+<p>Solo lectura. Comprueba qué ligas, casas y mercados (colectivos y de jugador) ofrece tu clave de The Odds API y cuántos créditos cuesta. <b>No cambia el motor ni los pronósticos.</b> La clave solo vive en esta pantalla: no se guarda ni sale en el ZIP.</p>
+<p class="mute">Máximo <b>10 créditos</b> en total. Primero se hacen llamadas gratuitas (ligas y partidos), se muestra el plan y solo se gasta tras tu confirmación.</p>
+<label style="display:block">Clave de The Odds API <input id="oddsKey" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" style="width:100%;font:inherit;padding:8px;border:1px solid #cbd6e6;border-radius:8px;box-sizing:border-box;-webkit-text-security:disc"></label>
+<button id="oddsPrep">1 · Comprobar clave y preparar plan (gratis)</button>
+<div id="oddsPlanBox" hidden><div id="oddsPlan"></div>
+<label id="oddsOkLbl" style="align-items:flex-start"><input type="checkbox" id="oddsOk" style="margin-top:5px"><span id="oddsOkTxt"> Confirmo el gasto.</span></label>
+<button id="oddsGo" disabled>2 · Confirmar y consumir créditos (máx. 10)</button></div>
+<div id="oddsCred" class="mute" style="margin-top:8px"></div>
+<div id="oddsStatus" class="mute" role="status">Esperando la clave.</div>
+<button id="oddsZip" disabled>3 · Guardar ZIP del diagnóstico</button>
+<pre id="oddsLog" style="font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:30vh;overflow:auto;background:#0f1b2d;color:#d8e6ff;border-radius:12px;padding:10px;margin-top:8px"></pre>
+<p><button id="oddsReset" style="background:#5b6b82;width:auto;display:inline-block;padding:6px 10px;font-size:13px">Reiniciar contador de créditos</button></p></section>
+<script src="diagnostico_odds.js?v=1"></script>
 </body></html>
