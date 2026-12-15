@@ -1,0 +1,38 @@
+ACTUALIZACIÓN R16 — 15/12/2026 (incluye R14 y R15)
+
+ARCHIVOS PARA VERCEL
+- index.html
+- v39_modulos.js
+- v39app.js
+- sw.js (caché pronosticos-v3970)
+- diagnostico.html
+- recogida16.js (nuevo)
+- v39/tactico16.json (nuevo)
+- api/copas.js
+- copas15.js y api/divisiones.js: solo si aún no tienes subida la R15.
+
+1. MODELO TÁCTICO DE FALTAS R16 (C2), ACTIVO EN LAS CINCO GRANDES LIGAS
+- Base: FO_TACT más entradas y duelos propios y regates del adversario directo, también por banda.
+- Validado fuera de muestra con 83.066 titulares de 2024-25 a 2026-27 (features sin fuga):
+  - 1+ faltas: −0,00092 de log-loss frente a FO_TACT (IC95 −0,00122 a −0,00064).
+  - 2+ faltas: −0,00108 (IC95 −0,00138 a −0,00078).
+  - Candidatos con ≥75 %: 8.418 → 9.066, con el mismo acierto (78,6 % y 78,5 %).
+- Implementación JavaScript idéntica a la de Python (error 2,9e-16).
+- Respaldo exacto a FO_TACT si falta algún dato o si la liga no es de las cinco grandes.
+- Equivalencia Opta↔PitchAPI con 278 jugadores de 10 partidos: entradas 99,6 % idénticas, duelos ganados 98,6 %, duelos perdidos 97,8 %, regates intentados 98,9 % y faltas recibidas 100 %.
+- Memorias de liga hasta el corte de la semilla (13/12/2026) en v39/tactico16.json. No se modifican las semillas.
+- Después del corte se actualizan solas con los partidos de PitchAPI que ya descarga la app. Ahora se extraen también entradas, duelos y regates intentados (el total de la fracción).
+- Crear apuesta (selector equilibrio real, 4.197 partidos):
+  - M1: +6,7 % de selecciones de faltas, con el mismo acierto.
+  - M2: acierto conjunto 15,2 % → 16,8 %, pero alcanza la cuota objetivo 7,5 menos veces (65,5 % → 56 %).
+- Se puede desactivar en diagnostico.html («Usar el modelo táctico R16»).
+
+2. COPAS DE SPORTSTATSAPI: LIQUIDACIÓN A 90 MINUTOS
+- api/copas.js ahora pasa full_time_score (90 minutos, según la documentación del proveedor), half_time_score, extra_time_score, penalty_score y el periodo FT acumulado.
+- La app liquida con el marcador a 90 minutos. Sin él, solo liquida un partido terminado sin prórroga ni penaltis registrados, con marcador al descanso y sin empate. Si no, queda pendiente.
+- Sin esto, los partidos de copa de SportStatsAPI se habrían quedado siempre pendientes.
+
+3. DIAGNÓSTICO
+- Recogida por ligas de la temporada actual (fase A: jugadores; fase B: estadísticas avanzadas).
+- Comprobación de las clasificaciones automáticas.
+- Interruptor del modelo táctico.

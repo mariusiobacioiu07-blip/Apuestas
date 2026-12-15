@@ -74,6 +74,26 @@ function probFaltasTactico(est,k,posRate,f,local,M,tac){
  const lam=tasa*clip(M,15,95)*ex(c.b[0]+c.b[1]*fr+c.b[2]*fo+c.b[3]*(local?0.5:-0.5)+c.bAdv*lf+c.bAdvBanda*(tac.banda?lf:0));
  return colaNB(k,lam,c.alfa);
 }
+// R16 · Modelo táctico C2 de faltas cometidas (validado fuera de muestra frente a FO_TACT: 1+ −0,00091, 2+ −0,00107 de log-loss).
+// FO_TACT + entradas y duelos propios previos, regates previos del adversario directo (y por banda). Memorias de liga hl 20
+// (v39/tactico16.json, generadas desde Opta hasta el corte de la semilla). Sin datos del jugador o de algún adversario → FO_TACT.
+const FO_TACT16={"b": [-0.04569, 0.000765, 0.074568, -0.015803], "bAdv": 0.365194, "bAdvBanda": -0.110197, "bTk": 0.037754, "bDu": 0.163526, "bCon": -0.131204, "bConBanda": 0.142928, "alfa": 0.032996, "K": 540, "mfw": 0.012416457642407487, "medAdv90": 1.2353327908515621, "ptk": 0.017247536201976495, "pdu": 0.11040405684871017, "pcon": 0.017107929655961928, "medCon90": 1.6774085319106435, "activo": true};
+try{if(typeof localStorage!=="undefined"&&localStorage.getItem("tactico16")==="0")FO_TACT16.activo=false}catch(e){}
+const r90=(e,p,K)=>(e[0]+K*p)/(e[1]+K)*90;
+function lambdaTactico16(x){ // x: {tasa, M, fr, fo, local, advFw90, advCon90, tk:[s,m], du:[s,m], banda}
+ const c=FO_TACT16,lr=v=>ln(clip(v,.3,3));
+ const lf=lr(x.advFw90/c.medAdv90),lc=lr(x.advCon90/c.medCon90),ltk=lr((x.tk[0]+c.K*c.ptk)/(x.tk[1]+c.K)/c.ptk),ldu=lr((x.du[0]+c.K*c.pdu)/(x.du[1]+c.K)/c.pdu);
+ return x.tasa*clip(x.M,15,95)*ex(c.b[0]+c.b[1]*x.fr+c.b[2]*x.fo+c.b[3]*(x.local?0.5:-0.5)+c.bAdv*lf+c.bAdvBanda*(x.banda?lf:0)+c.bTk*ltk+c.bDu*ldu+c.bCon*lc+c.bConBanda*(x.banda?lc:0));
+}
+const t16ok=t=>!!(t&&[t.tk,t.du,t.con].every(e=>Array.isArray(e)&&e.length===2&&e.every(Number.isFinite)&&e[1]>=0));
+function probFaltasTactico16(est,k,posRate,f,local,M,tac){
+ const c=FO_TACT16;
+ if(!c.activo||tac.c16!==true||!t16ok(est&&est.t16)||!tac.adv.every(a=>t16ok(a&&a.t16)))return probFaltasTactico(est,k,posRate,f,local,M,tac);
+ const [r,o,l]=J_FAC.fo,fr=f&&f[r]>0&&f[l]>0?ln(clip(f[r]/f[l],.3,3)):0,fo=f&&f[o]>0&&f[l]>0?ln(clip(f[o]/f[l],.3,3)):0;
+ const e=est&&est.ew&&est.ew.fo||[0,0],tasa=(e[0]+c.K*posRate)/(e[1]+c.K);
+ const advFw90=tac.adv.reduce((s,a)=>s+r90(a&&a.ew&&a.ew.fw||[0,0],c.mfw,c.K),0)/tac.adv.length,advCon90=tac.adv.reduce((s,a)=>s+r90(a.t16.con,c.pcon,c.K),0)/tac.adv.length;
+ return colaNB(k,lambdaTactico16({tasa,M,fr,fo,local,advFw90,advCon90,tk:est.t16.tk,du:est.t16.du,banda:tac.banda}),c.alfa);
+}
 // Línea y banda de cada titular a partir de la formación y las coordenadas de PitchAPI (pitch_x profundidad, pitch_y anchura,
 // en el sistema del propio equipo). Devuelve null si no se puede asignar con seguridad (entonces no se usa el modelo táctico).
 const BANDAS={1:[["C"]],2:[["L","C"],["C","R"]],3:[["L"],["C"],["R"]],4:[["L"],["L","C"],["C","R"],["R"]],5:[["L"],["L","C"],["C"],["C","R"],["R"]]};
@@ -459,7 +479,9 @@ const V39P={
   const junta=(x,st,pref,prof)=>{if(prof>6||x===null||x===undefined)return;
    if(Array.isArray(x)){x.forEach(y=>junta(y,st,pref,prof+1));return}
    if(typeof x!=="object")return;
-   if(typeof x.key==="string"){const v=num(x.stat!==undefined?x.stat:x.value);if(v!==null&&!(N(x.key) in st))st[N(x.key)]=v}
+   if(typeof x.key==="string"){const v=num(x.stat!==undefined?x.stat:x.value);if(v!==null&&!(N(x.key) in st))st[N(x.key)]=v;
+    // R16: en las fracciones (p. ej. regates: completados/intentados) se conserva también el total
+    const tt=x.stat&&typeof x.stat==="object"?Number(x.stat.total):NaN;if(x.key&&Number.isFinite(tt)&&!(N(x.key)+"total" in st))st[N(x.key)+"total"]=tt}
    for(const [k,v] of Object.entries(x)){if(k==="key"||k==="player"||k==="name")continue;
     if(v&&typeof v==="object"){if(!Array.isArray(v)&&typeof v.key!=="string"&&("value" in v||"stat" in v)){const n=num(v.stat!==undefined?v.stat:v.value);if(n!==null&&!(N(k) in st))st[N(k)]=n}
      junta(v,st,pref?pref+"."+k:k,prof+1)}
@@ -475,7 +497,9 @@ const V39P={
    for(const [k,v] of Object.entries(x))if(v&&typeof v==="object"){const kl=k.toLowerCase();visita(v,/^home/.test(kl)?"home":/^away/.test(kl)?"away":lado,tidHere!==undefined?String(tidHere):tid,prof+1)}};
   visita(data,null,null,0);return out},
  // claves normalizadas de PitchAPI → estadísticas del modelo (la primera presente gana; las ausentes quedan sin dato)
- CLAVES_PITCH:{sh:["totalshots","shotstotal","shots","totalshot"],sot:["shotsontarget","ontarget","shotson","shotsontargets","ontargetscoringatt"],fo:["foulscommitted","fouls","foulcommitted","foulscommited","foulsfouls"],fw:["wasfouled","foulswon","foulsdrawn","fouled","foulsreceived"],g:["goals","goalstotal","goal"],a:["assists","goalsassists","goalassist","assist"],min:["minutesplayed","minutes","mins","gamesminutes","minsplayed"],yc:["yellowcards","yellowcard","cardsyellow","yellow"],rc:["redcards","redcard","cardsred","red"]},
+ CLAVES_PITCH:{sh:["totalshots","shotstotal","shots","totalshot"],sot:["shotsontarget","ontarget","shotson","shotsontargets","ontargetscoringatt"],fo:["foulscommitted","fouls","foulcommitted","foulscommited","foulsfouls"],fw:["wasfouled","foulswon","foulsdrawn","fouled","foulsreceived"],g:["goals","goalstotal","goal"],a:["assists","goalsassists","goalassist","assist"],min:["minutesplayed","minutes","mins","gamesminutes","minsplayed"],yc:["yellowcards","yellowcard","cardsyellow","yellow"],rc:["redcards","redcard","cardsred","red"],
+  // R16: entradas, duelos y regates intentados (equivalentes a Opta totalTackle, duelWon, duelLost y totalContest; ver lab/r16/equivalencia)
+  tk:["matchstatsheaderstackles","tackles","totaltackle"],dw:["duelwon","duelswon"],dl:["duellost","duelslost"],con:["dribblessucceededtotal","totalcontest","dribblesattempted"]},
  pitchAStats(st){const o={};for(const [k,cands] of Object.entries(V39P.CLAVES_PITCH)){const c=cands.find(x=>st[x]!==undefined&&st[x]!==null&&Number.isFinite(Number(st[x])));o[k]=c!==undefined?Number(st[c]):null}return o},
  // API-Football /fixtures/players
  afPlayers(resp){const out={};for(const t of (resp&&resp.response)||[])for(const p of t.players||[]){const s=(p.statistics||[])[0]||{};
@@ -484,11 +508,13 @@ const V39P={
  // alineaciones: el proxy actual de la app ya devuelve [{formation, confirmed, names}] de PitchAPI
  // v3: estadísticas del modelo a partir de cualquiera de los dos proveedores; null si el dato falta (nunca 0)
  aModelo(x){const n=v=>(v===null||v===undefined||!Number.isFinite(Number(v)))?null:Number(v);const yc=n(x.yc!==undefined?x.yc:x.amarillas),rc=n(x.rc!==undefined?x.rc:x.rojas);
-  return {sh:n(x.sh),sot:n(x.sot),fo:n(x.fo),fw:n(x.fw),g:n(x.g),a:n(x.a),cd:(yc===null&&rc===null)?null:((yc||0)+(rc||0)>0?1:0),min:n(x.min),titular:x.titular}},
+  // R16: con ficha completa (entradas presentes) un duelo o regate ausente es 0, como en Opta (equivalencia 98-99 % idéntica)
+  const tk=n(x.tk),z=v=>n(v)!==null?n(v):(tk!==null?0:null);
+  return {sh:n(x.sh),sot:n(x.sot),fo:n(x.fo),fw:n(x.fw),g:n(x.g),a:n(x.a),cd:(yc===null&&rc===null)?null:((yc||0)+(rc||0)>0?1:0),min:n(x.min),titular:x.titular,tk,dw:z(x.dw),dl:z(x.dl),con:z(x.con)}},
  lineupsProxy(arr){return (arr||[]).map(t=>t?{confirmada:t.confirmed===true,nombres:t.names||[]}:null)}
 };
 
-const API={VERSION:"V39-lab-v3",J_CONST,colaNB,tasaJugador,lambdaTitular,probJugador,actualizaJugador,factoresEquipo,factoresPartido,factoresAusentes,FO_TACT,probFaltasTactico,posicionesOnce,adversariosDirectos,fwAdv90,
+const API={VERSION:"V39-lab-v3",J_CONST,colaNB,tasaJugador,lambdaTitular,probJugador,actualizaJugador,factoresEquipo,factoresPartido,factoresAusentes,FO_TACT,probFaltasTactico,FO_TACT16,probFaltasTactico16,lambdaTactico16,posicionesOnce,adversariosDirectos,fwAdv90,
  cargaAlineacion,rasgosAlineacion,ajustaSuma,probEquipo,probAlineacion,onceProbable,resuelveAlineacion,lineupJugador,DISPONIBILIDAD,
  bajasDesdeInjuries,sancionesRoja,REGLAS_AMARILLAS,sancionAmarillas,ACUMULACION,claveCanonica,Registro,
  cargaEuropaV3,conSemillaEuropa,actualizaEuropa,lambdasEuropa,_xEU:xEU,mercadosEuropa,ESTADO_MERCADOS_EU,equipoEU,C_COEF,factorOnce,ajustaV38,V39N,V39P};

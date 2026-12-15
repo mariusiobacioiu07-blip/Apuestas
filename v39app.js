@@ -53,7 +53,11 @@ async function equipoDoc(nombre,code){
  // V39.1: los 641 equipos van en 8 archivos (v39/equipos_0…7.json) para poder subirlos uno a uno desde el iPhone
  const k=[...id].reduce((s,c)=>s+c.charCodeAt(0),0)%8;
  if(!EQ.has("parte"+k))EQ.set("parte"+k,json("v39/equipos_"+k+".json?v=3911").catch(()=>null));
- const P=await EQ.get("parte"+k);return P&&P[id]?P[id]:null;
+ const P=await EQ.get("parte"+k);if(!P||!P[id])return null;
+ // R16: memorias tácticas (entradas, duelos, regates) en archivo aparte; no se modifican las semillas
+ if(!EQ.has("t16"))EQ.set("t16",json("v39/tactico16.json?v=1601").catch(()=>null));const T=await EQ.get("t16");
+ if(T&&T.jugadores&&!P[id]._t16){for(const j of P[id].jugadores){const x=T.jugadores[j.id];if(x)j.t16=x}P[id]._t16=true}
+ return P[id];
 }
 /* ---------------- actualización automática del modelo europeo ---------------- */
 // Recorre los partidos terminados posteriores a la semilla (ligas nacionales con equivalencia y competiciones UEFA) en orden de fecha.
@@ -201,6 +205,9 @@ function aplicaPost(doc,post){
    for(const [k,hl] of Object.entries(HLJ)){const x=k==="ga"?(s.g===null||s.a===null?null:s.g+s.a):s[k];if(x===null||x===undefined)continue;   // ausente: sin actualizar
     const l=Math.pow(0.5,1/hl),e=j.ews[k]||[0,0];j.ews[k]=[l*e[0]+x,l*e[1]+m]}
    if(s.sh!==null){const l=Math.pow(0.5,1/20);j.ew=[l*j.ew[0]+s.sh,l*j.ew[1]+m]}
+   // R16: memorias tácticas (vida media 20 apariciones) con los partidos de PitchAPI posteriores a la semilla; equivalentes a Opta
+   if([s.tk,s.dw,s.dl,s.con].every(v=>v!==null&&v!==undefined&&Number.isFinite(v))){const l=Math.pow(0.5,1/20),t=j.t16||(j.t16={tk:[0,0],du:[0,0],con:[0,0]});
+    t.tk=[l*t.tk[0]+s.tk,l*t.tk[1]+m];t.du=[l*t.du[0]+s.dw+s.dl,l*t.du[1]+m];t.con=[l*t.con[0]+s.con,l*t.con[1]+m]}
   });
   if(Object.keys(hoja.j).length)D.hojas=D.hojas.concat([hoja]).slice(-10);
  }
@@ -256,7 +263,9 @@ function estimada(doc,fecha,bajas){
 function apiLineups(arr){return (arr||[]).map(t=>t&&Array.isArray(t.names)&&t.names.length>=11?{confirmada:t.confirmed===true,nombres:t.names,formacion:t.formation||null}:null)}
 // V39.5 · Mapa jugador → {adv:[estados de sus adversarios directos], banda} para los dos equipos. null si falta algo
 // (coordenadas, formación, identificación de nombres): entonces las faltas usan el modelo anterior.
-function tacticoPartido(docs,onces){
+function tacticoPartido(docs,onces,code){
+ // R16: el modelo C2 solo se aplica en las cinco grandes ligas (dominio validado); fuera, FO_TACT
+ const c16=!!(code&&CINCO[code]);
  if(!docs?.[0]||!docs?.[1]||!onces?.[0]||!onces?.[1])return [null,null];
  const P=onces.map(o=>o&&Array.isArray(o.names)&&o.names.length===11?V39.posicionesOnce(o.formation,o.xy):null);
  if(!P[0]||!P[1])return [null,null];
@@ -265,7 +274,7 @@ function tacticoPartido(docs,onces){
  return [0,1].map(i=>{
   const A=V39.adversariosDirectos(P[i],P[1-i]);if(!A)return null;const m=new Map();
   A.forEach((L,k)=>{const id=ids[i][k];if(!id||!L)return;const adv=L.map(j=>est[1-i][j]).filter(x=>x&&x.ews);
-   if(adv.length===L.length)m.set(id,{adv:adv.map(x=>({ew:x.ews})),banda:!!P[i][k].banda})});
+   if(adv.length===L.length)m.set(id,{adv:adv.map(x=>({ew:x.ews,t16:x.t16})),banda:!!P[i][k].banda,c16})});
   return m.size?m:null;
  });
 }
@@ -476,7 +485,7 @@ function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag,prior,tactico)
    if(prior&&!j.cobertura?.includes(M.st))continue;
    const tp=tasaPos(M.st,j.pos,prior);if(!tp.ok)posOk=false;if(!(tp.r>0))continue;
    const tac=M.st==="fo"&&tactico&&tactico.get(j.id);
-   const p=tac?V39.probFaltasTactico({ew:j.ews},M.k,tp.r,f,local,L.mTit,tac):V39.probJugador({ew:j.ews,mt:j.mt_p||80},M.st,M.k,tp.r,f,local,L);D.mercados++;
+   const p=tac?V39.probFaltasTactico16({ew:j.ews,t16:j.t16},M.k,tp.r,f,local,L.mTit,tac):V39.probJugador({ew:j.ews,mt:j.mt_p||80},M.st,M.k,tp.r,f,local,L);D.mercados++;
    if(tac&&M.k===1)D.faltas_tactico=(D.faltas_tactico||0)+1;
    if(!(p>0))continue;
    out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pTit,anulable:true,sustituto:true,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a",modelo:tac?"faltas con adversario directo":undefined,sinFactores:FA[M.st].length?FA[M.st]:undefined});

@@ -704,9 +704,9 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
-<script src="v39_modulos.js?v=3956"></script>
+<script src="v39_modulos.js?v=3957"></script>
 <script src="copas15.js?v=1501"></script>
-<script src="v39app.js?v=3954"></script>
+<script src="v39app.js?v=3955"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
 {
@@ -1372,7 +1372,7 @@ async function candidatosCrear39(m,oficial,diagEq){
  else for(const cc of (ULT.cand39||[])){const k=mercado33(cc[0],cc[4],m.h,m.a),q=k&&ULT.q39?.[k];out.push(col(cc[0],cc[1],q))}
  const rows=(CACHE[c]||[]).filter(r=>r.t<m.t);
  const docs39=[];for(const eq of [m.h,m.a])docs39.push(V39APP.aplicaPost(await V39APP.equipoDoc(eq,c).catch(()=>null),await post39(c,eq)));
- const tac39=oficial?V39APP.tacticoPartido(docs39,oficial):[null,null];
+ const tac39=oficial?V39APP.tacticoPartido(docs39,oficial,c):[null,null];
  for(const [eq,riv,loc,i] of [[m.h,m.a,true,0],[m.a,m.h,false,1]]){
   const doc=docs39[i];
   if(!doc){diagEq&&diagEq.push({equipo:eq,plantilla:0,evaluados:0,motivo:"sin datos de jugadores para este equipo"});continue}
@@ -1564,7 +1564,7 @@ async function preparaReconstruccion393(m,motor,engine){
   colectivos=elegibles.map(x=>[x[0],x[1],null]);
  }
  const diag=[],cs=colectivos.map(([t,p,k])=>({t,p,k,q:null,tipo:"colectivo",...V39APP.colectivo(t,m.h,m.a)}));
- const cobertura=[],tac39=fuente==="PitchAPI"?V39APP.tacticoPartido(estados,al):[null,null];
+ const cobertura=[],tac39=fuente==="PitchAPI"?V39APP.tacticoPartido(estados,al,m.code):[null,null];
  for(const [i,eq] of [m.h,m.a].entries()){
   const doc=estados[i],nombres=al[i].names;
   const idsOf=V39.V39N.asigna(nombres,doc.jugadores.map(j=>({id:j.id,nombre:j.n})));
@@ -3263,6 +3263,12 @@ async function originalCopa14(m,out){
 // minuto 90 es SecondHalf). Nunca se usa el marcador de la prórroga. Solo se liquida si los eventos de gol reproducen el marcador
 // final (team_id = equipo que recibe el gol, también en propia puerta); si no, queda pendiente. Nunca se anula por prórroga.
 async function real90Copa14(m){
+ // R16 · Copas de SportStatsAPI (id ss_…): marcador a 90' del proveedor (full_time_score). Sin él, solo se liquida un partido
+ // terminado sin prórroga ni penaltis registrados, con marcador al descanso y sin empate final; si no, queda pendiente.
+ if(String(m.pid||"").startsWith("ss_")){const x=fuente.get(m.pid)||m;if(!fin(x))return null;
+  if(Array.isArray(x.ft)&&x.ft.length===2&&x.ft.every(v=>Number.isInteger(v)&&v>=0))return {hg:x.ft[0],ag:x.ft[1],prorroga:!!(x.et||x.pen),final:[x.hg,x.ag],fuente:"SportStatsAPI full_time_score"};
+  if(Array.isArray(x.ht)&&x.et==null&&x.pen==null&&x.hg!==x.ag)return {hg:x.hg,ag:x.ag,prorroga:false,final:[x.hg,x.ag],fuente:"SportStatsAPI (sin prórroga registrada)"};
+  return null}
  const real=real22(m);if(!real||!Number.isFinite(real.hg)||!Number.isFinite(real.ag))return null;
  const hid=String(m.hid??real.hid??"");if(!hid)return null;
  let ev=recientes.get(m.key)?.info?.events||detalle.get(m.pid)?.events;
