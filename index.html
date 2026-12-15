@@ -2903,27 +2903,33 @@ let ssRunning=false,ssKey="";
 const ssKeyReady=(async()=>{await listo;ssKey=(idb?await disco("datos","get","sportStatsKey_v1"):lectura("sportStatsKey_v1"))||"";ssSync()})();
 function ssSync(){const yes=!!ssKey;$("ssState").textContent=yes?"Clave guardada en este dispositivo":"Sin clave local";$("ssClear").hidden=$("ssTest").hidden=!yes;$("ssKey").placeholder=yes?"Pega otra clave para cambiarla":"Pega la clave de SportStatsAPI"}
 function ssOpts(){return ssKey?{method:"POST",headers:{"X-Sportstats-Key":ssKey},body:""}:{method:"GET"}}
-async function ssTestKey(){await ssKeyReady;if(!ssKey)return;$("ssMsg").textContent="Comprobando conexión…";$("ssTest").disabled=true;try{const r=await fetch("api/copas?id=l6r",{...ssOpts(),cache:"no-store"});const x=await r.json();$("ssMsg").textContent=r.ok&&Array.isArray(x?.data)?"Conexión correcta con SportStatsAPI.":r.status===429?"Límite del proveedor alcanzado; prueba más tarde.":[400,401,403].includes(r.status)?"Clave rechazada. Revisa la clave.":"No se pudo completar la conexión (HTTP "+r.status+")."}catch{$("ssMsg").textContent="Sin conexión. La clave sigue guardada."}finally{$("ssTest").disabled=false}}
+async function ssTestKey(){await ssKeyReady;if(!ssKey)return;$("ssMsg").textContent="Comprobando conexión…";$("ssTest").disabled=true;try{if(!idb){$("ssMsg").textContent="El almacenamiento local no está disponible.";return}const permit=await ssReserve();if(!permit?.ok){$("ssMsg").textContent=permit?.reason==="dia"?"Límite preventivo diario alcanzado.":"Espera unos segundos antes de probar.";return}const r=await fetch("api/copas?id=l6r",{...ssOpts(),cache:"no-store"});const x=await r.json();$("ssMsg").textContent=r.ok&&Array.isArray(x?.data)?"Conexión correcta con SportStatsAPI.":r.status===429?"Límite del proveedor alcanzado; prueba más tarde.":[400,401,403].includes(r.status)?"Clave rechazada. Revisa la clave.":"No se pudo completar la conexión (HTTP "+r.status+")."}catch{$("ssMsg").textContent="Sin conexión. La clave sigue guardada."}finally{$("ssTest").disabled=false}}
 async function ssChange(value){await ssKeyReady;const ok=idb?await disco("datos",value?"put":"delete","sportStatsKey_v1",value):escribe("sportStatsKey_v1",value);if(!ok){$("ssMsg").textContent="No se pudo guardar el cambio. Comprueba el espacio disponible.";return}ssKey=value;$("ssKey").value="";ssSync();$("ssMsg").textContent=value?"Clave guardada en este dispositivo.":"Clave eliminada de este dispositivo.";if(value){siguienteAgenda=0;if(ssRunning)setTimeout(()=>ssInit().catch(()=>{}),20000);else ssInit().catch(()=>{})}}
 $("ssForm").onsubmit=e=>{e.preventDefault();const value=$("ssKey").value.trim();if(!/^sk_live_[A-Za-z0-9_-]{10,180}$/.test(value)){$("ssMsg").textContent="Pega la clave completa de SportStatsAPI que empieza por sk_live_.";return}ssChange(value)};
 $("ssClear").onclick=()=>ssChange("");$("ssTest").onclick=ssTestKey;$("ssReveal").onclick=()=>{const x=$("ssKey");x.type=x.type==="password"?"text":"password";$("ssReveal").textContent=x.type==="password"?"Mostrar":"Ocultar"};$("preferencias").addEventListener("close",()=>{$("ssKey").value="";$("ssKey").type="password";$("ssReveal").textContent="Mostrar"});
+// Operaciones atómicas en IndexedDB: el contador y el turno se comparten entre pestañas del mismo origen.
+const SS_ARCH='ss_archive_v2',SS_USAGE='ss_usage_v2',SS_LEASE='ss_lease_v2',SS_MAX=24;
+const ssOwner=String(Date.now())+'-'+Math.random().toString(36).slice(2);
+function ssAtomic(k,fn){return escribeDatos39((store,done)=>{const q=store.get(k);q.onsuccess=()=>{const r=fn(q.result);if(r.write!==undefined)store.put(r.write,k);done(r.value)}})}
+async function ssLease(take){return ssAtomic(SS_LEASE,old=>{const t=Date.now();if(take&&old?.until>t&&old.owner!==ssOwner)return {value:false};if(!take&&old?.owner!==ssOwner)return {value:false};return {write:take?{owner:ssOwner,until:t+90000}:{owner:'',until:0},value:true}})}
+async function ssReserve(){return ssAtomic(SS_USAGE,old=>{const now=Date.now(),day=new Date(now).toISOString().slice(0,10);let x=old;if(!x||x.day!==day){let n=0;try{const legacy=JSON.parse(localStorage.getItem('ss_copas_v1')||'null');if(legacy?.dia===day)n=Math.max(0,Number(legacy.n)||0)}catch{}x={day,n,last:0}}
+ if(x.n>=SS_MAX)return {value:{ok:false,reason:'dia'}};if(now-x.last<15000)return {value:{ok:false,reason:'espera',ms:15000-(now-x.last)}};x={day,n:x.n+1,last:now};return {write:x,value:{ok:true,n:x.n}}})}
+function ssMerge(old,next){const keep=new Map();for(const x of old?.data||[])if(fin(x))keep.set(x.id,x);for(const x of next.data||[])keep.set(x.id,x);return {...next,data:[...keep.values()]}}
 function ssShow(spec,cache){if(!Array.isArray(cache?.data))return;const [id,pais,nombre]=spec;let c=CODES['ss_'+id];if(!c&&!cache.data.length)return;c=c||registra392({id:'ss_'+id,nombre,pais,tipo:'cup'},'SportStatsAPI');if(!c)return;ligaFD[c]||=[];listaFD[c]||=[];const keep=new Set(cache.data.map(x=>x.id));for(const [k,v] of fuente)if(v.code===c&&!keep.has(k)&&!fin(v))fuente.delete(k);incorporar(cache.data);fusion(c);listado()}
-async function ssInit(){if(ssRunning||document.hidden)return;ssRunning=true;try{await ssKeyReady;
- const raw=localStorage.getItem('ss_copas_v1');let state=raw?JSON.parse(raw):{dia:'',n:0,cursor:0,cache:{}};if(!state||!state.cache||typeof state.cache!=='object')throw Error('cache');
- const now=Date.now(),day=new Date(now).toISOString().slice(0,10);if(state.dia!==day){state.dia=day;state.n=0}
+function ssPriority(spec,cache,futures,now){const saved=cache[spec[0]], matches=saved?.data||[];const pending=matches.some(m=>!fin(m)&&Number.isFinite(Date.parse(m.utc))&&Date.parse(m.utc)>=now-2*864e5&&Date.parse(m.utc)<=now+2*864e5);const age=saved?.at?now-saved.at:Infinity;return {id:spec[0],urgent:pending?2:futures.includes(spec[0])?1:0,age,ttl:pending?4*3600e3:20*3600e3}}
+async function ssInit(){if(ssRunning||document.hidden)return;ssRunning=true;let lease=false;const note=msg=>{const t=document.getElementById('ssAviso');if(t)t.textContent=msg};try{await ssKeyReady;if(!idb){note('Copas: IndexedDB no está disponible; no se puede conservar el historial ni controlar el límite.');return}lease=await ssLease(true);if(!lease)return;
+ let state=await disco('datos','get',SS_ARCH);if(!state||!state.cache){let old=null;try{old=JSON.parse(localStorage.getItem('ss_copas_v1')||'null')}catch{}state={cache:old?.cache||{},futures:[],futureAt:0};if(!await disco('datos','put',SS_ARCH,state))throw Error('guardar')}
  for(const c of SS_COPAS)ssShow(c,state.cache[c[0]]);
- let scanned=0;while(scanned<SS_COPAS.length&&!document.hidden&&state.n<24){const idx=state.cursor%SS_COPAS.length,c=SS_COPAS[idx],saved=state.cache[c[0]];state.cursor=(idx+1)%SS_COPAS.length;scanned++;
-  if(saved&&Date.now()-saved.at<20*3600e3)continue;
-  // Cuenta cada intento antes de enviarlo: si se cierra Safari, no se pierde el límite local.
-  state.n++;localStorage.setItem('ss_copas_v1',JSON.stringify(state));
-  let response;try{const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);try{response=await fetch('api/copas?id='+encodeURIComponent(c[0]),{...ssOpts(),signal:ctrl.signal,cache:'no-store'})}finally{clearTimeout(timer)}}catch{const t=document.getElementById('ssAviso');if(t)t.textContent='Copas: sin conexión; se conservan los datos guardados.';break}
-  if(!response.ok){if(response.status===429||response.status===503){const t=document.getElementById('ssAviso');if(t)t.textContent=response.status===503?'Copas: añade tu clave SportStatsAPI en Ajustes.':'Copas: límite del proveedor alcanzado; se conservan los datos guardados.';break}continue}
-  const body=await response.json();if(!Array.isArray(body.data))continue;
-  state.cache[c[0]]=body;localStorage.setItem('ss_copas_v1',JSON.stringify(state));ssShow(c,body);
-  if(body.incompleto){const t=document.getElementById('ssAviso');if(t)t.textContent='Algunas competiciones devuelven más de 100 partidos: calendario incompleto.'}
-  await new Promise(resolve=>setTimeout(resolve,15000));
+ const reserve=async()=>{while(!document.hidden){const r=await ssReserve();if(!r?.ok){if(r?.reason==='espera'){await new Promise(z=>setTimeout(z,r.ms+50));await ssLease(true);continue}return false}return true}return false};
+ const query=async(q)=>{if(!await reserve())return null;const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);try{const r=await fetch('api/copas?'+q,{...ssOpts(),signal:ctrl.signal,cache:'no-store'});if(!r.ok){if(r.status===429)note('Copas: límite del proveedor alcanzado; se conservan los resultados.');else if(r.status===503)note('Copas: añade tu clave SportStatsAPI en Ajustes.');else if([400,401,403].includes(r.status))note('Copas: revisa la clave de SportStatsAPI en Ajustes.');return null}return await r.json()}finally{clearTimeout(timer)}};
+ if(!state.futureAt||Date.now()-state.futureAt>20*3600e3){const v=await query('op=futuras');if(!v)return;if(Array.isArray(v.data)){state.futures=v.data;state.futureAt=Date.now();await disco('datos','put',SS_ARCH,state);if(Number.isInteger(v.cuota?.restantes)&&v.cuota.restantes<=6){note('Copas: quedan pocas peticiones de la cuenta; guardamos margen para otras consultas.');return}}}
+ const prior=SS_COPAS.map(s=>({s,...ssPriority(s,state.cache,state.futures||[],Date.now())})).filter(x=>x.age>=x.ttl).sort((a,b)=>b.urgent-a.urgent||b.age-a.age);
+ for(const item of prior){if(document.hidden)break;await ssLease(true);const body=await query('id='+encodeURIComponent(item.id));if(!body)break;if(!Array.isArray(body.data))continue;
+  if(body.incompleto){note('Copas: el proveedor ha truncado una respuesta; se conservan los datos anteriores.');continue}
+  state.cache[item.id]=ssMerge(state.cache[item.id],body);if(!await disco('datos','put',SS_ARCH,state))throw Error('guardar');ssShow(item.s,state.cache[item.id]);
+  if(Number.isInteger(body.cuota?.restantes)&&body.cuota.restantes<=6){note('Copas: quedan pocas peticiones de la cuenta; guardamos margen para otras consultas.');break}
  }
- }catch{}finally{ssRunning=false}}
+ }catch{note('Copas: no se pudo actualizar o guardar; se conservan los datos anteriores.')}finally{if(lease)await ssLease(false);ssRunning=false}}
 
 let descubre392at=0;
 async function descubre392(){
@@ -2991,6 +2997,7 @@ function cargaDetectadas393(dias=[]){
  return agendaLigas393;
 }
 async function temporadaPitch(c,force=false){
+ if(DIN392[c]&&copa392(c))return;
  if(!catalogo30[c]&&!LID[c])return;
  const rows=DIN392[c]?await api22("liga",DIN392[c].id,force?0:30*MIN):catalogo30[c]?await api22(AP30[c]?"pacifico":"america",c,force?0:30*MIN):V39APP.esUEFA(c)?await api22("temporada",c,force?0:30*MIN):await api22("league",LID[c],30*MIN);
  if(rows?.length){
@@ -3079,6 +3086,7 @@ function juntas(a={},b={}){
 }
 const consultas=new Map();
 async function directo(m){
+ if(String(m.pid||"").startsWith("ss_"))return;
  const id=m.pid;if(!id||consultas.has(id))return;
  const act=seleccion?.pid===id&&VISTA==="partido",prev=moviles.get(id);
  const ttl=/^(HT|half.?time|break)$/i.test(prev?.clock?.period||"")?300000:act?30000:60000;
@@ -3106,6 +3114,7 @@ async function directo(m){
  }finally{consultas.delete(id)}
 }
 async function completar(m,rich=false){
+ if(String(m.pid||"").startsWith("ss_"))return;
  const id=m.pid;if(!id||!m.ok&&!fin(m))return;
  const old=detalle.get(id)||{},ttl=Date.now()-instante(m)<5*3600e3?15*MIN:365*DAY;
  const [stats,events]=await Promise.all([api22("stats",id,ttl),api22("events",id,ttl)]);
