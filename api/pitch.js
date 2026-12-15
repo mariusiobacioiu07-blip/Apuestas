@@ -47,7 +47,8 @@ function ruta(op,id){
 }
 const team=t=>({id:t?.id,name:t?.name});
 const row=x=>({id:x.id,l:String((x.league||x.competition||x.tournament)?.id??x.league_id??x.competition_id??"")||undefined,season:x.league?.season??x.season,h:team(x.home_team),a:team(x.away_team),utc:x.time_utc,status:x.status,hg:x.score_home,ag:x.score_away});
-const line=t=>{if(!t)return null;const st=(t.starters||[]).filter(x=>x&&x.name);return {formation:t.formation,confirmed:t.confirmed===true,names:st.map(x=>x.name),xy:st.map(x=>[Number.isFinite(+x.pitch_x)?+x.pitch_x:null,Number.isFinite(+x.pitch_y)?+x.pitch_y:null])}};
+const coordenada=v=>typeof v==="number"&&Number.isFinite(v)?v:null;
+const line=t=>{if(!t)return null;const st=(t.starters||[]).filter(x=>x&&x.name);return {formation:t.formation,confirmed:t.confirmed===true,names:st.map(x=>x.name),xy:st.map(x=>[coordenada(x.pitch_x),coordenada(x.pitch_y)])}};
 const events=l=>(l||[]).map(x=>({type:x.event_type||x.type,min:x.minute,add:x.minute_added??x.added,period:x.period,team:x.team_id,name:x.player?.name||x.player_in?.name,out:x.player_out?.name,detail:x.detail,own:x.is_own_goal}));
 function stats(items){
  const out=Object.create(null);
