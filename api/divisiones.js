@@ -9,7 +9,7 @@ const DIV={
  ITA:[['it','Serie_C_{Y}-{Y1}',3,'Serie C'],['en','{Y}–{y}_Serie_C',3,'Serie C'],['it','Serie_D_{Y}-{Y1}',4,'Serie D'],['en','{Y}–{y}_Serie_D',4,'Serie D']]
 };
 const ent=s=>s.replace(/&nbsp;|&#160;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(+n));
-const texto=h=>ent(String(h).replace(/<sup[\s\S]*?<\/sup>/gi,'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ')).replace(/\s+/g,' ').trim();
+const texto=h=>ent(String(h).replace(/<sup[\s\S]*?<\/sup>/gi,'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g,' ')).replace(/\s+/g,' ').trim();
 const num=s=>{const m=/^[+−-]?\d+/.exec(String(s).replace('−','-').trim());return m?parseInt(m[0],10):NaN};
 function tablas(html){
  const out=[];
@@ -38,13 +38,14 @@ async function pagina(lang,titulo){
 }
 async function carga(pais,Y){
  const y=String((Y+1)%100).padStart(2,'0'),Y1=String(Y+1),equipos=[],fuentes=[];
- await Promise.all(DIV[pais].map(async([lang,pat,div,liga])=>{
+ // una a una con pausa: Wikipedia limita ráfagas (429 observado en R16)
+ for(const [lang,pat,div,liga] of DIV[pais]){await new Promise(r=>setTimeout(r,400));await (async()=>{
   const titulo=pat.replace('{Y}',Y).replace('{y}',y).replace('{Y1}',Y1);
   try{const p=await pagina(lang,titulo);if(!p)return;const fecha=p.lastmod?new Date(p.lastmod).toISOString():new Date().toISOString();
    const T=tablas(p.html);fuentes.push({url:p.url,editado:fecha,tablas:T.length});
    const vistos=new Map();for(const e of T.flat()){const o=vistos.get(e.nombre);if(!o||e.pj>o.pj)vistos.set(e.nombre,e)}
    for(const e of vistos.values())equipos.push({...e,div,liga,fecha,fuente:'Wikipedia '+lang})}catch{}
- }));
+ })()}
  return {pais,temporada:`${Y}-${y}`,consultado:new Date().toISOString(),fuentes,equipos};
 }
 module.exports=async(req,res)=>{
