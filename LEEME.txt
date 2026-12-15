@@ -1,18 +1,14 @@
-DIAGNÓSTICO INTEGRAL PITCHAPI V41
+SPORTSTATSAPI EN AJUSTES · V39.5
 
-Archivos a copiar en el proyecto Vercel, respetando las carpetas:
-  diagnostico.html
-  diagnostico_v41.js
-  catalogo_metricas_v41.json
-  api/diag.js
-No se sustituyen motores de pronóstico. Conserva zip36.js y pako_deflate.min.js ya presentes en tu proyecto.
+Este ZIP sustituye al anterior ZIP de copas: incluye sus cambios y la nueva opción en Ajustes. Su base es Pronosticos_V39_5_completo_actual(1).zip (caché 3954); no incluye otros cambios del index.html posteriores. El diagnóstico integral de PitchAPI es independiente y no se modifica ni se sustituye.
 
-Tras el despliegue, abre Ajustes y el diagnóstico de APIs desde el mismo navegador o instalación donde está guardada tu clave PitchAPI. Pulsa «Diagnóstico integral PitchAPI V41». Si falta la clave, introdúcela en el campo PitchAPI de esa página (no en el chat); solo se utiliza en memoria. Deja la página abierta, con el móvil encendido. Pulsa Pausar para detener de forma ordenada; al volver, el mismo botón reanuda. No borres los datos de Safari ni cambies de instalación de la app durante el proceso, pues el progreso se guarda localmente y no se comparte entre Safari y la app instalada.
+1. Sube y sustituye index.html y sw.js y añade/sustituye api/copas.js respetando la carpeta. Conserva todos los demás archivos del proyecto.
+2. En la app, abre Ajustes, busca «SportStatsAPI · Copas», pega tu clave en el campo, y pulsa «Guardar clave». Se guarda en este navegador; se envía en una cabecera HTTPS a la función de tu Vercel, que consulta SportStatsAPI. No se incluye en el ZIP ni se guarda en el servidor. No necesitas SPORTSTATS_API_KEY en Vercel para la clave guardada localmente.
+3. Opcionalmente pulsa «Probar conexión». Usa una petición cuando el servidor no tenga esa consulta en caché; el proveedor puede responder 429 si se supera el límite. Puedes eliminar la clave con «Eliminar clave de copas». Si usas otro navegador, dispositivo o instalación aislada de Safari tendrás que guardarla allí también.
+4. Para actualizar copas, abre y mantén visible la app. No se hace en segundo plano con Safari suspendido.
 
-Pulsa «Guardar ZIP V41» para exportar cuando termine o para guardar un avance parcial. Comparte el ZIP generado en el chat. La clave no se incluye deliberadamente y las respuestas se filtran para ocultarla; revisa su contenido antes de compartir. El ZIP contiene información deportiva y detalles de las consultas.
+ATENCIÓN: claves guardadas en el navegador no están cifradas frente a alguien que controle tu dispositivo o código con acceso al mismo origen. Usa un dispositivo personal y protege tu cuenta Vercel. La clave publicada anteriormente en el chat debe rotarse en el proveedor antes de volverla a utilizar.
 
-La tarea puede necesitar muchas consultas y bastante tiempo; se limita a menos de 50 por minuto normalmente. Si Safari se suspende, vuelve a abrir la página y reanuda. La disponibilidad de almacenamiento depende del iPhone. No es una descarga completa de todos los partidos: toma hasta un partido terminado por liga y por cada temporada solicitada, además de consultar la temporada 2021 cuando procede. Registra errores y nulos sin convertirlos en ceros. El inventario automático es orientativo: una clave observada no demuestra que tenga valor y una no identificada no demuestra que falte. El ZIP no permite por sí solo validar modelos predictivos fuera de muestra.
+La integración incluye 20 copas nacionales principales y 14 copas de liga o supercopas identificadas en el catálogo, no necesariamente todas las copas secundarias. Límite local: 24 intentos/día UTC por navegador; no es una garantía global para varios dispositivos o pestañas. El proveedor aplica su propio límite; las 34 competiciones requieren al menos dos días de consultas en una primera pasada con este límite, con la app abierta y visible. Las consultas se rotan, usan caché y conservan datos previos ante fallos. Desde enero de 2027 el proveedor indica solo tres días anteriores y posteriores y sin marcadores en directo. Una respuesta de más de 100 partidos se marca como incompleta y no se pagina. Duplicados se intentan detectar por ambos nombres y fecha, pero las diferencias de nombres pueden dejar alguno. El crédito requerido está visible.
 
-Se registran los límites que el servidor devuelva en cabeceras; no se fuerza el agotamiento de la cuota. El acceso histórico 2021 solo comprueba la cuenta actual: no prueba en paralelo una cuenta Pro ni justifica contratarla.
-
-Pruebas realizadas con respuestas simuladas: 88 métricas en catálogo, 17 rutas de muestra, red de pases, calor, momentum, mitades, eliminación de clave y rutas aceptadas por el proxy. No probado con una cuenta real ni en Safari/iPhone o Vercel. No hay garantía de que todos los datos existan o de que cada endpoint funcione en todas las ligas.
+Comprobación: sintaxis JS correcta; test simulado de claves distintas confirma aislamiento de caché por hash y que no se devuelve ninguna clave; test previo con la respuesta real de cinco partidos de Copa del Rey verificó los horarios en Madrid. El cambio nuevo no se ha probado en Safari/iPhone, Vercel ni con una clave recién guardada realmente en Ajustes. No se han modificado los modelos matemáticos.
