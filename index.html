@@ -705,6 +705,7 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
 <script src="v39_modulos.js?v=3956"></script>
+<script src="copas13.js?v=1301"></script>
 <script src="v39app.js?v=3954"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
@@ -3224,14 +3225,33 @@ function fichaSinModelo392(m,s){
  const infoCopa=s.copa?[m.h,m.a].map(e=>{const v=fuentesEquipo(e);return `<li><span>${esc(e)}</span><span>${v.length?v.map(x=>esc(NOMBRE[x.c]||x.c)+': '+x.n+' resultados previos cargados (coincidencia de nombre; identidad pendiente de verificar)').join('; '):'Sin coincidencia de nombre en historiales del mismo país; identidad sin verificar'}</span></li>`}).join(''):'';
  seleccion=m;ULT=null;titulo25(m.h+" vs "+m.a,m.code);
  $("res").innerHTML=card("Sin pronóstico fiable",`${esc(NOMBRE[m.code]||m.code)} · fuente: ${m.code==="EC"?"Football-Data.co.uk":String(DIN392[m.code]?.id||"").startsWith("ss_")?"SportStatsAPI":"PitchAPI"}`,
-  s.copa?`<p class="sub" style="margin:0">Pronóstico no disponible: falta validar un modelo de copas fuera de muestra y verificar para este cruce la identidad, división e historial previo de ambos equipos. Tampoco se ha confirmado si el campo es neutral. Los pronósticos futuros deberán corresponder a los 90 minutos. Consulta el calendario y el marcador disponibles.</p>`
+  s.copa13?`<p class="sub" style="margin:0">La proyección de copa está habilitada, pero este encuentro no reúne los historiales previos o la identidad inequívoca de ambos equipos. No se inventan los datos que faltan.</p>`
+  :s.copa?`<p class="sub" style="margin:0">Pronóstico no disponible: falta validar un modelo de copas fuera de muestra y verificar para este cruce la identidad, división e historial previo de ambos equipos. Tampoco se ha confirmado si el campo es neutral. Los pronósticos futuros deberán corresponder a los 90 minutos. Consulta el calendario y el marcador disponibles.</p>`
   :s.national?`<p class="sub" style="margin:0">Historial insuficiente: ${s.h} partidos previos de ${esc(m.h)} y ${s.a} de ${esc(m.a)} (mínimo 5 por equipo); ${s.liga} resultados de la liga (el motor necesita al menos 30).</p>`
   :s.externa?`<p class="sub" style="margin:0">Calendario y resultados de esta liga: el modelo no está validado con estos datos. No se calculan probabilidades.</p>`
   :`<p class="sub" style="margin:0">Historial insuficiente para el modelo: ${s.liga} partidos de la competición (mínimo ${MIN392.liga}), ${s.h} de ${esc(m.h)} y ${s.a} de ${esc(m.a)} (mínimo ${MIN392.equipo} cada uno). No se calculan probabilidades.</p>`)
   +(s.copa?card("Datos encontrados","Solo historiales cargados; no demuestra la división actual ni valida un modelo",`<ul class="lst">${infoCopa}</ul>`):"")
   +card("Últimos resultados · "+esc(m.h),"",`<ul class="lst">${ult(m.h)}</ul>`)+card("Últimos resultados · "+esc(m.a),"",`<ul class="lst">${ult(m.a)}</ul>`);
 }
+function resultadoCopa13(m){return COPAS13.forecast(m,DIN392[m.code],CACHE,club)}
+let turnoCopa13=0;
+async function mostrarCopa13(m,keep){
+ const turno=++turnoCopa13;seleccion=m;ULT=null;titulo25(m.h+" vs "+m.a,m.code);const y=window.scrollY;
+ $("res").innerHTML=card("Pronóstico de copa","","Cargando historiales ligueros anteriores al partido…");
+ let out=resultadoCopa13(m),country=COPAS13.country(DIN392[m.code]);
+ if(!out.ok)for(const [c]of COPAS13.sources(country)){if(!CACHE[c]?.length){try{await cargarLiga22(c)}catch{}}if(turno!==turnoCopa13||seleccion?.key!==m.key)return;out=resultadoCopa13(m);if(out.ok)break}
+ if(turno!==turnoCopa13||seleccion?.key!==m.key)return;
+ if(!out.ok){fichaSinModelo392(m,{copa:true,copa13:true});$("res").insertAdjacentHTML("afterbegin",card("Historial que falta","",`<ul class="lst">${[out.h,out.a].filter(Boolean).map(x=>`<li><span>${esc(x.name||"")}</span><span>${esc(x.ok?x.n+" partidos disponibles":x.reason||"Sin historial")}</span></li>`).join("")}</ul>`));return}
+ const p=out.p,names=[m.h,"Empate",m.a],best=p['1X2'].indexOf(Math.max(...p['1X2']));
+ const row=(name,prob)=>`<div class="row"><div class="t"><i style="width:${(100*prob).toFixed(1)}%"></i><span>${esc(name)}</span></div><div class="p">${pct(prob)}</div><div class="c">${(1/prob).toFixed(2)}</div></div>`;
+ const tables=card("Resultado a 90 minutos","Resultado más probable: "+esc(names[best]),cab+names.map((n,i)=>row(n,p['1X2'][i])).join(""))+card("Goles · 90 minutos",`Goles esperados: ${p.lh.toFixed(2)} – ${p.la.toFixed(2)}`,cab+[["Más de 1,5 goles",p.O15],["Menos de 1,5 goles",1-p.O15],["Más de 2,5 goles",p.O25],["Menos de 2,5 goles",1-p.O25],["Menos de 3,5 goles",1-p.O35],["Ambos marcan",p.BTTS],[m.h+" marca",p.local_marca],[m.a+" marca",p.visitante_marca]].map(([n,v])=>row(n,v)).join(""));
+ const history=card("Historial utilizado","Sólo resultados anteriores; liga del historial, no división actual certificada",`<ul class="lst">${[out.h,out.a].map(h=>`<li><span>${esc(h.name)}</span><span>${esc(NOMBRE[h.code]||h.code)} · ${h.n} partidos · último ${esc(isoLocal(h.last))}</span></li>`).join("")}</ul>`);
+ $("res").innerHTML='<div id="vivo22"></div>'+card("Pronóstico experimental de copa",esc(NOMBRE[m.code]||""),'<p class="sub">Piloto entrenado en copas inglesas, con historiales ligueros y diferencia de nivel. Su traslado a España e Italia es experimental. Estimaciones pendientes de validación suficiente para esta copa; no son las selecciones validadas de liga. Cuotas justas teóricas, sin margen comercial. Se supone el campo del local: confirma la sede. Excluye prórroga y penaltis.</p>')+tables+history;
+ pintaDirecto();if(keep)window.scrollTo(0,y);
+ const kick=instante(m);if(Date.now()<kick&&!m.ok){const key='copa13|'+m.key+'|R10';try{const old=await disco('datos','get',key);if(!old&&Date.now()<kick)await disco('datos','put',key,{version:'R13',at:Date.now(),kick,key:m.key,experimental:true,model:out.model,h:m.h,a:m.a,p:out.p,historial:[out.h,out.a].map(x=>({code:x.code,n:x.n,last:x.last,gf:x.gf,ga:x.ga})),scope:'90 minutos',venue_assumption:out.venue_assumption})}catch{}}
+}
 function mostrar(m,keep=false){
+ if(copa392(m.code)&&COPAS13.country(DIN392[m.code])){mostrarCopa13(m,keep).catch(()=>fichaSinModelo392(m,{copa:true,copa13:true}));return}
  if(V39APP.esUEFA(m.code)){if(!keep){TAB="resumen";TEQ381="h"}return mostrarUEFA39(m,keep)}
  if(DIN392[m.code]||m.code==="EC"){const s=suficiente392(m.code,m);if(!s.ok)return fichaSinModelo392(m,s)}
  const pos=window.scrollY,tab=TAB;
