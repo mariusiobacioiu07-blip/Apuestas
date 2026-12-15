@@ -362,4 +362,15 @@ $("go3").onclick=()=>{SOLOCOPAS=true;R.solo_copas=true;$("go").onclick()};
 </script>
 <script src="diagnostico_v41.js?v=1"></script>
 <section class="card"><h2>V41 · Recogida reciente para investigación</h2><p>Opcional. Últimos 10 partidos finalizados de dos equipos, en la temporada actual que devuelve PitchAPI. Reutiliza la clave configurada. Conserva avances; no modifica pronósticos.</p><button id="r13load">Cargar ligas</button> <select id="r13league"></select> <button id="r13list">Ver equipos</button><p><select id="r13home"></select> <select id="r13away"></select></p><label>Máximo de consultas al día en este navegador: <input id="r13budget" type="number" min="10" max="1000" value="250"></label><p><button id="r13run">Iniciar / reanudar</button> <button id="r13pause">Pausar</button> <button id="r13zip">Exportar avance</button></p><p id="r13status">Sin consultas automáticas. Mantén esta página visible durante la recogida.</p><p>El límite no es global de la cuenta. Las respuestas pueden contener nulos o carecer de cobertura. Los onces históricos no se consideran capturas anteriores al partido.</p></section><script src="recogida13.js?v=1301"></script>
+<section class="card"><h2>V41 · Exportar cuotas previas capturadas</h2><p>Para validar prospectivamente la matriz de goles ajustada al mercado (R4/R7). Exporta las cuotas que la app ha guardado ANTES del inicio de cada partido, con la hora de captura («at») y el inicio («kick»). Solo lectura; no incluye claves ni datos personales.</p><button id="q34exp">Exportar cuotas previas (JSON)</button> <span id="q34msg"></span></section>
+<script>
+(function(){const b=document.getElementById('q34exp'),msg=document.getElementById('q34msg');if(!b)return;
+b.onclick=()=>{msg.textContent='Leyendo…';const rq=indexedDB.open("pronosticos22");
+ rq.onerror=()=>{msg.textContent='No se pudo abrir la base local de la app en este navegador.'};
+ rq.onsuccess=()=>{const db=rq.result;let st;try{st=db.transaction("datos").objectStore("datos")}catch(e){msg.textContent='La base local no tiene datos de cuotas.';return}
+  const g=st.getAll(IDBKeyRange.bound("q34|","q34|~"));g.onerror=()=>{msg.textContent='Error de lectura.'};
+  g.onsuccess=()=>{const L=(g.result||[]).filter(q=>q&&Number.isFinite(q.at)&&Number.isFinite(q.kick)&&q.at<q.kick).map(q=>({key:q.key,source:q.source||null,at:new Date(q.at).toISOString(),kick:new Date(q.kick).toISOString(),antelacion_min:Math.round((q.kick-q.at)/6e4),updated:q.updated||null,prices:q.prices}));
+   const doc={tipo:"cuotas_previas_q34",version:"R15",exportado:new Date().toISOString(),n:L.length,nota:"Solo capturas anteriores al inicio. La última captura previa de cada partido sustituye a las anteriores.",cuotas:L};
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));a.download='cuotas_previas_q34_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);msg.textContent=L.length+' partidos con cuotas previas exportados.'}}}})();
+</script>
 </body></html>

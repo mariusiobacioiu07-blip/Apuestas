@@ -1,0 +1,41 @@
+ACTUALIZACIÓN R15 — 15/12/2026 (incluye R14)
+
+ARCHIVOS PARA VERCEL
+- index.html
+- copas15.js: nuevo; sustituye a copas14.js y copas13.js, que pueden quedarse sin efecto.
+- sw.js: caché pronosticos-v3969.
+- api/divisiones.js: nuevo.
+- diagnostico.html
+Se aplica tanto sobre R13 como sobre R14. Motores V38/V39, selector equilibrio, constantes, datos y semillas no cambian.
+
+1. LIQUIDACIÓN A 90 MINUTOS EN COPAS (corrige R14)
+- El resultado a 90 minutos se calcula con los goles de PitchAPI de los periodos FirstHalf y SecondHalf. Los goles del tiempo añadido (90+x) cuentan como SecondHalf.
+- Nunca se usan los goles de ExtraTime ni los penaltis, y la selección ya no se anula por prórroga.
+- Solo se liquida si los eventos de gol reproducen el marcador final. En PitchAPI, team_id es el equipo que recibe el gol, también en propia puerta. Si los eventos faltan o no cuadran, la selección queda pendiente.
+- Prueba con 152 partidos reales de PitchAPI: 149 liquidados y 3 pendientes por eventos incompletos. En los 14 partidos con prórroga se usa el marcador del minuto 90; en 8 era distinto del final.
+
+2. HISTORIALES AUTOMÁTICOS DE DIVISIONES INFERIORES
+- api/divisiones.js lee sin clave las clasificaciones de Wikipedia (API REST pública; tablas HTML en es/en/it):
+  - España: Primera Federación (división 3) y Segunda Federación (división 4).
+  - Italia: Serie C (división 3) y Serie D (división 4).
+  - Caché de 6 horas.
+- Para cada equipo de copa sin liga en la app, se elige entre la tabla manual y las fuentes automáticas el registro con MÁS partidos jugados, es decir, el más reciente.
+- Ese registro debe ser anterior al partido y como máximo de 45 días antes. Si dos equipos de la misma tabla encajan con el nombre, no se usa ninguno.
+- Los filiales no se confunden con su primer equipo.
+- La tabla manual se conserva como respaldo.
+- Comprobado: la Wikipedia inglesa de Primera Federación estaba parada en la jornada 4 y la española en la 12. Por eso se elige siempre el registro con más partidos jugados.
+- FA Cup por debajo de la National League (división 6): fuera del dominio del modelo; sin pronóstico.
+
+3. DIAGNÓSTICO
+- Nuevo botón «Exportar cuotas previas (JSON)». Exporta las cuotas guardadas antes del inicio con su hora de captura, para validar de forma prospectiva la matriz de mercado R4/R7. Solo lectura y sin claves.
+
+VALIDACIÓN (laboratorio R15)
+- Selector JavaScript exacto de producción con los coeficientes de cada corte, sin fuga; 286 partidos de copa inglesa:
+  - Rey: 80,4 % de acierto con 80,5 % previsto.
+  - Top 5: 75,8 % de acierto con 74,2 % previsto (1.192 selecciones).
+  - El sel_copas.py de R14 no era exacto porque le faltaban mercados; queda sustituido.
+- España e Italia (OpenFootball, 183 partidos de 2020 a 2025, modelo de producción congelado):
+  - 1X2: log-loss −0,091 frente a Poisson sin divisiones (IC95 −0,132 a −0,043). España −0,071 (−0,124 a −0,012); Italia −0,107 (−0,178 a −0,033).
+  - Rey: 84,7 % de acierto con 79,7 % previsto.
+  - Top 5: 78,1 % de acierto con 74,5 % previsto.
+  - Limitación: solo equipos de Primera y Segunda.

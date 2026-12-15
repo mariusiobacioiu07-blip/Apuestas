@@ -705,7 +705,7 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
 <script src="v39_modulos.js?v=3956"></script>
-<script src="copas14.js?v=1401"></script>
+<script src="copas15.js?v=1501"></script>
 <script src="v39app.js?v=3954"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
@@ -2362,7 +2362,7 @@ async function resuelve382(dias,sec=SEC){
   for(const x of rec.items){
    if(x.revisado||(x.intento&&Date.now()-x.intento<6*36e5))continue; // V38.5: sin datos para resolver se reintenta cada 6 h
    const m=enriquece(x.code,{code:x.code,t:x.t,tm:x.tm,h:x.h,a:x.a,s:x.sa}),real=real22(m);if(!real||!Number.isFinite(real.hg))continue;
-   if(esCopa14(x.code)){const o=await resuelveCopa382(x,m);if(o!==undefined){x.res=[o.r.hg,o.r.ag];x.o=o.o;x.anulada=!!o.anulada;x.revisado=o.o!==null||!!o.anulada;x.intento=Date.now();cambio=true}continue}
+   if(esCopa14(x.code)){const o=await resuelveCopa382(x,m);if(o!==undefined){x.res=[o.r.hg,o.r.ag];x.res90=true;x.o=o.o;x.revisado=o.o!==null;x.intento=Date.now();cambio=true}continue}
    if(V39APP.esUEFA(x.code)){const o=await resuelveUEFA382(x,real);if(o!==undefined){x.res=[real.hg,real.ag];x.o=o;x.revisado=o!==null;x.intento=Date.now();cambio=true}continue}
    const d=PRED381.datos.get(x.key);
    if(d?.ev&&d.real){x.res=[real.hg,real.ag];const o=d.ev.get(x.sel);x.o=o===true||o===false?o:null;x.revisado=x.o!==null;x.intento=Date.now();cambio=true;continue}
@@ -3235,43 +3235,59 @@ function fichaSinModelo392(m,s){
   +(s.copa?card("Datos encontrados","Solo historiales cargados; no demuestra la división actual ni valida un modelo",`<ul class="lst">${infoCopa}</ul>`):"")
   +card("Últimos resultados · "+esc(m.h),"",`<ul class="lst">${ult(m.h)}</ul>`)+card("Últimos resultados · "+esc(m.a),"",`<ul class="lst">${ult(m.a)}</ul>`);
 }
-function resultadoCopa13(m){return COPAS14.forecast(m,DIN392[m.code],CACHE,club)}
+function resultadoCopa13(m){return COPAS14.forecast(m,DIN392[m.code],CACHE,club,DIV15)}
+// R15 · Clasificaciones automáticas de divisiones inferiores (api/divisiones, Wikipedia) para equipos de copa sin liga en la app.
+const DIV15={};
+async function cargaDiv15(pais){
+ if(!pais||!["ESP","ITA"].includes(pais))return;const k="div15|"+pais,x=DIV15[pais];if(x&&Date.now()-x._at<6*36e5)return;
+ let o=null;try{o=await disco("datos","get",k)}catch{}
+ if(o&&Date.now()-o._at<6*36e5){DIV15[pais]=o;return}
+ try{const r=await fetch("api/divisiones?pais="+pais,{cache:"no-store"});if(r.ok){const d=await r.json();if(Array.isArray(d?.equipos)){d._at=Date.now();DIV15[pais]=d;try{await disco("datos","put",k,d)}catch{}return}}}catch{}
+ if(o)DIV15[pais]=o}
 // R14 · copas con pronóstico: Copa del Rey, Coppa Italia, FA Cup y EFL Cup (modelo entre divisiones R10, congelado).
 function esCopa14(c){return !!(DIN392[c]&&copa392(c)&&COPAS14.country(DIN392[c]))}
 async function prepCopa14(m,vivo){
  let out=resultadoCopa13(m);const country=COPAS14.country(DIN392[m.code]);
  if(!out.ok)for(const [c]of COPAS14.sources(country)){if(!CACHE[c]?.length){try{await cargarLiga22(c)}catch{}}if(vivo&&!vivo())return null;out=resultadoCopa13(m);if(out.ok)break}
+ if(!out.ok&&country){await cargaDiv15(country);if(vivo&&!vivo())return null;out=resultadoCopa13(m)}
  return out}
 // Original congelado antes del inicio (nunca se sobrescribe): es el que usan la ficha, Predicciones, Cuotas altas y los registros.
 async function originalCopa14(m,out){
  const key='copa14o|'+m.key;let o=null;try{o=await disco('datos','get',key)}catch{}
  if(o||!out?.ok||!previaReal(m))return o||null;
  o={version:'R14',at:Date.now(),kick:instante(m),key:m.key,code:m.code,h:m.h,a:m.a,t:m.t,model:out.model,lista:out.lista,sel:out.sel,lh:out.p.lh,la:out.p.la,p1x2:out.p['1X2'],
-  historial:[out.h,out.a].map(x=>({name:x.name,code:x.code,liga:x.liga||null,division:x.division,n:x.n,manual:!!x.manual,fecha:x.fecha||null,last:x.last,gf:x.gf,ga:x.ga})),scope:'90 minutos',venue:out.venue_assumption};
+  historial:[out.h,out.a].map(x=>({name:x.name,code:x.code,liga:x.liga||null,division:x.division,n:x.n,manual:!!x.manual,fuente:x.fuente||null,fecha:x.fecha||null,last:x.last,gf:x.gf,ga:x.ga})),scope:'90 minutos',venue:out.venue_assumption};
  try{await disco('datos','put',key,o)}catch{}
  return o}
-// Resultado a 90 minutos. Si hubo prórroga (evento posterior al minuto 90) o no se puede descartar, la selección queda anulada.
-function real90Copa14(m){
+// R15 · Resultado a 90 minutos a partir de los goles por periodo de PitchAPI (FirstHalf/SecondHalf; el tiempo añadido del
+// minuto 90 es SecondHalf). Nunca se usa el marcador de la prórroga. Solo se liquida si los eventos de gol reproducen el marcador
+// final (team_id = equipo que recibe el gol, también en propia puerta); si no, queda pendiente. Nunca se anula por prórroga.
+async function real90Copa14(m){
  const real=real22(m);if(!real||!Number.isFinite(real.hg)||!Number.isFinite(real.ag))return null;
- const ev=recientes.get(m.key)?.info?.events||[];
- const prorroga=ev.some(e=>Number(e?.min)>90||/extra|^et$|overtime|penal/i.test(String(e?.period||'')))||/aet|pen|extra/i.test(String(real.status||m.status||''));
- if(prorroga||(real.hg===real.ag&&!ev.length))return {hg:real.hg,ag:real.ag,anulado:true};
- return {...real}}
+ const hid=String(m.hid??real.hid??"");if(!hid)return null;
+ let ev=recientes.get(m.key)?.info?.events||detalle.get(m.pid)?.events;
+ if((!Array.isArray(ev)||!ev.length)&&m.pid)ev=await api22("events",m.pid,15*MIN).catch(()=>null);
+ if(!Array.isArray(ev)||!ev.length)return null;
+ const tot=[0,0],n90=[0,0];let prorroga=false;
+ for(const e of ev){const per=String(e?.period||"");if(/extra/i.test(per))prorroga=true;
+  if(String(e?.type||"").toLowerCase()!=="goal")continue;const i=String(e.team)===hid?0:1;tot[i]++;
+  if(per==="FirstHalf"||per==="SecondHalf")n90[i]++;else if(!/extra/i.test(per))return null}
+ if(tot[0]!==real.hg||tot[1]!==real.ag)return null;
+ return {hg:n90[0],ag:n90[1],prorroga,final:[real.hg,real.ag],fuente:"eventos PitchAPI"}}
 async function datosCopa381(m){
  let o=null;try{o=await disco('datos','get','copa14o|'+m.key)}catch{}
  if(!o&&previaReal(m))o=await originalCopa14(m,await prepCopa14(m));
  if(!o)return null;
- const r=real90Copa14(m),real=r&&!r.anulado?r:null;
+ const r=await real90Copa14(m),real=r||null;
  const cands=o.lista.filter(x=>CAT_EU381[x.k]).map(x=>[x.t,x.p,CAT_EU381[x.k],x.k]);
  let sa=null;try{sa=m.s??inferredSeason35(m.code,m.t)}catch{}
  const s={motor:'Copas R14 (experimental)',at:o.at,candidatos:cands,fi:null,captura:null,lh:o.lh,la:o.la,sa,nucleo:'Copas R14'};
  const ev=real?new Map(cands.map(c=>[c[0],V39APP.resuelveUEFA(c[3],real)])):null;
- return {ck:[m.key,o.at,r?r.hg+'-'+r.ag+(r.anulado?'A':''):''].join('|'),m,real,s,src:'guardada',o:null,ev,anotado:true,copa14:true};
+ return {ck:[m.key,o.at,r?r.hg+'-'+r.ag:''].join('|'),m,real,s,src:'guardada',o:null,ev,anotado:true,copa14:true};
 }
 async function resuelveCopa382(x,m){
  let o=null;try{o=await disco('datos','get','copa14o|'+x.key)}catch{}
- if(!o)return undefined;const r=real90Copa14(m);if(!r)return undefined;
- if(r.anulado)return {o:null,r,anulada:true};
+ if(!o)return undefined;const r=await real90Copa14(m);if(!r)return undefined;
  const it=o.lista.find(y=>y.t===x.sel);if(!it)return {o:null,r};const v=V39APP.resuelveUEFA(it.k,r);return {o:v===true||v===false?v:null,r}}
 let turnoCopa13=0;
 async function mostrarCopa13(m,keep){
@@ -3284,8 +3300,8 @@ async function mostrarCopa13(m,keep){
  if(!o)o=await originalCopa14(m,out);
  if(!vivo())return;
  const L=o?.lista||out.lista,S=o?.sel||out.sel,lh=o?o.lh:out.p.lh,la=o?o.la:out.p.la,hist=o?o.historial:[out.h,out.a];
- const P=k=>L.find(x=>x.k===k)?.p,r90=real90Copa14(m);
- const mk=x=>{if(!r90)return"";if(r90.anulado)return' <small class="dim">anulada (prórroga)</small>';const v=V39APP.resuelveUEFA(x.k,r90);return v==null?"":v?' <span class="ok382"><b>✓</b></span>':' <span class="ko382"><b>✗</b></span>'};
+ const P=k=>L.find(x=>x.k===k)?.p,r90=await real90Copa14(m).catch(()=>null);if(!vivo())return;
+ const mk=x=>{if(!r90)return"";const v=V39APP.resuelveUEFA(x.k,r90);return v==null?"":v?' <span class="ok382"><b>✓</b></span>':' <span class="ko382"><b>✗</b></span>'};
  const reyH=S.rey?`<div class="rey"><div class="rk">La apuesta rey</div><div class="rt">${esc(S.rey.t)}${mk(S.rey)}</div><p class="rp">${pct(S.rey.p)} · cuota justa ${cuota(S.rey.p)} · copa, 90 minutos</p></div>`
   :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado llega al 66 % con cuota justa de al menos 1,20.</p></div>`;
  const topH=`<div class="rotulo">Top 5 <small>Copa · 90 minutos</small></div>${S.top.length?`<ol class="t5">${S.top.map(x=>`<li><div class="t5h"><b>${esc(x.t)}</b>${mk(x)}</div><span class="precio">Justa ${cuota(x.p)}</span><strong>${pct(x.p)}</strong></li>`).join("")}</ol>`:'<p class="mute">Ningún mercado entre 62 % y 93 %.</p>'}`;
@@ -3293,10 +3309,10 @@ async function mostrarCopa13(m,keep){
  const row=(name,prob)=>`<div class="row"><div class="t"><i style="width:${(100*prob).toFixed(1)}%"></i><span>${esc(name)}</span></div><div class="p">${pct(prob)}</div><div class="c">${(1/prob).toFixed(2)}</div></div>`;
  const tables=card("Resultado a 90 minutos","Resultado más probable: "+esc(names[best]),cab+names.map((n,i)=>row(n,r3[i])).join("")+[[m.h+" o empate (1X)",P("1X")],[m.a+" o empate (X2)",P("X2")],["Gana cualquiera (12)",P("12")]].map(([n,v])=>row(n,v)).join(""))
   +card("Goles · 90 minutos",`Goles esperados: ${lh.toFixed(2)} – ${la.toFixed(2)}`,cab+[["Más de 1,5 goles",P("+1.5 goles")],["Menos de 1,5 goles",1-P("+1.5 goles")],["Más de 2,5 goles",P("+2.5 goles")],["Menos de 2,5 goles",1-P("+2.5 goles")],["Más de 3,5 goles",P("+3.5 goles")],["Menos de 3,5 goles",1-P("+3.5 goles")],["Ambos marcan",P("Ambos marcan")],["Ambos marcan: no",1-P("Ambos marcan")],[m.h+" marca",P("Local +0.5")],[m.h+" marca 2 o más",P("Local +1.5")],[m.a+" marca",P("Visitante +0.5")],[m.a+" marca 2 o más",P("Visitante +1.5")]].map(([n,v])=>row(n,v)).join(""));
- const fuente=h=>h.manual?`Historial manual · ${esc(h.liga||"")} · división ${h.division} · ${h.n} partidos hasta ${esc(h.fecha||"")}`:`${esc(NOMBRE[h.code]||h.code)} · división ${h.division} · ${h.n} partidos · último ${esc(isoLocal(h.last))}`;
+ const fuente=h=>h.manual?`${h.code==="AUTO"?"Clasificación automática ("+esc(h.fuente||"")+")":"Historial manual"} · ${esc(h.liga||"")} · división ${h.division} · ${h.n} partidos hasta ${esc(h.fecha||"")}`:`${esc(NOMBRE[h.code]||h.code)} · división ${h.division} · ${h.n} partidos · último ${esc(isoLocal(h.last))}`;
  const history=card("Historial utilizado","Solo datos anteriores al partido",`<ul class="lst">${hist.map(h=>`<li><span>${esc(h.name||"")}</span><span>${fuente(h)} · ${(+h.gf).toFixed(2)} goles a favor y ${(+h.ga).toFixed(2)} en contra por partido</span></li>`).join("")}</ul>`);
  const nota=o?`Original guardado ${esc(new Date(o.at).toLocaleString('es-ES'))}, antes del inicio; no se modifica.`:"Calculado ahora (el partido ya no admite guardar un original).";
- $("res").innerHTML='<div id="vivo22"></div>'+card("Pronóstico de copa",esc(NOMBRE[m.code]||"")+" · "+nota,reyH+topH+'<p class="sub">Modelo de copas entre divisiones (R10): validado fuera de muestra en copas inglesas (Rey 78,0 % de acierto con 79,8 % previsto; Top 5 74,0 % con 73,3 %). En España e Italia es experimental. Probabilidades a 90 minutos, sin prórroga ni penaltis; se supone el campo del local. Cuotas justas, sin margen.</p>')+tables+history;
+ $("res").innerHTML='<div id="vivo22"></div>'+card("Pronóstico de copa",esc(NOMBRE[m.code]||"")+" · "+nota,reyH+topH+'<p class="sub">Modelo de copas entre divisiones (R10): validado fuera de muestra en copas inglesas (Rey 78,0 % de acierto con 79,8 % previsto; Top 5 74,0 % con 73,3 %). En España e Italia es experimental. Probabilidades y liquidación a 90 minutos (goles de la prórroga y penaltis excluidos); se supone el campo del local. Cuotas justas, sin margen.</p>')+tables+history;
  pintaDirecto();if(keep)window.scrollTo(0,y);
 }
 function mostrar(m,keep=false){
