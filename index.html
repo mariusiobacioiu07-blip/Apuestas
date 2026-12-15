@@ -113,7 +113,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 <div><label class="l" for="forma">Forma (puntos/partido)</label><select id="forma"><option value="sede">Local en casa · visitante fuera</option><option value="general">General</option><option value="u5">Últimos 5</option><option value="u10">Últimos 10</option></select></div></div>
 <label class="l" for="orden" style="margin-top:8px">Ordenar</label><select id="orden"><option value="liga">Por liga</option><option value="prob">Predicciones: de más a menos probable</option></select>
 <button class="abrir29" type="button" id="personaliza29">Ordenar ligas</button></details><div id="hoyList"><p class="mute">Cargando partidos…</p></div>
-<p class="mute" id="hoyNota" style="margin:10px 0 0"></p><p class="mute" id="ssAviso"></p><p class="mute">Datos de copas: <a href="https://sportstatsapi.com" target="_blank" rel="noopener noreferrer">Data: SportStatsAPI</a></p>
+<p class="mute" id="hoyNota" style="margin:10px 0 0"></p><p class="mute" id="ssAviso"></p><p class="mute">Datos: <a href="https://sportstatsapi.com" target="_blank" rel="noopener noreferrer">Data: SportStatsAPI</a></p>
 </section>
 
 <section class="card" id="predCard" hidden>
@@ -2898,7 +2898,7 @@ function registra392(x,origen){
 // Copas SportStatsAPI: catálogo contrastado 15/12/2026, coeficiente UEFA de cinco años.
 const SS_COPAS=[
  ['l2u','ENG','FA Cup'],['l49','ITA','Coppa Italia'],['l6r','ESP','Copa del Rey'],['l3h','GER','DFB-Pokal'],['l3b','FRA','Coupe de France'],['l5t','POR','Taça de Portugal'],['l1a','BEL','Belgian Cup'],['l57','NED','KNVB Cup'],['l7a','TUR','Turkish Cup'],['l3o','GRE','Greek Cup'],['l81','CZE','MOL Cup'],['l5o','POL','Polish Cup'],['l82','DEN','DBU Pokalen'],['l5g','NOR','NM Cup'],['l9n','CYP','Cyprus Cup'],['l70','SUI','Swiss Cup'],['l10','AUT','ÖFB Cup'],['l3u','HUN','Magyar Kupa'],['l68','SCO','Scottish Cup'],['l2d','CRO','Croatian Cup'],
- ['l2v','ENG','EFL Cup'],['l69','SCO','Scottish League Cup'],['ldy7','POR','Taça da Liga'],['lquq','ESP','Supercopa de España'],['l8j','ENG','Community Shield'],['l8k','GER','Supercopa de Alemania'],['l8p','FRA','Trophée des Champions'],['l5w','POR','Supertaça de Portugal'],['l8l','BEL','Supercopa de Bélgica'],['l8r','NED','Johan Cruyff Shield'],['lb2','CYP','Supercopa de Chipre'],['lkw','POL','Supercopa de Polonia'],['lqur','ITA','Supercoppa Italiana'],['loze','TUR','Supercopa de Turquía']];
+ ['l2v','ENG','EFL Cup'],['l69','SCO','Scottish League Cup'],['ldy7','POR','Taça da Liga'],['lquq','ESP','Supercopa de España'],['l8j','ENG','Community Shield'],['l8k','GER','Supercopa de Alemania'],['l8p','FRA','Trophée des Champions'],['l5w','POR','Supertaça de Portugal'],['l8l','BEL','Supercopa de Bélgica'],['l8r','NED','Johan Cruyff Shield'],['lb2','CYP','Supercopa de Chipre'],['lkw','POL','Supercopa de Polonia'],['lqur','ITA','Supercoppa Italiana'],['loze','TUR','Supercopa de Turquía'],['l2z','ENG','National League','liga_externa']];
 let ssRunning=false,ssKey="";
 const ssKeyReady=(async()=>{await listo;ssKey=(idb?await disco("datos","get","sportStatsKey_v1"):lectura("sportStatsKey_v1"))||"";ssSync()})();
 function ssSync(){const yes=!!ssKey;$("ssState").textContent=yes?"Clave guardada en este dispositivo":"Sin clave local";$("ssClear").hidden=$("ssTest").hidden=!yes;$("ssKey").placeholder=yes?"Pega otra clave para cambiarla":"Pega la clave de SportStatsAPI"}
@@ -2908,26 +2908,27 @@ async function ssChange(value){await ssKeyReady;const ok=idb?await disco("datos"
 $("ssForm").onsubmit=e=>{e.preventDefault();const value=$("ssKey").value.trim();if(!/^sk_live_[A-Za-z0-9_-]{10,180}$/.test(value)){$("ssMsg").textContent="Pega la clave completa de SportStatsAPI que empieza por sk_live_.";return}ssChange(value)};
 $("ssClear").onclick=()=>ssChange("");$("ssTest").onclick=ssTestKey;$("ssReveal").onclick=()=>{const x=$("ssKey");x.type=x.type==="password"?"text":"password";$("ssReveal").textContent=x.type==="password"?"Mostrar":"Ocultar"};$("preferencias").addEventListener("close",()=>{$("ssKey").value="";$("ssKey").type="password";$("ssReveal").textContent="Mostrar"});
 // Operaciones atómicas en IndexedDB: el contador y el turno se comparten entre pestañas del mismo origen.
-const SS_ARCH='ss_archive_v2',SS_USAGE='ss_usage_v2',SS_LEASE='ss_lease_v2',SS_MAX=24;
+const SS_ARCH='ss_archive_v2',SS_USAGE='ss_usage_v2',SS_LEASE='ss_lease_v2',SS_MAX=27;
 const ssOwner=String(Date.now())+'-'+Math.random().toString(36).slice(2);
 function ssAtomic(k,fn){return escribeDatos39((store,done)=>{const q=store.get(k);q.onsuccess=()=>{const r=fn(q.result);if(r.write!==undefined)store.put(r.write,k);done(r.value)}})}
 async function ssLease(take){return ssAtomic(SS_LEASE,old=>{const t=Date.now();if(take&&old?.until>t&&old.owner!==ssOwner)return {value:false};if(!take&&old?.owner!==ssOwner)return {value:false};return {write:take?{owner:ssOwner,until:t+90000}:{owner:'',until:0},value:true}})}
 async function ssReserve(){return ssAtomic(SS_USAGE,old=>{const now=Date.now(),day=new Date(now).toISOString().slice(0,10);let x=old;if(!x||x.day!==day){let n=0;try{const legacy=JSON.parse(localStorage.getItem('ss_copas_v1')||'null');if(legacy?.dia===day)n=Math.max(0,Number(legacy.n)||0)}catch{}x={day,n,last:0}}
  if(x.n>=SS_MAX)return {value:{ok:false,reason:'dia'}};if(now-x.last<15000)return {value:{ok:false,reason:'espera',ms:15000-(now-x.last)}};x={day,n:x.n+1,last:now};return {write:x,value:{ok:true,n:x.n}}})}
 function ssMerge(old,next){const keep=new Map();for(const x of old?.data||[])if(fin(x))keep.set(x.id,x);for(const x of next.data||[])keep.set(x.id,x);return {...next,data:[...keep.values()]}}
-function ssShow(spec,cache){if(!Array.isArray(cache?.data))return;const [id,pais,nombre]=spec;let c=CODES['ss_'+id];if(!c&&!cache.data.length)return;c=c||registra392({id:'ss_'+id,nombre,pais,tipo:'cup'},'SportStatsAPI');if(!c)return;ligaFD[c]||=[];listaFD[c]||=[];const keep=new Set(cache.data.map(x=>x.id));for(const [k,v] of fuente)if(v.code===c&&!keep.has(k)&&!fin(v))fuente.delete(k);incorporar(cache.data);fusion(c);listado()}
-function ssPriority(spec,cache,futures,now){const saved=cache[spec[0]], matches=saved?.data||[];const pending=matches.some(m=>!fin(m)&&Number.isFinite(Date.parse(m.utc))&&Date.parse(m.utc)>=now-2*864e5&&Date.parse(m.utc)<=now+2*864e5);const age=saved?.at?now-saved.at:Infinity;return {id:spec[0],urgent:pending?2:futures.includes(spec[0])?1:0,age,ttl:pending?4*3600e3:20*3600e3}}
+function ssShow(spec,cache){if(!Array.isArray(cache?.data))return;const [id,pais,nombre,tipo]=spec;let c=CODES['ss_'+id];if(!c&&!cache.data.length)return;c=c||registra392({id:'ss_'+id,nombre,pais,tipo:tipo||'cup'},'SportStatsAPI');if(!c)return;ligaFD[c]||=[];listaFD[c]||=[];const keep=new Set(cache.data.map(x=>x.id));for(const [k,v] of fuente)if(v.code===c&&!keep.has(k)&&!fin(v))fuente.delete(k);incorporar(cache.data);fusion(c);listado()}
+function ssPriority(spec,cache,futures,now){const saved=cache[spec[0]], matches=saved?.data||[];const pending=matches.some(m=>!fin(m)&&Number.isFinite(Date.parse(m.utc))&&Date.parse(m.utc)>=now-2*864e5&&Date.parse(m.utc)<=now+2*864e5);const age=saved?.at?now-saved.at:Infinity;return {id:spec[0],urgent:(!saved||!saved.at)&&['l2v','l2z'].includes(spec[0])?3:pending?2:futures.includes(spec[0])?1:0,age,ttl:pending?4*3600e3:20*3600e3}}
 async function ssInit(){if(ssRunning||document.hidden)return;ssRunning=true;let lease=false;const note=msg=>{const t=document.getElementById('ssAviso');if(t)t.textContent=msg};try{await ssKeyReady;if(!idb){note('Copas: IndexedDB no está disponible; no se puede conservar el historial ni controlar el límite.');return}lease=await ssLease(true);if(!lease)return;
  let state=await disco('datos','get',SS_ARCH);if(!state||!state.cache){let old=null;try{old=JSON.parse(localStorage.getItem('ss_copas_v1')||'null')}catch{}state={cache:old?.cache||{},futures:[],futureAt:0};if(!await disco('datos','put',SS_ARCH,state))throw Error('guardar')}
+ if(!state.priorityEflNationalV1){for(const id of ['l2v','l2z'])if(state.cache[id])state.cache[id].at=0;state.priorityEflNationalV1=true;await disco('datos','put',SS_ARCH,state)}
  for(const c of SS_COPAS)ssShow(c,state.cache[c[0]]);
  const reserve=async()=>{while(!document.hidden){const r=await ssReserve();if(!r?.ok){if(r?.reason==='espera'){await new Promise(z=>setTimeout(z,r.ms+50));await ssLease(true);continue}return false}return true}return false};
  const query=async(q)=>{if(!await reserve())return null;const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);try{const r=await fetch('api/copas?'+q,{...ssOpts(),signal:ctrl.signal,cache:'no-store'});if(!r.ok){if(r.status===429)note('Copas: límite del proveedor alcanzado; se conservan los resultados.');else if(r.status===503)note('Copas: añade tu clave SportStatsAPI en Ajustes.');else if([400,401,403].includes(r.status))note('Copas: revisa la clave de SportStatsAPI en Ajustes.');return null}return await r.json()}finally{clearTimeout(timer)}};
- if(!state.futureAt||Date.now()-state.futureAt>20*3600e3){const v=await query('op=futuras');if(!v)return;if(Array.isArray(v.data)){state.futures=v.data;state.futureAt=Date.now();await disco('datos','put',SS_ARCH,state);if(Number.isInteger(v.cuota?.restantes)&&v.cuota.restantes<=6){note('Copas: quedan pocas peticiones de la cuenta; guardamos margen para otras consultas.');return}}}
+ if(!state.futureAt||Date.now()-state.futureAt>20*3600e3){const v=await query('op=futuras');if(!v)return;if(Array.isArray(v.data)){state.futures=v.data;state.futureAt=Date.now();await disco('datos','put',SS_ARCH,state);if(Number.isInteger(v.cuota?.restantes)&&v.cuota.restantes<=3){note('Copas: quedan pocas peticiones de la cuenta; guardamos margen para otras consultas.');return}}}
  const prior=SS_COPAS.map(s=>({s,...ssPriority(s,state.cache,state.futures||[],Date.now())})).filter(x=>x.age>=x.ttl).sort((a,b)=>b.urgent-a.urgent||b.age-a.age);
  for(const item of prior){if(document.hidden)break;await ssLease(true);const body=await query('id='+encodeURIComponent(item.id));if(!body)break;if(!Array.isArray(body.data))continue;
   if(body.incompleto){note('Copas: el proveedor ha truncado una respuesta; se conservan los datos anteriores.');continue}
   state.cache[item.id]=ssMerge(state.cache[item.id],body);if(!await disco('datos','put',SS_ARCH,state))throw Error('guardar');ssShow(item.s,state.cache[item.id]);
-  if(Number.isInteger(body.cuota?.restantes)&&body.cuota.restantes<=6){note('Copas: quedan pocas peticiones de la cuenta; guardamos margen para otras consultas.');break}
+  if(Number.isInteger(body.cuota?.restantes)&&body.cuota.restantes<=3){note('Copas: quedan pocas peticiones de la cuenta; guardamos margen para otras consultas.');break}
  }
  }catch{note('Copas: no se pudo actualizar o guardar; se conservan los datos anteriores.')}finally{if(lease)await ssLease(false);ssRunning=false}}
 
@@ -2981,7 +2982,7 @@ function cargaDetectadas393(dias=[]){
   const hoy=diaLocal(Date.now()),pedidos=new Set(dias),codigos=new Set();
   for(const p of fuente.values()){
    const t=Date.parse(p.utc),c=p.code;
-   if(!DIN392[c]||copa392(c)||!Number.isFinite(t))continue;
+   if(!DIN392[c]||copa392(c)||DIN392[c].tipo==='liga_externa'||!Number.isFinite(t))continue;
    const d=diaES(t);
    if(pedidos.has(d)||t>=desplaza31(hoy,-7)&&t<desplaza31(hoy,3))codigos.add(c);
   }
@@ -2997,7 +2998,7 @@ function cargaDetectadas393(dias=[]){
  return agendaLigas393;
 }
 async function temporadaPitch(c,force=false){
- if(DIN392[c]&&copa392(c))return;
+ if(DIN392[c]&&(copa392(c)||DIN392[c].tipo==='liga_externa'))return;
  if(!catalogo30[c]&&!LID[c])return;
  const rows=DIN392[c]?await api22("liga",DIN392[c].id,force?0:30*MIN):catalogo30[c]?await api22(AP30[c]?"pacifico":"america",c,force?0:30*MIN):V39APP.esUEFA(c)?await api22("temporada",c,force?0:30*MIN):await api22("league",LID[c],30*MIN);
  if(rows?.length){
@@ -3202,6 +3203,7 @@ const copa392=c=>/(?:cup|copa|coppa|pokal|beker|coupe|ta[çc]a|cupa|kupa|kupok|p
 const aptoPred393=(c,m)=>!DIN392[c]||suficiente392(c,m).ok;
 function suficiente392(c,m){
  if(copa392(c))return {ok:false,copa:true};
+ if(DIN392[c]?.tipo==='liga_externa')return {ok:false,externa:true};
  const R=(CACHE[c]||[]).filter(r=>r.t<m.t&&entero(r.hg)&&entero(r.ag)),n=e=>R.filter(r=>r.h===e||r.a===e).length;
  return {ok:R.length>=MIN392.liga&&n(m.h)>=MIN392.equipo&&n(m.a)>=MIN392.equipo,liga:R.length,h:n(m.h),a:n(m.a)};
 }
@@ -3211,6 +3213,7 @@ function fichaSinModelo392(m,s){
  seleccion=m;ULT=null;titulo25(m.h+" vs "+m.a,m.code);
  $("res").innerHTML=card("Sin pronóstico fiable",`${esc(NOMBRE[m.code]||m.code)} · fuente: ${String(DIN392[m.code]?.id||"").startsWith("ss_")?"SportStatsAPI":"PitchAPI"}`,
   s.copa?`<p class="sub" style="margin:0">Copa o eliminatoria: puede enfrentar equipos de distintas divisiones y el proveedor no separa con seguridad los 90 minutos de la prórroga y los penaltis. No hay modelo validado para estos partidos, así que no se calculan probabilidades. El marcador y las estadísticas del partido sí se muestran.</p>`
+  :s.externa?`<p class="sub" style="margin:0">Calendario y resultados de esta liga: el modelo no está validado con estos datos. No se calculan probabilidades.</p>`
   :`<p class="sub" style="margin:0">Historial insuficiente para el modelo: ${s.liga} partidos de la competición (mínimo ${MIN392.liga}), ${s.h} de ${esc(m.h)} y ${s.a} de ${esc(m.a)} (mínimo ${MIN392.equipo} cada uno). No se calculan probabilidades.</p>`)
   +card("Últimos resultados · "+esc(m.h),"",`<ul class="lst">${ult(m.h)}</ul>`)+card("Últimos resultados · "+esc(m.a),"",`<ul class="lst">${ult(m.a)}</ul>`);
 }
