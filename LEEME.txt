@@ -1,9 +1,7 @@
-CORRECCIÓN NATIONAL LEAGUE — V39.5
+V39.5 — RESULTADOS RECIENTES Y ENSAYO NATIONAL LEAGUE
 
-Sube index.html y sw.js a la raíz de Vercel, y api/datos.js y api/copas.js dentro de la carpeta api. Conserva los demás archivos y no borres los datos de Safari. Si tu copia de la app tiene cambios que no estaban en el ZIP anterior, revisa antes de reemplazar index.html.
+Sube index.html y sw.js a la raíz del proyecto Vercel. Conserva api/copas.js y api/datos.js de la actualización anterior. No borres los datos de Safari. Si tu copia contiene cambios posteriores a los archivos que nos proporcionaste, revisa antes de reemplazar index.html.
 
-Se ha corregido una condición que descartaba partidos de National League si otro partido de esa liga coincidía en fecha y hora y los nombres no se vinculaban al historial. Se prioriza National League antes del catálogo de copas. Límite local: 30 intentos diarios UTC, compartidos entre pestañas del mismo navegador; la cuota de la cuenta del proveedor es global y puede agotarse antes por otros usos. El proveedor acepta solo una ventana limitada en el plan gratuito desde enero.
+La ficha muestra hasta 20 resultados ya cargados, siempre anteriores al partido. En partidos de copa identifica coincidencias de nombre (no identidad certificada), muestra de qué liga proceden los resultados y no los utiliza para pronosticar. La National League permanece sin pronósticos: la primera comparación de laboratorio se hizo con una referencia sencilla, no con el código exacto de producción, y no está validada para integrar. No se descargan partidos adicionales ni se han enlazado identificadores automáticamente.
 
-Prueba simulada: se utilizó una respuesta con Barrow–Forest Green a las 19:45 UTC del 15/12/2026 y otro partido simultáneo; el código real de normalización, fusión y lista final conserva ambos y muestra 20:45 en horario de Madrid. La respuesta se construyó para la prueba, no es una llamada real actual ni una prueba en Vercel o Safari. Se comprobaron sintaxis, caché y prioridad. Si SportStatsAPI devuelve 429 o la cuota local está agotada no aparecerán datos nuevos hasta restablecer el límite.
-
-No se han modificado los motores matemáticos. Las copas sin modelo validado continúan sin pronóstico.
+Pruebas simuladas: se muestran los últimos 20 de 25 resultados cargados y se excluye un partido posterior; Barrow–Forest Green llega a la lista con otro partido a la misma hora. Se ha comprobado la sintaxis y la integridad de los ZIP. No se ha probado Vercel ni Safari en iPhone. Se conserva la lógica matemática de producción.
