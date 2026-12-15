@@ -1,0 +1,36 @@
+ACTUALIZACIÓN R14 — COPAS CON REY, TOP 5, PREDICCIONES Y CUOTAS ALTAS — 15/12/2026
+
+Base: Pronosticos_V39_5_R13_Completa_Vercel.zip (incluye R12 y R13). Motores V38/V39, selector equilibrio, constantes y datos sin cambios.
+
+ARCHIVOS
+- copas14.js (nuevo; sustituye a copas13.js, que ya no se usa y puede quedarse o borrarse)
+- index.html (ficha de copa, Predicciones, Cuotas altas y registros)
+- sw.js (caché pronosticos-v3968 con copas14.js)
+
+COPAS
+1. EFL Cup (Carabao Cup, id ss_l2v) añadida. Antes solo había Copa del Rey, Coppa Italia y FA Cup.
+2. La ficha de copa muestra La apuesta rey y el Top 5, con las mismas reglas que la sección europea: Top 5 entre 62 % y 93 % con cuota justa ≥ 1,20 y un mercado por raíz; Rey ≥ 66 %. Mercados: 1X2, doble oportunidad, más de 1,5/2,5/3,5 goles, ambos marcan y goles de cada equipo (más de 0,5/1,5).
+3. Los partidos de copa entran en Predicciones y Cuotas altas de hoy y en sus registros, igual que los partidos UEFA.
+4. Original congelado: el pronóstico se guarda (clave copa14o|partido) antes del inicio y no se sobrescribe. La ficha, Predicciones y los registros usan ese original.
+5. Liquidación a 90 minutos: si los eventos indican prórroga, o hay empate final sin eventos para descartarla, la selección queda ANULADA, no fallada.
+6. Historial manual fechado para equipos sin liga en la app ni en PitchAPI (catálogo de 77 ligas, sin Primera ni Segunda Federación): Zaragoza, Cartagena, Antequera, Sant Andreu, Europa, Rayo Majadahonda, Mirandés y Zamora (Primera Federación, división 3); Reus, Arosa y Real Ávila (Segunda Federación, división 4). Partidos y goles de la temporada 2026/27 hasta el 14/12/2026. Solo se usa para partidos posteriores a esa fecha y como máximo 45 días después.
+7. Si el último partido liguero de un equipo es más de 45 días anterior a su historial manual, manda el manual. Ejemplo: Zaragoza ya no usa su Segunda de 2025/26.
+
+MODELO
+El modelo Poisson entre divisiones de R10 se usa congelado, sin cambiar sus coeficientes. Paridad exacta con R13 en 192 casos.
+Validación fuera de muestra con 286 partidos de copas inglesas de 2023 y 2024 (copas_goles_predicciones.jsonl de R10), aplicando las reglas de selección de esta versión:
+- Rey: 78,0 % de acierto con 79,8 % previsto.
+- Top 5: 74,0 % de acierto con 73,3 % previsto (981 selecciones).
+- Desviaciones del Top 5 por mercado: local marca 69,3 % real frente a 76,9 % previsto (optimista); visitante marca 78,2 % frente a 74,0 %. No se recalibra sin una validación nueva.
+En España e Italia el modelo es experimental: no hay validación propia.
+
+0,306 (remates con once confirmado): verificado de nuevo. Se aplica una sola vez, en el recálculo, mediante V39AJ_ACT en motores35.js. ajustaV38 no tiene llamadas activas. No hay duplicación.
+
+PRUEBAS
+- Comprobación sintáctica de index.html, copas14.js y sw.js.
+- Paridad con R13.
+- EFL Cup y FA Cup reconocidas.
+- Casos Man City–Bradford, Zaragoza–Barcelona y Ávila–Madrid.
+- Original congelado.
+- Liquidación normal, anulación por prórroga y equipo sin datos (no inventa probabilidades).
+- No se ha probado en Safari real ni con despliegue en Vercel.
