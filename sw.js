@@ -1,5 +1,5 @@
-const CACHE = "pronosticos-v4101";
-const SHELL = ["./", "index.html", "audit34.js?v=4101","pako_deflate.min.js","zip36.js?v=363","export36.js?v=4101","v41.js?v=4101","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4101","v39_modulos.js?v=4101","copas15.js?v=1501","v39app.js?v=4101","v39historico.js?v=3940", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "pronosticos-v4102";
+const SHELL = ["./", "index.html", "audit34.js?v=4102","pako_deflate.min.js","zip36.js?v=363","export36.js?v=4101","v41.js?v=4102","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4101","v39_modulos.js?v=4101","copas15.js?v=1501","v39app.js?v=4102","v39historico.js?v=3940", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("pronosticos-") && x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

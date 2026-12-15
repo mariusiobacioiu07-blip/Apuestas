@@ -127,6 +127,78 @@ function multiplicador(stat,id,post,t,equipo){
  let e=M.factor;for(const v of Object.keys(M.beta)){const [s,m]=mem.m[v];e+=M.beta[v]*Math.log(((s+M.K*M.mu[v])/(m+M.K))/M.mu[v])}
  return {ok:true,mult:Math.exp(e),apariciones:mem.n};
 }
+/* ---------------- Crear apuesta histórica: equipos y posiciones anteriores a cada partido ---------------- */
+// historial41.json: partidos de liga (PitchAPI, ids Opta) con estadísticas por jugador; posiciones41.json: titularidades Opta.
+// Todo se filtra por fecha ESTRICTAMENTE anterior al partido: nada del propio encuentro ni posterior.
+const H={doc:null,porJug:null,porEq:null,pos:null};
+const LINEA={"Defender":1,"Wing Back":1,"Defensive Midfielder":2,"Midfielder":2,"Attacking Midfielder":3,"Striker":3};
+const LADOS={"Left":["L"],"Left/Centre":["L","C"],"Centre":["C"],"Centre/Right":["C","R"],"Right":["R"]};
+function cargaHist(doc){
+ if(!doc||!doc.partidos)return;H.doc=doc;H.porJug=new Map();H.porEq=new Map();
+ for(const p of doc.partidos){const [f,code,mid,h,a,filas]=p;
+  for(const [eq,loc] of [[h,1],[a,0]]){const k=code+"|"+eq;if(!H.porEq.has(k))H.porEq.set(k,[]);H.porEq.get(k).push(p)}
+  for(const r of filas){if(!H.porJug.has(r[0]))H.porJug.set(r[0],[]);H.porJug.get(r[0]).push([f,mid,r])}}
+}
+function cargaPos(doc){if(doc&&doc.jugadores)H.pos=doc}
+function moda(L){const c=new Map();let best=null,n=0;for(const x of L){const v=(c.get(x)||0)+1;c.set(x,v);if(v>n){n=v;best=x}}return best}
+// línea y banda estimadas: moda de las 10 titularidades Opta anteriores (sin datos → desconocida, no se inventa)
+function posicion(id,D){
+ const L=H.pos&&H.pos.jugadores[id];if(!L)return null;
+ const u=L.filter(e=>e[0]<D).slice(-10);if(!u.length)return null;
+ const pos=moda(u.map(e=>e[1])),sd=moda(u.map(e=>e[2])),linea=LINEA[pos],lados=LADOS[sd];
+ if(!linea||!lados)return null;
+ return {linea,lados,banda:sd==="Left"||sd==="Right",gk:false};
+}
+function hayHistorial(code,nombre,D){const L=H.porEq&&H.porEq.get(code+"|"+nombre);return !!L&&L.filter(p=>p[0]<D).length>=3}
+// documento del equipo con el mismo formato que V39HIST.equipo (hojas, memorias por estadística, minutos esperados, t16)
+function docHist(code,nombre,D,V39){
+ const L=(H.porEq&&H.porEq.get(code+"|"+nombre)||[]).filter(p=>p[0]<D);
+ if(L.length<3)return null;
+ const hojas=L.slice(-10).map(([f,c,mid,h,a,filas])=>{const loc=h===nombre?1:0,j={};for(const r of filas)if(r[1]===loc&&r[3]!==null)j[r[0]]=[r[2]?1:0,r[3],0,r[15]];return {f,c,j}});
+ const ids=[...new Set(hojas.flatMap(x=>Object.keys(x.j)))],l20=Math.pow(0.5,1/20);
+ const jugadores=ids.map(id=>{
+  const [n,pos]=(H.doc.jugadores[id]||[null,null]),est={},tit=[],sup=[];let t16=null;
+  for(const [f,mid,r] of (H.porJug.get(id)||[])){if(f>=D)break;
+   const min=r[3];if(!(min>0))continue;
+   const s={sh:r[4],sot:r[5],fo:r[6],fw:r[7],cd:r[8],g:r[9],a:r[10]};
+   V39.actualizaJugador(est,{...s,titular:r[2]===1},min,mid);
+   (r[2]===1?tit:sup).push(min);
+   const tk=r[11],z=v=>v!==null&&v!==undefined?v:(tk!==null&&tk!==undefined?0:null),dw=z(r[12]),dl=z(r[13]),con=z(r[14]); // ficha completa: ausente = 0 (regla R16)
+   if([tk,dw,dl,con].every(v=>v!==null&&v!==undefined&&Number.isFinite(v))){t16=t16||{tk:[0,0],du:[0,0],con:[0,0]};
+    t16.tk=[l20*t16.tk[0]+tk,l20*t16.tk[1]+min];t16.du=[l20*t16.du[0]+dw+dl,l20*t16.du[1]+min];t16.con=[l20*t16.con[0]+con,l20*t16.con[1]+min]}}
+  const m=a=>a.length?a.slice(-10).reduce((x,y)=>x+y,0)/a.slice(-10).length:null;
+  const gk=pos==="Goalkeeper";
+  return {id,n:n||id,pos:pos||"Sin posición",grupo:gk?"Portero":"Campo",ews:est.ew||{},cobertura:Object.keys(est.ew||{}).filter(k=>est.ew[k][1]>0),tit:tit.slice(-10),sup:sup.slice(-10),mt_p:m(tit),ms_p:m(sup),t16};
+ });
+ return {id:code+"|"+nombre,n:nombre,corte:D,hojas,jugadores,fuente:"PitchAPI desde 08/2025 (V41)"};
+}
+// partido del historial (para liquidar Crear apuesta en la exportación; NUNCA para pronosticar)
+function partidoHist(code,h,a,D){
+ const L=H.porEq&&H.porEq.get(code+"|"+h);if(!L)return null;
+ const t0=Date.parse(D+"T12:00:00Z");return L.find(p=>p[3]===h&&p[4]===a&&Math.abs(Date.parse(p[0]+"T12:00:00Z")-t0)<=864e5)||null;
+}
+// Crear apuesta de un partido histórico con alineaciones estimadas (exportación): cand = [[texto, p, resultado colectivo]]
+function crearHistorico(o){
+ const {code,h,a,t,cand,rows,V39,A,cfg}=o,D=fecha(t);
+ if(!CINCO.has(code))return {motivo:"competición sin historial individual"};
+ if(!H.doc)return {motivo:"sin historial individual V41"};
+ const docs=[docHist(code,h,D,V39),docHist(code,a,D,V39)];
+ if(!docs[0]||!docs[1])return {motivo:"menos de 3 partidos anteriores con jugadores de uno de los equipos"};
+ const tac=on?A.tacticoEstimado(docs,t,code):[null,null],diag=[],res=new Map();
+ const cs=[];for(const [tx,p,r] of cand){if(!(p>=.5))continue;cs.push({t:tx,p,q:null,k:null,tipo:"colectivo",...A.colectivo(tx,h,a)});res.set(tx,r===true?"acierto":r===false?"fallo":"sin dato")}
+ for(const [eq,riv,loc,i] of [[h,a,true,0],[a,h,false,1]])cs.push(...A.mercadosJugadores(docs[i],rows,eq,riv,loc,t,null,diag,undefined,tac[i]));
+ const S=A.seleccionModalidadesCrear(cs,cfg||A.cfgCrear()),P=partidoHist(code,h,a,D),fil=new Map();
+ if(P)for(const r of P[5])fil.set(r[0],r);
+ const liq=x=>{if(x.tipo!=="individual")return res.get(x.t)||"sin dato";
+  const r=fil.get(x.jug);if(!P)return "sin dato";if(!r||r[2]!==1)return "anulada";
+  const v={sh:r[4],sot:r[5],fo:r[6],fw:r[7],cd:r[8],g:r[9],a:r[10],ga:r[9]!==null&&r[10]!==null?r[9]+r[10]:null}[x.stat];
+  return v===null||v===undefined?"sin dato":v>=x.k?"acierto":"fallo"};
+ const out={motor:on?NOMBRE:"V38/V39",alineacion:"estimada",fuente:docs[0].fuente,c2:tac.map(m=>m?m.size:0),diag:diag.map(d=>({equipo:d.equipo,mercados:d.mercados,v41:d.v41||null}))};
+ for(const k of ["m1","m2"]){const sel=S[k].sel.map(x=>({t:x.t,p:x.p,tipo:x.tipo,stat:x.stat||null,modelo:x.modelo||null,pOriginalV39:x.pOriginalV39,ajusteV41:x.ajusteV41,resultado:liq(x)}));
+  const v=sel.filter(x=>x.resultado!=="anulada"),r=!sel.length?"sin selección":v.some(x=>x.resultado==="fallo")?"fallo":v.some(x=>x.resultado==="sin dato")?"sin dato":"acierto";
+  out[k]={sel,producto:S[k].producto,alcanza:S[k].alcanza,anuladas:sel.length-v.length,resultado:r}}
+ return out;
+}
 /* ---------------- actualización automática (solo la app) ---------------- */
 // partidos: [{fecha, pid, h, a}] de liga TERMINADOS posteriores a la semilla; adv(pid) → [{id,vaep,xt}] con ids PitchAPI; hid/aid
 async function actualiza(code,partidos,adv,guardar){
@@ -147,7 +219,8 @@ async function actualiza(code,partidos,adv,guardar){
  return n;
 }
 const API={VERSION,NOMBRE,CINCO,COL,IND,get on(){return on},set on(v){on=!!v},cargaCol,cargaJug,cargaExtra,paquete,desdeMensaje,estadoEquipo,familia,ajusteColectivo,
- inicio,p,diagnostico,ajusteDe,memoria,multiplicador,codigoEquipo,actualiza,fecha,diaAnterior,_S:S};
+ inicio,p,diagnostico,ajusteDe,memoria,multiplicador,codigoEquipo,actualiza,fecha,diaAnterior,_S:S,
+ cargaHist,cargaPos,posicion,hayHistorial,docHist,partidoHist,crearHistorico,_H:H};
 return API;
 })();
 if(typeof module!=="undefined")module.exports=V41;

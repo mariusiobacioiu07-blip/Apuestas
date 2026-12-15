@@ -20,3 +20,13 @@ QUÉ HAY NUEVO
 ARCHIVOS
 - Nuevos: v41.js, v41/colectivo41.json, v41/jugadores41.json
 - Cambiados: index.html, sw.js (caché pronosticos-v4101), motores35.js, nucleo37.js, audit34.js, export36.js, v39_modulos.js, v39app.js
+
+V41 TEST · corrección 2 (15/12/2026): Crear apuesta histórica y alineaciones estimadas
+- Crear apuesta ya no exige el once oficial: sin él usa la alineación estimada del modelo propio, en partidos futuros e históricos.
+- Partidos históricos sin estado fechado de V39 (antes del 14/11/2026): equipos y jugadores reconstruidos SOLO con partidos
+  anteriores (v41/historial41.json, PitchAPI desde 08/2025; cinco grandes ligas).
+- C2 con alineación estimada (solo V41 TEST): línea y banda = moda de las 10 titularidades anteriores (v41/posiciones41.json, Opta);
+  posición desconocida → modelo anterior. Validado en el laboratorio frente a V39 y FO_TACT (ver informe).
+- Reconstrucciones de V38 y de V41 TEST guardadas por separado; original, recalculado y reconstruido siguen separados.
+- Exportación «V38 frente a V41 TEST»: cada partido de las cinco grandes incluye Crear apuesta (M1 y M2) liquidada.
+Archivos nuevos: v41/historial41.json, v41/posiciones41.json. Cambiados: index.html, sw.js, v41.js, v39app.js, audit34.js.

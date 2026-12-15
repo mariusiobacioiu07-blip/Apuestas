@@ -279,6 +279,20 @@ function tacticoPartido(docs,onces,code){
   return m.size?m:null;
  });
 }
+// V41 TEST · C2 con la ALINEACIÓN ESTIMADA (validado en el laboratorio frente a V39 y FO_TACT): once probable de cada equipo y
+// línea/banda de cada jugador = moda de sus titularidades anteriores (V41.posicion); posición desconocida → sin táctico (V39).
+function tacticoEstimado(docs,t,code){
+ if(typeof V41==="undefined"||!docs?.[0]||!docs?.[1])return [null,null];
+ const c16=!!(code&&CINCO[code]),D=V41.fecha(t);
+ const E=docs.map(d=>estimada(d,t,null)),once=E.map(e=>e.once),jug=docs.map(d=>Object.fromEntries(d.jugadores.map(j=>[j.id,j])));
+ const P=once.map((L,i)=>L.map(id=>{const j=jug[i][id];if(!j)return null;if(j.grupo==="Portero"||E[i].P[id]?.gk)return {linea:0,lados:null,gk:true};return V41.posicion(id,D)}));
+ return [0,1].map(i=>{
+  const A=V39.adversariosDirectos(P[i],P[1-i]);if(!A)return null;const m=new Map();
+  A.forEach((L,k)=>{const id=once[i][k];if(!id||!L)return;const adv=L.map(j=>jug[1-i][once[1-i][j]]).filter(x=>x&&x.ews);
+   if(adv.length===L.length)m.set(id,{adv:adv.map(x=>({ew:x.ews,t16:x.t16})),banda:!!P[i][k].banda,c16,estimada:true})});
+  return m.size?m:null;
+ });
+}
 function asignaNombres(nombres,doc){if(!doc)return nombres.map(()=>null);return V39.V39N.asigna(nombres,doc.jugadores.map(j=>({id:j.id,nombre:j.n})))}
 // Presentación: los onces ya calculados se distribuyen por líneas sin cambiar sus integrantes.
 function rolCampo394(pos,grupo,gk){
@@ -491,13 +505,13 @@ function mercadosJugadores(doc,rows,eq,rival,local,t,oficial,diag,prior,tactico)
    const x41=v41&&(M.st==="sot"||M.st==="a")?V41.multiplicador(M.st,j.id,j.v41p,t,eq):null;
    const est39={ew:j.ews,mt:j.mt_p||80};
    const p=tac?V39.probFaltasTactico16({ew:j.ews,t16:j.t16},M.k,tp.r,f,local,L.mTit,tac):V39.probJugador(x41&&x41.ok?{...est39,m41:{[M.st]:x41.mult}}:est39,M.st,M.k,tp.r,f,local,L);D.mercados++;
-   const p0=x41&&x41.ok?V39.probJugador(est39,M.st,M.k,tp.r,f,local,L):null;
+   const p0=(x41&&x41.ok)||(tac&&tac.estimada)?V39.probJugador(est39,M.st,M.k,tp.r,f,local,L):null;
    if(x41){D.v41=D.v41||{aplicado:0,respaldo:0,motivos:{}};if(x41.ok)D.v41.aplicado++;else{D.v41.respaldo++;D.v41.motivos[x41.motivo]=(D.v41.motivos[x41.motivo]||0)+1}}
-   if(v41&&M.st==="fo"){D.v41=D.v41||{aplicado:0,respaldo:0,motivos:{}};const k="faltas: "+(tac&&tac.c16===true&&V39.FO_TACT16.activo?"C2 táctico R16 si hay memorias (si no, FO_TACT)":tac?"FO_TACT (competición sin C2)":"V39 sin once oficial");D.v41.motivos[k]=(D.v41.motivos[k]||0)+1}
+   if(v41&&M.st==="fo"){D.v41=D.v41||{aplicado:0,respaldo:0,motivos:{}};const k="faltas: "+(tac&&tac.c16===true&&V39.FO_TACT16.activo?(tac.estimada?"C2 con alineación estimada":"C2 con once oficial")+" si hay memorias (si no, FO_TACT)":tac?"FO_TACT (competición sin C2)":"V39 (sin adversario directo identificado)");D.v41.motivos[k]=(D.v41.motivos[k]||0)+1}
    if(tac&&M.k===1)D.faltas_tactico=(D.faltas_tactico||0)+1;
    if(!(p>0))continue;
-   out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pTit,anulable:true,sustituto:true,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a",modelo:tac?"faltas con adversario directo":undefined,sinFactores:FA[M.st].length?FA[M.st]:undefined,
-    ...(v41?{motor:"V41 TEST",pOriginalV39:p0??p,ajusteV41:x41?(x41.ok?"aplicado":x41.motivo):M.st==="fo"&&tac?"faltas tácticas":"sin cambio"}:{})});
+   out.push({t:`${j.n}: ${M.txt}`,sujeto:j.n,mercado:M.txt,equipo:eq,p,pTit,anulable:true,sustituto:true,fam:"jug:"+j.id,jug:j.id,tipo:"individual",stat:M.st,k:M.k,cat:M.cat,lado:local?"h":"a",modelo:tac?(tac.estimada?"faltas tácticas (alineación estimada)":"faltas con adversario directo"):undefined,sinFactores:FA[M.st].length?FA[M.st]:undefined,
+    ...(v41?{motor:"V41 TEST",pOriginalV39:p0??p,ajusteV41:x41?(x41.ok?"aplicado":x41.motivo):M.st==="fo"&&tac?(tac.estimada?"C2 alineación estimada":"C2 once oficial"):"sin cambio"}:{})});
   }
   if(!posOk)D.posicion_desconocida++;
  }
@@ -769,6 +783,6 @@ function crearApuestaHTML(code,card,v,res,motivo,marcaPronostico){
    <li>Tarjetas del equipo o del partido: amarilla 1 y roja 2, como en el resto de la app.</li></ul>
    <div class="cfg385"><label>M1 ≥ <input data-c39="m1p" inputmode="decimal" value="${Math.round(v.cfgActual.m1.p*100)}"> %</label><label>ref. ≥ <input data-c39="m1q" inputmode="decimal" value="${v.cfgActual.m1.q}"></label><label>M2 ≥ <input data-c39="m2p" inputmode="decimal" value="${Math.round(v.cfgActual.m2.p*100)}"> %</label><label>ref. ≥ <input data-c39="m2q" inputmode="decimal" value="${v.cfgActual.m2.q}"></label></div><p class="sub">Los ajustes afectan a los partidos sin selección guardada.</p></details>`;
 }
-return {UEFA,LIGAS8,CINCO,esUEFA,init,listo,filasUEFA,datosUEFA,equipoId,equipoDoc,actualizaEU,previsionUEFA,previsionUEFASemilla,previsionUEFAArchivo,seleccionUEFA,resuelveUEFA,pestanasUEFA,
+return {UEFA,LIGAS8,CINCO,esUEFA,init,listo,tacticoEstimado,filasUEFA,datosUEFA,equipoId,equipoDoc,actualizaEU,previsionUEFA,previsionUEFASemilla,previsionUEFAArchivo,seleccionUEFA,resuelveUEFA,pestanasUEFA,
  leeVersion,guardaVersion,listaVersiones,claveV,jugadoresHTML,alineacionesHTML,apiLineups,factoresRemates,bajasHTML,crearApuestaHTML,ESPEC_CREAR,importancia,cfgCrear,guardaCfgCrear,mercadosJugadores,tacticoPartido,seleccionCrear,seleccionModalidadesCrear,catCrear,diagCrear,colectivo,relacion,aplicaPost,nombreMercado,estadoEU:()=>estadoEU};
 })();

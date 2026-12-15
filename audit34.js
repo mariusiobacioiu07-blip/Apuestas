@@ -1,4 +1,4 @@
-importScripts("v41.js?v=4101","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4101","pako_deflate.min.js","zip36.js?v=363");
+importScripts("v41.js?v=4102","v39_modulos.js?v=4101","v39app.js?v=4102","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4101","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
@@ -482,6 +482,8 @@ function record(m,info,prior){
   }
   data.pronosticos.push(item)
  }
+ // V41: Crear apuesta del partido reconstruido (alineación estimada, solo datos anteriores; liquidación con el propio partido)
+ if(!prior&&info&&job.crear41&&self.__crear41){try{data.crear=V41.crearHistorico({code:code34,h:m.h,a:m.a,t:m.t,cand:CAND.map(c=>[c[0],c[1],c[3]]),rows:P.filter(r=>r.t<m.t),V39,A:V39APP,cfg:job.crear41.cfg})}catch(e){data.crear={motivo:"error: "+String(e&&e.message||e)}}}
  data.sinRey=!data.rey;
  if(data.pronosticos.some(c=>c.posiciones.length&&c.resultado==="pendiente"))data.estado="incompleto";
  return data
@@ -749,6 +751,9 @@ function base38(d){
 self.onmessage=({data:d})=>{
  try{
   if(self.V41){if(d.v41)V41.desdeMensaje(d.v41);else if(d.previa||d.pred381||d.base38)V41.on=false} // V41 TEST: datos y estado del motor de la app
+  // V41: Crear apuesta en la exportación (alineación estimada); se preparan una vez los datos de jugadores
+  if(d.init&&d.crear41&&!d.crear41.listo){V41.cargaHist(d.crear41.hist);V41.cargaPos(d.crear41.pos);V41.cargaJug(d.crear41.jug);delete d.crear41.hist;delete d.crear41.pos;delete d.crear41.jug;
+   V39APP.init({disco:async()=>null});V39APP.listo().then(()=>{self.__crear41=true;self.onmessage({data:{...d,crear41:{...d.crear41,listo:true}}})}).catch(e=>postMessage({fatal:"Crear apuesta: "+e}));if(!d.crear41.listo)return}
   if(d.hist38)V38.cargar(d.hist38); // historial V38 que usa la ficha: la exportación y las previas calculan con el mismo
   if(d.base38){postMessage({base38:base38(d),code:d.code,id:d.id});return}
   if(d.pred381){job={pool:d.pool||{},full:false,since:Infinity,engines:[d.motor]};postMessage({pred381:pred381(d),code:d.code,id:d.id});return}
