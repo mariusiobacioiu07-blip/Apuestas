@@ -79,9 +79,22 @@ function probFaltasTactico(est,k,posRate,f,local,M,tac){
 const BANDAS={1:[["C"]],2:[["L","C"],["C","R"]],3:[["L"],["C"],["R"]],4:[["L"],["L","C"],["C","R"],["R"]],5:[["L"],["L","C"],["C"],["C","R"],["R"]]};
 function posicionesOnce(formacion,xy){
  const filas=String(formacion||"").split("-").map(Number);
- if(!xy||xy.length!==11||!filas.length||filas.some(n=>!(n>=1&&n<=5))||filas.reduce((a,b)=>a+b,0)!==10)return null;
- if(xy.some(p=>!p||!Number.isFinite(p[0])||!Number.isFinite(p[1])))return null;
+ if(!Array.isArray(xy)||xy.length!==11||!filas.length||filas.some(n=>!Number.isInteger(n)||!(n>=1&&n<=5))||filas.reduce((a,b)=>a+b,0)!==10)return null;
+ if(xy.some(p=>!Array.isArray(p)||p.length!==2||!Number.isFinite(p[0])||!Number.isFinite(p[1])))return null;
+ // Se admite el dominio normalizado observado en el diagnóstico ([0,1]).
+ // Una escala distinta o sin separación de líneas/bandas usa el respaldo.
+ if(xy.some(p=>p.length!==2||p.some(v=>v<0||v>1)))return null;
+ const eps=1e-6;
+ if(new Set(xy.map(p=>p.join(","))).size!==11)return null;
  const idx=xy.map((p,i)=>i).sort((a,b)=>xy[a][0]-xy[b][0]),out=new Array(11).fill(null);
+ let limite=xy[idx[0]][0],inicio=1;
+ for(const n of filas){
+  const grupo=idx.slice(inicio,inicio+n);
+  if(xy[grupo[0]][0]-limite<=eps)return null;
+  const anchos=grupo.map(i=>xy[i][1]).sort((a,b)=>a-b);
+  if(anchos.some((v,i)=>i>0&&v-anchos[i-1]<=eps))return null;
+  limite=Math.max(...grupo.map(i=>xy[i][0]));inicio+=n;
+ }
  out[idx[0]]={linea:0,lados:null,gk:true};let pos=1;
  for(let f=0;f<filas.length;f++){
   const n=filas[f],grupo=idx.slice(pos,pos+n).sort((a,b)=>xy[a][1]-xy[b][1]);pos+=n;

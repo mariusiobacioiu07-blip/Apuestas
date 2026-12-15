@@ -704,7 +704,7 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=386"></script>
-<script src="v39_modulos.js?v=3953"></script>
+<script src="v39_modulos.js?v=3956"></script>
 <script src="v39app.js?v=3954"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
@@ -747,7 +747,7 @@ let statsOnly34=false,target34=null,failure34=null;
 let opt34=false,hook34=null,quote34=null;
 let ref33=false,motor35=1,displayLines35=[],V39ON=false,V39AJ_ACT=null;
 // V39: el ajuste de remates con alineación oficial solo se activa durante un recálculo manual (nunca en el original)
-self.V39AJ_HOOK=(code,t,h,a)=>V39AJ_ACT&&V39AJ_ACT.code===code&&V39AJ_ACT.h===h&&V39AJ_ACT.a===a?V39AJ_ACT.mult:null;
+self.V39AJ_HOOK=(code,t,h,a)=>V39AJ_ACT&&V39AJ_ACT.code===code&&V39AJ_ACT.t===t&&V39AJ_ACT.h===h&&V39AJ_ACT.a===a?V39AJ_ACT.mult:null;
 function pool35(){return Object.fromEntries(Object.entries(CACHE).filter(([c])=>!DIN392[c]))}
 const k12rows35=()=>motor35<2||motor35>=5;
 function native35(rows,m){
@@ -1806,7 +1806,7 @@ async function recalcula39(m){
  const fx=await V39APP.factoresRemates(m,m.code,st.lu,await Promise.all([post39(m.code,m.h),post39(m.code,m.a)])).catch(()=>null);
  const c=m.code,antes={P,sAct,BT,SIL,hook34,CAND,REYSIL,ODDS,quote34,statsOnly34,RR,target34};let cap=null,rows=null;
  try{
-  V39AJ_ACT=fx?{code:c,h:m.h,a:m.a,mult:fx.mult}:null;
+  V39AJ_ACT=fx?{code:c,t:m.t,h:m.h,a:m.a,mult:fx.mult}:null;
   statsOnly34=false;inputs34(m.key,instante(m));
   sAct=m.s??inferredSeason35(c,m.t);P=(CACHE[c]||[]).filter(r=>r.t<m.t);rows=P.map(compacta);
   try{backtest()}catch{BT=null}
@@ -1829,7 +1829,7 @@ async function evaluaRecalculo39(v){
  else{
   const motor=v.motor_interno||version34(),base=await disco("datos","get","rc39b|"+motor+"|"+v.key);if(!base)return v;
   const antes={P,sAct,BT,SIL,hook34,CAND,REYSIL,ODDS,RR,target34};let cap=null;
-  try{V39AJ_ACT=v.factores?{code:c,h:v.partido.h,a:v.partido.a,mult:v.factores.mult}:null;P=base.map(descomprime);sAct=v.sa;BT=null;ODDS=v.od;RR=r;target34=r;SIL=true;hook34=x=>{cap=x};CAND=[];AJ.clear();
+  try{V39AJ_ACT=v.factores?{code:c,t:v.partido.t,h:v.partido.h,a:v.partido.a,mult:v.factores.mult}:null;P=base.map(descomprime);sAct=v.sa;BT=null;ODDS=v.od;RR=r;target34=r;SIL=true;hook34=x=>{cap=x};CAND=[];AJ.clear();
    analizaCore(v.partido.h,v.partido.a,r)}finally{({P,sAct,BT,SIL,hook34,CAND,REYSIL,ODDS,RR,target34}=antes);V39AJ_ACT=null;AJ.clear()}
   if(!cap)return v;const o=new Map(cap.cand.map(x=>[x[0],x[3]]));
   v.resultado={rey:v.rey?o.get(v.rey[0])??null:null,top:(v.t5||[]).map(x=>o.get(x[0])??null),marcador:r.hg+"-"+r.ag};
