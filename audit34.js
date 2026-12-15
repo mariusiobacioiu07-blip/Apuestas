@@ -1,4 +1,4 @@
-importScripts("v41.js?v=4102","v39_modulos.js?v=4101","v39app.js?v=4102","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4101","pako_deflate.min.js","zip36.js?v=363");
+importScripts("v41.js?v=4103","v39_modulos.js?v=4101","v39app.js?v=4103","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4101","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
@@ -447,8 +447,9 @@ function markets35(info,m,params){
  return output;
 }
 
+const nombreLiga36=c=>Object.fromEntries(LIGAS)[c]||(typeof job!=="undefined"&&job?.nombres?.[c])||c; // V41 TEST 3: antes undefined → name.split fallaba
 function record(m,info,prior){
- const key=firma(code34,m),name=Object.fromEntries(LIGAS)[code34],pais=name.split(" · ")[0],motor=prior&&!["original-34.2","optimizado-34.2",...V35.names].includes(prior.motor)?"archivo "+(prior.motor||"legado"):V35.names[motor35];
+ const key=firma(code34,m),name=nombreLiga36(code34),pais=name.split(" · ")[0],motor=prior&&!["original-34.2","optimizado-34.2",...V35.names].includes(prior.motor)?"archivo "+(prior.motor||"legado"):V35.names[motor35];
  const meta=prior?.m||m;
  const data={id:key,proveedorId:m.pid||meta.pid||null,fecha:isoLocal(m.t),horaMadrid:meta.kick?madrid.format(meta.kick).slice(-5):horaES(meta.tm)||null,
  continente:AM28[code34]?"América":code34==="JPN"?"Asia":code34==="AUS"?"Oceanía":"Europa",pais,liga:name,codigo:code34,local:m.h,visitante:m.a,final:m.hg+"-"+m.ag,
@@ -484,6 +485,7 @@ function record(m,info,prior){
  }
  // V41: Crear apuesta del partido reconstruido (alineación estimada, solo datos anteriores; liquidación con el propio partido)
  if(!prior&&info&&job.crear41&&self.__crear41){try{data.crear=V41.crearHistorico({code:code34,h:m.h,a:m.a,t:m.t,cand:CAND.map(c=>[c[0],c[1],c[3]]),rows:P.filter(r=>r.t<m.t),V39,A:V39APP,cfg:job.crear41.cfg})}catch(e){data.crear={motivo:"error: "+String(e&&e.message||e)}}}
+ if(!prior&&info){try{data.selecciones=filas36(m,info,data)}catch(e){data.selecciones=null;data.erroresSelecciones=String(e&&e.message||e)}}
  data.sinRey=!data.rey;
  if(data.pronosticos.some(c=>c.posiciones.length&&c.resultado==="pendiente"))data.estado="incompleto";
  return data
@@ -640,6 +642,27 @@ for(const k of Object.keys(paired))delete paired[k];for(const k of Object.keys(c
  for(const k in P36)P36[k]=Z36.pack(P36[k]);
  return P36;
 }
+// V41 TEST 3 · Una fila por selección final de cada funcionalidad, con probabilidad original y modificada, cuota, resultado y origen.
+function filas36(m,info,data){
+ const out=[],motor=V35.names[motor35],lk=new Map(CAND.map(c=>[c[0],c])),q=quote34;
+ const v41=self.V41&&V41.on,dg=info.v41?.colectivo;
+ const fila=(producto,pos,c,extra={})=>{if(!c)return;const it=details(c,m,q,opt34,[],"");const a=v41?V41.ajusteDe(c[0]):null;
+  out.push({producto,posicion:pos,partido:data.id,competicion:code34,liga:data.liga,motor,fecha:data.fecha,mercado:c[2],seleccion:c[0],linea:it.linea,
+   pOriginal:a?a.p0:c[1],pModificada:c[1],cuotaJusta:1/c[1],cuotaReal:it.cuotaReal,origenCuota:it.cuotaReal?it.fuente:"justa teórica",resultado:it.resultado,
+   modelo:a?"V41 TEST (colectivo congelado)":motor,mejora:a?(a.aplicado?(/puerta/.test(c[0])?"tiros a puerta colectivos (VAEP)":"remates colectivos (VAEP, xT)"):"respaldo"):"ninguna",
+   respaldo:a&&!a.aplicado?a.motivo:(v41&&dg&&dg.respaldo&&/tiros/.test(c[0])?dg.motivo:null),origen:"reconstrucción",alineacion:"no aplica",liquidacion:it.resultado==="pendiente"?"pendiente":"liquidada",...extra})};
+ if(info.rey)fila("Apuesta Rey",1,info.rey.c);
+ info.t5.forEach((x,i)=>fila("Top 5",i+1,x.c));
+ if(self.__sel382){const s={candidatos:CAND.map(c=>[c[0],c[1],c[2],c[4]]),fi:info.FI,od:ODDS?{...ODDS}:null,captura:quote34,rey:info.rey?[info.rey.c[0],info.rey.c[1],info.rey.c[2]]:null,t5:info.t5.map(x=>[x.c[0],x.c[1],x.c[2]])};
+  const sel=self.__sel382(s,{...m,code:code34,key:m.key||data.id});
+  for(const [k,L] of [["pred","Predicciones"],["alt","Cuotas altas"]])(sel[k]||[]).forEach((x,i)=>{const c=lk.get(x.sel);if(c)fila(L+(x.cat==="mejores"||x.cat==="general"?" · vista general":" · "+x.cat),i+1,c,{cuotaSelector:x.q??null,penalizacion:x.pen??null})});
+ }else out.push({producto:"Predicciones y Cuotas altas",error:self.__sel382err||"selector no disponible"});
+ if(data.crear&&!data.crear.motivo)for(const md of ["m1","m2"])data.crear[md].sel.forEach((x,i)=>out.push({producto:"Crear apuesta "+md.toUpperCase(),posicion:i+1,partido:data.id,competicion:code34,liga:data.liga,motor,fecha:data.fecha,
+  mercado:x.stat||x.tipo,seleccion:x.t,linea:(x.t.match(/(\d+),5/)||[])[0]||null,pOriginal:x.pOriginalV39??(x.tipo==="colectivo"&&v41&&V41.ajusteDe(x.t)?V41.ajusteDe(x.t).p0:x.p),pModificada:x.p,cuotaJusta:1/x.p,cuotaReal:null,origenCuota:"justa teórica",
+  resultado:x.resultado,modelo:x.modelo||(x.tipo==="individual"?"V39 individual":motor),mejora:x.ajusteV41&&x.ajusteV41!=="sin cambio"?x.ajusteV41:(x.tipo==="colectivo"&&v41&&V41.ajusteDe(x.t)?.aplicado?(/puerta/.test(x.t)?"tiros a puerta colectivos (VAEP)":"remates colectivos (VAEP, xT)"):"ninguna"),respaldo:x.ajusteV41&&/respaldo/.test(x.ajusteV41)?x.ajusteV41:null,
+  origen:"reconstrucción",alineacion:data.crear.alineacion,liquidacion:x.resultado==="sin dato"?"sin datos":x.resultado==="anulada"?"anulada":"liquidada"}));
+ return out;
+}
 const fallos36=[];
 function finish(){
  for(const [key,a] of sums){let sum=0,peak=0;if(!moves.has(key)){a.maxCaida=null;continue}for(const [,r] of moves.get(key).sort((a,b)=>a[0].localeCompare(b[0]))){sum+=r;peak=Math.max(peak,sum);a.maxCaida=Math.max(a.maxCaida,peak-sum)}}
@@ -752,6 +775,12 @@ self.onmessage=({data:d})=>{
  try{
   if(self.V41){if(d.v41)V41.desdeMensaje(d.v41);else if(d.previa||d.pred381||d.base38)V41.on=false} // V41 TEST: datos y estado del motor de la app
   // V41: Crear apuesta en la exportación (alineación estimada); se preparan una vez los datos de jugadores
+  if(d.init&&!d.__sel382&&typeof fetch==="function"){ // V41 TEST 3: Predicciones y Cuotas altas en la exportación con el código de la app
+   fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(h=>{
+    const sl=(a,b)=>{const i=h.indexOf(a),j=h.indexOf(b,i);if(i<0||j<0)throw Error("ancla "+a);return h.slice(i,j)};
+    const code=sl('function fecha(s)','// bet365 ES')+"\n"+sl('const CATS381=','const PRED381=')+"\n"+sl('function cat381(','function hoy381(')+"\n"+sl('function cuota381(','// ---- historial propio')+"\nconst PRED381={motor:7};var DIN392=self.DIN392||{};self.__sel382=(s,m)=>({pred:vivo382({s,m},SEC382.pred),alt:vivo382({s,m},SEC382.alt)});";
+    importScripts(URL.createObjectURL(new Blob([code],{type:"text/javascript"})));
+   }).catch(e=>{self.__sel382err=String(e&&e.message||e)}).finally(()=>self.onmessage({data:{...d,__sel382:true}}));return}
   if(d.init&&d.crear41&&!d.crear41.listo){V41.cargaHist(d.crear41.hist);V41.cargaPos(d.crear41.pos);V41.cargaJug(d.crear41.jug);delete d.crear41.hist;delete d.crear41.pos;delete d.crear41.jug;
    V39APP.init({disco:async()=>null});V39APP.listo().then(()=>{self.__crear41=true;self.onmessage({data:{...d,crear41:{...d.crear41,listo:true}}})}).catch(e=>postMessage({fatal:"Crear apuesta: "+e}));if(!d.crear41.listo)return}
   if(d.hist38)V38.cargar(d.hist38); // historial V38 que usa la ficha: la exportación y las previas calculan con el mismo

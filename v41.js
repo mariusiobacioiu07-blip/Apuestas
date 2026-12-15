@@ -17,6 +17,7 @@ const IND={sot:{factor:0.003764840757423924,beta:{box:0.23215511729227975,xgot:-
 const CAMPO={min:1,box:2,xgot:3,xg:4,pft:5,xa:6};
 const LAMC=Math.pow(0.5,1/19);
 let on=false;
+const MEJ={c2:true,tiros:true,puerta:true,sot:true,a:true}; // ablación de laboratorio (la app no los cambia)
 const S={col:null,jug:null,extra:{},pend:{},rev:{},equipoCodigo:null};
 const ctx={activo:false,code:null,H:null,A:null,D:null,eh:null,ea:null,motivo:null,mapa:{}};
 const logit=p=>{const q=Math.min(1-1e-4,Math.max(1e-4,p));return Math.log(q/(1-q))},sg=z=>1/(1+Math.exp(-z));
@@ -37,6 +38,7 @@ function desdeMensaje(m){
  if(!m)return;on=!!m.on;
  if(m.col){S.col=S.col&&S.col.corte===m.col.corte?{corte:m.col.corte,equipos:Object.assign({},S.col.equipos,m.col.equipos)}:m.col}
  S.extra=Object.assign({},S.extra,m.extra||{});S.pend=Object.assign({},S.pend,m.pend||{});S.rev=Object.assign({},S.rev,m.rev||{});
+ S.equipoCodigo=null; // V41 TEST 3: el índice equipo→competición se rehace con TODAS las ligas recibidas (antes quedaba fijo en la primera)
 }
 /* ---------------- colectivo (tiros y tiros a puerta) ---------------- */
 function historial(k){
@@ -68,7 +70,7 @@ function familia(t,H,A){
  return lado?{fam,lado,s:m[1]==="Más"?1:-1}:null;
 }
 function ajusteColectivo(t,p,H,A,eh,ea){
- const f=familia(t,H,A);if(!f||!eh||!ea)return p;
+ const f=familia(t,H,A);if(!f||!eh||!ea||!MEJ[f.fam])return p;
  const M=COL[f.fam],L=f.lado==="t"?[eh,ea]:[f.lado==="h"?eh:ea];
  let z=M.a*logit(p)+M.b;
  for(const r of M.rasgos){const v=L.map(e=>e[r]).filter(x=>x!==null&&x!==undefined&&Number.isFinite(x));
@@ -118,7 +120,7 @@ function memoria(id,post,D,hl,vars){
 }
 // multiplicador de λ (tiros a puerta «sot» o asistencias «a») para un jugador (id Opta), fecha del partido t y equipo (nombre FD)
 function multiplicador(stat,id,post,t,equipo){
- if(!on||!IND[stat])return null;
+ if(!on||!IND[stat]||!MEJ[stat])return null;
  const code=codigoEquipo(equipo);
  if(!code||!CINCO.has(code))return {ok:false,motivo:"competición no validada para V41 (respaldo V39)"};
  if(!S.jug)return {ok:false,motivo:"sin semilla individual V41 (respaldo V39)"};
@@ -184,16 +186,19 @@ function crearHistorico(o){
  if(!H.doc)return {motivo:"sin historial individual V41"};
  const docs=[docHist(code,h,D,V39),docHist(code,a,D,V39)];
  if(!docs[0]||!docs[1])return {motivo:"menos de 3 partidos anteriores con jugadores de uno de los equipos"};
- const tac=on?A.tacticoEstimado(docs,t,code):[null,null],diag=[],res=new Map();
+ // o.onceReal (solo laboratorio, para medir el efecto de la alineación): titulares reales del partido; la app nunca lo pasa
+ const real=o.onceReal?[0,1].map(i=>{const P=partidoHist(code,h,a,D);if(!P)return null;const loc=i===0?1:0;const L=P[5].filter(r=>r[1]===loc&&r[2]===1).sort((x,y)=>y[15]-x[15]).map(r=>r[0]);return L.length===11?L:null}):null;
+ const usaReal=!!(real&&real[0]&&real[1]);
+ const tac=on&&MEJ.c2?A.tacticoEstimado(docs,t,code,usaReal?real:undefined):[null,null],diag=[],res=new Map();
  const cs=[];for(const [tx,p,r] of cand){if(!(p>=.5))continue;cs.push({t:tx,p,q:null,k:null,tipo:"colectivo",...A.colectivo(tx,h,a)});res.set(tx,r===true?"acierto":r===false?"fallo":"sin dato")}
- for(const [eq,riv,loc,i] of [[h,a,true,0],[a,h,false,1]])cs.push(...A.mercadosJugadores(docs[i],rows,eq,riv,loc,t,null,diag,undefined,tac[i]));
+ for(const [eq,riv,loc,i] of [[h,a,true,0],[a,h,false,1]])cs.push(...A.mercadosJugadores(docs[i],rows,eq,riv,loc,t,usaReal?new Set(real[i]):null,diag,undefined,tac[i]));
  const S=A.seleccionModalidadesCrear(cs,cfg||A.cfgCrear()),P=partidoHist(code,h,a,D),fil=new Map();
  if(P)for(const r of P[5])fil.set(r[0],r);
  const liq=x=>{if(x.tipo!=="individual")return res.get(x.t)||"sin dato";
   const r=fil.get(x.jug);if(!P)return "sin dato";if(!r||r[2]!==1)return "anulada";
   const v={sh:r[4],sot:r[5],fo:r[6],fw:r[7],cd:r[8],g:r[9],a:r[10],ga:r[9]!==null&&r[10]!==null?r[9]+r[10]:null}[x.stat];
   return v===null||v===undefined?"sin dato":v>=x.k?"acierto":"fallo"};
- const out={motor:on?NOMBRE:"V38/V39",alineacion:"estimada",fuente:docs[0].fuente,c2:tac.map(m=>m?m.size:0),diag:diag.map(d=>({equipo:d.equipo,mercados:d.mercados,v41:d.v41||null}))};
+ const out={motor:on?NOMBRE:"V38/V39",alineacion:usaReal?"real (laboratorio)":"estimada",fuente:docs[0].fuente,c2:tac.map(m=>m?m.size:0),diag:diag.map(d=>({equipo:d.equipo,mercados:d.mercados,v41:d.v41||null}))};
  for(const k of ["m1","m2"]){const sel=S[k].sel.map(x=>({t:x.t,p:x.p,tipo:x.tipo,stat:x.stat||null,modelo:x.modelo||null,pOriginalV39:x.pOriginalV39,ajusteV41:x.ajusteV41,resultado:liq(x)}));
   const v=sel.filter(x=>x.resultado!=="anulada"),r=!sel.length?"sin selección":v.some(x=>x.resultado==="fallo")?"fallo":v.some(x=>x.resultado==="sin dato")?"sin dato":"acierto";
   out[k]={sel,producto:S[k].producto,alcanza:S[k].alcanza,anuladas:sel.length-v.length,resultado:r}}
@@ -218,7 +223,7 @@ async function actualiza(code,partidos,adv,guardar){
  if(guardar)guardar(S.extra,S.pend,S.rev);
  return n;
 }
-const API={VERSION,NOMBRE,CINCO,COL,IND,get on(){return on},set on(v){on=!!v},cargaCol,cargaJug,cargaExtra,paquete,desdeMensaje,estadoEquipo,familia,ajusteColectivo,
+const API={VERSION,NOMBRE,CINCO,COL,IND,MEJ,get on(){return on},set on(v){on=!!v},cargaCol,cargaJug,cargaExtra,paquete,desdeMensaje,estadoEquipo,familia,ajusteColectivo,
  inicio,p,diagnostico,ajusteDe,memoria,multiplicador,codigoEquipo,actualiza,fecha,diaAnterior,_S:S,
  cargaHist,cargaPos,posicion,hayHistorial,docHist,partidoHist,crearHistorico,_H:H};
 return API;

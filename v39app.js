@@ -281,10 +281,10 @@ function tacticoPartido(docs,onces,code){
 }
 // V41 TEST · C2 con la ALINEACIÓN ESTIMADA (validado en el laboratorio frente a V39 y FO_TACT): once probable de cada equipo y
 // línea/banda de cada jugador = moda de sus titularidades anteriores (V41.posicion); posición desconocida → sin táctico (V39).
-function tacticoEstimado(docs,t,code){
+function tacticoEstimado(docs,t,code,onces){ // onces (opcional, laboratorio): ids del once real en lugar del estimado
  if(typeof V41==="undefined"||!docs?.[0]||!docs?.[1])return [null,null];
  const c16=!!(code&&CINCO[code]),D=V41.fecha(t);
- const E=docs.map(d=>estimada(d,t,null)),once=E.map(e=>e.once),jug=docs.map(d=>Object.fromEntries(d.jugadores.map(j=>[j.id,j])));
+ const E=docs.map(d=>estimada(d,t,null)),once=onces||E.map(e=>e.once),jug=docs.map(d=>Object.fromEntries(d.jugadores.map(j=>[j.id,j])));
  const P=once.map((L,i)=>L.map(id=>{const j=jug[i][id];if(!j)return null;if(j.grupo==="Portero"||E[i].P[id]?.gk)return {linea:0,lados:null,gk:true};return V41.posicion(id,D)}));
  return [0,1].map(i=>{
   const A=V39.adversariosDirectos(P[i],P[1-i]);if(!A)return null;const m=new Map();
