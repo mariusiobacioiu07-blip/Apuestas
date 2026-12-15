@@ -1,5 +1,5 @@
 // SportStatsAPI: lista cerrada de copas contrastada con su catálogo; solo lectura.
-const IDs=new Set('l2u l49 l6r l3h l3b l5t l1a l57 l7a l3o l81 l5o l82 l5g l9n l70 l10 l3u l68 l2d l2v l69 ldy7 lquq l8j l8k l8p l5w l8l l8r lb2 lkw lqur loze'.split(' '));
+const IDs=new Set('l2u l49 l6r l3h l3b l5t l1a l57 l7a l3o l81 l5o l82 l5g l9n l70 l10 l3u l68 l2d l2v l69 ldy7 lquq l8j l8k l8p l5w l8l l8r lb2 lkw lqur loze l2z'.split(' '));
 const memory=new Map(),pending=new Map();
 function n(v){return typeof v==='number'&&Number.isFinite(v)?v:null}
 function row(x,id){
