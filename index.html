@@ -3017,7 +3017,7 @@ async function cargarLiga22(c,force=false){
  if(pedidos.has(id))return pedidos.get(id);
  const job=(async()=>{
   if(force)delete CACHE[c];
-  let rows=DIN392[c]?[]:ligaFD[c]&&!force?ligaFD[c]:await cargaLiga(c);
+  let rows=DIN392[c]?[]:ligaFD[c]&&!force&&(c!=='EC'||ligaFD[c].length)?ligaFD[c]:await cargaLiga(c);
   ligaFD[c]=rows;if(rows.length){apiOK=true;$("autoBox").hidden=false}
   listaFD[c]=FDfixtures.filter(m=>m.code===c);
   if(!listaFD[c].length)listaFD[c]=lectura("fixl_"+c)||[];
@@ -3204,9 +3204,9 @@ function buscaFija(c,m){
 const MIN392={equipo:10,liga:80};
 // V39.5 · eliminatorias: también nombres compuestos (DFB-Pokal, Supercoppa, Supertaça, Carabao/EFL/League Cup…) y el tipo del proveedor
 const copa392=c=>/(?:cup|copa|coppa|pokal|beker|coupe|ta[çc]a|cupa|kupa|kupok|puchar|pohar|kupas|bikar|supercopa|supercoppa|superpokal|superta[çc]a|supercup|super ?cup|troph|shield|play.?offs?|knock.?out|carabao|efl trophy)/i.test(DIN392[c]?.nombre||"")||/cup|knock|copa|playoff|eliminat/i.test(DIN392[c]?.tipo||"");
-const aptoPred393=(c,m)=>c!=='EC'&&(!DIN392[c]||suficiente392(c,m).ok);
+const aptoPred393=(c,m)=>c==='EC'?suficiente392(c,m).ok:(!DIN392[c]||suficiente392(c,m).ok);
 function suficiente392(c,m){
- if(c==='EC')return {ok:false,externa:true};
+ if(c==='EC'){const R=(CACHE[c]||[]).filter(r=>r.t<m.t&&entero(r.hg)&&entero(r.ag)),n=e=>R.filter(r=>r.h===e||r.a===e).length;const h=n(m.h),a=n(m.a);return {ok:R.length>=30&&h>=5&&a>=5,liga:R.length,h,a,national:true};}
  if(copa392(c))return {ok:false,copa:true};
  if(DIN392[c]?.tipo==='liga_externa')return {ok:false,externa:true};
  const R=(CACHE[c]||[]).filter(r=>r.t<m.t&&entero(r.hg)&&entero(r.ag)),n=e=>R.filter(r=>r.h===e||r.a===e).length;
@@ -3221,6 +3221,7 @@ function fichaSinModelo392(m,s){
  seleccion=m;ULT=null;titulo25(m.h+" vs "+m.a,m.code);
  $("res").innerHTML=card("Sin pronóstico fiable",`${esc(NOMBRE[m.code]||m.code)} · fuente: ${m.code==="EC"?"Football-Data.co.uk":String(DIN392[m.code]?.id||"").startsWith("ss_")?"SportStatsAPI":"PitchAPI"}`,
   s.copa?`<p class="sub" style="margin:0">Pronóstico no disponible: falta validar un modelo de copas fuera de muestra y verificar para este cruce la identidad, división e historial previo de ambos equipos. Tampoco se ha confirmado si el campo es neutral. Los pronósticos futuros deberán corresponder a los 90 minutos. Consulta el calendario y el marcador disponibles.</p>`
+  :s.national?`<p class="sub" style="margin:0">Historial insuficiente: ${s.h} partidos previos de ${esc(m.h)} y ${s.a} de ${esc(m.a)} (mínimo 5 por equipo); ${s.liga} resultados de la liga (el motor necesita al menos 30).</p>`
   :s.externa?`<p class="sub" style="margin:0">Calendario y resultados de esta liga: el modelo no está validado con estos datos. No se calculan probabilidades.</p>`
   :`<p class="sub" style="margin:0">Historial insuficiente para el modelo: ${s.liga} partidos de la competición (mínimo ${MIN392.liga}), ${s.h} de ${esc(m.h)} y ${s.a} de ${esc(m.a)} (mínimo ${MIN392.equipo} cada uno). No se calculan probabilidades.</p>`)
   +(s.copa?card("Datos encontrados","Solo historiales cargados; no demuestra la división actual ni valida un modelo",`<ul class="lst">${infoCopa}</ul>`):"")
@@ -3246,6 +3247,7 @@ function mostrar(m,keep=false){
   RR=null;replay=null;P=anterior;sAct=oldSeason;BT=oldBT;quote34=null;ODDS=null;statsOnly34=false;
  }
  pintaDirecto();
+ if(m.code==='EC'){const aviso=document.createElement('p');aviso.className='sub';aviso.textContent='National League: estimación experimental del motor de liga. No se ha completado una validación independiente para esta competición.';$('res').prepend(aviso)}
  if(keep)window.scrollTo(0,pos);
 }
 async function abre22(c,item,fila){
@@ -3256,7 +3258,7 @@ async function abre22(c,item,fila){
  $("res").innerHTML='<div class="card">Cargando '+esc(item.h)+' – '+esc(item.a)+'…</div>';
  await archivoListo;if(version!==pintado)return;
  if(cambio){JOR=[];JI=0;FX=[];pintaLinks()}
- if(!porLiga[c])await cargarLiga22(c);
+ if(!porLiga[c]||(c==="EC"&&!ligaFD[c]?.length))await cargarLiga22(c);
  if(version!==pintado)return;
  P=CACHE[c]||[];FX=porLiga[c]?.fx||[];prepara();
  const m=enriquece(c,item);
