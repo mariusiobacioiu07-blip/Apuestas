@@ -13,3 +13,9 @@ Comprobación con el código real (705 partidos de las 5 grandes, 15/08–14/12/
 - Top 5 con 5 selecciones en los 705. Cambia en 141 partidos: los que tenían una cuota real menor de 1,18 en el Top 5 (ahora 0).
 - Ninguna selección por debajo del 70 %.
 Versión de recursos: ?v=4129 · copas15 ?v=1529 · caché pronosticos-v4129.
+
+R22b · versión 4130 · 16/12/2026
+- Corrección urgente: al recalcular una previa pendiente guardada con reglas anteriores, la 4129 dejaba de cargar
+  las cuotas reales capturadas para ese partido y todo salía con cuota teórica. Ahora, si no hay cuota en vivo,
+  se usan las cuotas reales guardadas con la previa (como antes). No cambia nada más.
+Versión de recursos: ?v=4130 · copas15 ?v=1530 · caché pronosticos-v4130.
