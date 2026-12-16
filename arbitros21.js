@@ -102,9 +102,9 @@ function pintaFicha(){
   if(inf.f[f])linea.push(`<b>${nom[0].toUpperCase()+nom.slice(1)}:</b> ${pc(inf.f[f])} frente a lo esperado`+(r?` · ${r.n?r.n.toFixed(0)+" partidos ponderados":""}${r.E?" · reales/esperadas "+(r.O/r.E).toFixed(2):""}`:""));
   else if(r)linea.push(`<b>${nom[0].toUpperCase()+nom.slice(1)}:</b> sin ajuste en esta liga · reales/esperadas ${(r.O/r.E).toFixed(2)}`)}
  const html=`<b>Árbitro: ${String(inf.arbitro).replace(/[<&>]/g,"")}</b>${linea.length?"<br>"+linea.join("<br>"):"<br><span class=\"mute\">Sin historial suficiente: pronóstico sin ajuste.</span>"}<br><span class="mute" style="font-size:12px">Designación oficial · el ajuste solo cambia tarjetas y faltas</span>`;
- if(c&&c.dataset.h===html&&c.parentNode===res&&res.firstElementChild===c)return;
+ if(c&&c.dataset.h===html&&c.parentNode===res&&res.lastElementChild===c)return;
  if(!c){c=document.createElement("section");c.id="arb21card";c.className="card"}c.dataset.h=html;c.innerHTML=html;
- if(res.firstElementChild!==c)res.prepend(c)}
+ if(res.lastElementChild!==c)res.append(c)}
 let obs=null,rafF=0;
 function vigila(){const res=document.getElementById("res");if(!res||obs)return;obs=new MutationObserver(()=>{if(rafF)return;rafF=requestAnimationFrame(()=>{rafF=0;pintaFicha()})});obs.observe(res,{childList:true})}
 async function revisa(forzar){
