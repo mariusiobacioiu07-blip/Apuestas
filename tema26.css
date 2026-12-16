@@ -1,0 +1,34 @@
+/* R26 · 4134 · Tema «degradado oscuro» (solo estilo: no toca motor, datos ni selección). Se carga el último.
+   Para volver al aspecto anterior basta con quitar su <link> al final de index.html. */
+:root:root,:root:root[data-tono=noche]{color-scheme:dark;
+ --bg:#111a1b;--card:rgba(255,255,255,.075);--ink:#f2f7f6;--mute:#aebfbb;--line:rgba(255,255,255,.09);--borde:rgba(255,255,255,.12);
+ --bar:rgba(255,255,255,.10);--negro:rgba(14,30,30,.72);--equipo:#5ff2b8;--g:#5ff2b8;--g2:#5ff2b8;--accent:#5ff2b8;--soft:rgba(95,242,184,.16);
+ --verde:rgba(95,242,184,.30);--azul:#8fe9ff;--tinte:rgba(255,255,255,.08);--sombra:0 6px 24px rgba(0,0,0,.25);--neg:#ff7a8a;--rose:rgba(255,122,138,.16);
+ --gold:#ffcf6b;--sand:rgba(255,207,107,.14);--calor1:#7a2e3b;--calor2:#7a4a22;--calor3:#6a5d10;--calor4:#2c6a3c;--calor5:#0f6f57}
+html{background:#111a1b}
+body{background:linear-gradient(180deg,#2f7c74 0,#1f4b48 300px,#162527 700px,#111a1b 1100px) fixed!important;color:var(--ink)}
+/* cabecera y barra inferior: cristal oscuro, navegación en píldora */
+header,.atras,.tabs{background:var(--negro)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+nav.bn{background:rgba(40,46,48,.86)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:30px!important;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+nav.bn button[aria-current],nav.bn .on,nav.bn [aria-selected=true]{background:#1d2b2b!important;color:var(--g)!important;border-radius:24px!important}
+/* tarjetas */
+.card{background:var(--card)!important;border:0!important;border-radius:22px!important;box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+.card .card{background:rgba(255,255,255,.05)!important;border-radius:18px!important}
+/* lista de partidos: cada liga es una tarjeta y cada partido una píldora */
+#hoyList{margin:0!important}
+.lg{background:rgba(255,255,255,.06)!important;border:0!important;border-radius:24px!important;margin:0 0 12px!important;overflow:hidden;padding-bottom:6px}
+.lgh{background:transparent!important;border:0!important;padding:12px 16px!important;font-weight:800!important}
+.lgn{background:rgba(255,255,255,.12)!important;border-radius:999px!important}
+#hoyList .row,#hoyList .fila23,#hoyList .m22{background:rgba(255,255,255,.07)!important;border:0!important;border-radius:20px!important;margin:6px 10px!important}
+/* botones, selectores y etiquetas en píldora */
+button,.btn,select,input{border-radius:999px!important}
+.btn.main,button.main{background:var(--g)!important;color:#0b1a15!important;font-weight:800}
+.badge25,.ca-b,.rk,.precio,.lgn,.minuto{border-radius:999px!important}
+/* números claros y tabulares */
+.num,.marcador381,.precio,.pc,.pt{font-variant-numeric:tabular-nums}
+/* tarjeta del árbitro destacada */
+#arb21card{background:linear-gradient(135deg,rgba(95,242,184,.18),rgba(255,255,255,.06))!important}
+/* día seleccionado: píldora blanca con texto oscuro; resto de días en blanco translúcido */
+#dias button{background:transparent!important;color:rgba(255,255,255,.78)!important;border-radius:999px!important}
+#dias button[aria-pressed=true]{background:#fff!important;color:#0f1a1a!important;font-weight:800}
+#dias button[aria-pressed=true] small{color:#3d4b4b!important}

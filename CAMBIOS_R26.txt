@@ -1,0 +1,6 @@
+R26 · versión 4134 · 16/12/2026 · Tema visual «degradado oscuro» (base: 4133)
+- Nuevo tema26.css, cargado el último en index.html: fondo degradado verde azulado oscuro, cabecera de cristal, barra inferior en píldora,
+  ligas como tarjetas redondeadas y partidos como píldoras, día seleccionado en píldora blanca, acento verde menta, tarjeta del árbitro destacada.
+- Solo estilo: no cambia motor, datos, selección ni pronósticos. Para volver al aspecto anterior basta con quitar la línea
+  <link rel="stylesheet" href="tema26.css?v=4134"> del final de index.html.
+- Comprobado: render de la pantalla principal en tamaño iPhone. Pendiente: verlo en el iPhone con partidos y dentro de la ficha.
