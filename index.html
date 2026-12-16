@@ -48,7 +48,7 @@ button,select,input,.btn{font:inherit;font-size:16px;min-height:46px;border-radi
 .ca-av{padding:7px 10px}.ca-av summary{font-size:13px;font-weight:600;cursor:pointer}.ca-av ul{margin:8px 0 6px;padding-left:18px;font-size:12px;color:var(--mute);line-height:1.45}
 
 /* R21 · fluidez: no se dibujan las tarjetas fuera de pantalla (Safari 18+); el tamaño reservado evita saltos */
-#res>.card,#res>section.card,#hoyList .lg,#predList .card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+#res>.card,#res>section.card{content-visibility:auto;contain-intrinsic-size:auto 320px} /* R24 4132: la lista principal y Predicciones se dibujan completas (sin saltos al hacer scroll) */
 </style>
 <style>
 .info22{margin:12px 0 0;padding:12px 14px}
@@ -701,22 +701,23 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 .ca-mod details.ca-x>summary{min-height:0;margin:0;padding:2px 0;font-size:12px;line-height:1.2}
 .ca-mod .ca-x h4{margin:6px 0 3px;font-size:12px}
 </style>
-<script src="identidad21.js?v=4130"></script>
-<script src="cuotas41-seed.js?v=4130"></script>
-<script src="cuotas41-adapt.js?v=4130"></script>
-<script src="cuotas41.js?v=4130"></script>
-<script src="alineaciones21.js?v=4130"></script>
+<script src="identidad21.js?v=4133"></script>
+<script src="cuotas41-seed.js?v=4133"></script>
+<script src="cuotas41-adapt.js?v=4133"></script>
+<script src="cuotas41.js?v=4133"></script>
+<script src="alineaciones21.js?v=4133"></script>
 <script src="v41.js?v=4103"></script>
 <script src="ajustes35.js"></script>
-<script src="motores35.js?v=4101"></script>
+<script src="arbitros21.js?v=4133"></script>
+<script src="motores35.js?v=4133"></script>
 <script src="motor38.js?v=386"></script>
-<script src="nucleo37.js?v=4130"></script>
+<script src="nucleo37.js?v=4133"></script>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=4101"></script>
 <script src="v39_modulos.js?v=4101"></script>
 <script src="copas15.js?v=1530"></script>
-<script src="v39app.js?v=4130"></script>
+<script src="v39app.js?v=4133"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
 {
@@ -1609,7 +1610,7 @@ function previaColectiva393(m,motor,rows){
  pool[m.code]=rows;
  const key=m.key,h=m.h,a=m.a,code=m.code,t=m.t,kick=instante(m),s=inferredSeason35(code,t);
  return new Promise((resolve,reject)=>{
-  const w=new Worker("audit34.js?v=4130");
+  const w=new Worker("audit34.js?v=4133");
   const termina=(fn,x)=>{clearTimeout(timer);w.terminate();fn(x)};
   const timer=setTimeout(()=>termina(reject,Error("Tiempo agotado")),180e3);
   w.onmessage=({data})=>{if(data.previa)termina(resolve,data.previa[0]?.s||null);else if(data.fatal)termina(reject,Error(data.fatal))};
@@ -2174,7 +2175,12 @@ function mover24(delta){
 }
 $("antes24").onclick=()=>mover24(-1);
 $("despues24").onclick=()=>mover24(1);
-function pintaHoy(){ $("elegido").textContent=$("dato").selectedOptions[0]?.textContent||"";
+// R24 4132 · fluidez: si llega un repintado mientras se hace scroll en la principal, se aplaza hasta que el scroll se detiene
+let scroll24=0,pend24=null;addEventListener("scroll",()=>{scroll24=Date.now()},{passive:true});addEventListener("touchmove",()=>{scroll24=Date.now()},{passive:true});
+function pintaHoy(){const espera=450-(Date.now()-scroll24);clearTimeout(pend24);pend24=null;
+ if(VISTA==="inicio"&&espera>0){pend24=setTimeout(pintaHoy,espera);return}
+ const y=window.scrollY;pintaHoyAhora();if(VISTA==="inicio"&&Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)}
+function pintaHoyAhora(){ $("elegido").textContent=$("dato").selectedOptions[0]?.textContent||"";
  const H0=diaLocal(Date.now()),dias=fechas31(H0,TODOS);
  if(!dias.includes(DIA))DIA=H0;
  fechas24(dias,H0);fechaTitulo25(DIA);
@@ -2229,7 +2235,7 @@ function hoy381(){
  return out}
 function trabajo381(msg){
  return new Promise((resolve,reject)=>{
-  try{if(!w381)w381=new Worker("audit34.js?v=4130")}catch(e){return reject(e)}
+  try{if(!w381)w381=new Worker("audit34.js?v=4133")}catch(e){return reject(e)}
   const id=++pide381,t=setTimeout(()=>{w381.terminate();w381=null;reject(new Error("tiempo agotado"))},300e3);
   w381.onmessage=({data})=>{if((data.previa||data.pred381)&&data.id===id){clearTimeout(t);resolve(data.previa||data.pred381)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   w381.onerror=e=>{clearTimeout(t);w381=null;reject(new Error(e.message||"worker"))};
@@ -3223,6 +3229,7 @@ async function completar(m,rich=false){
 }
 function pulso(){
  if(document.hidden||bloqueo>Date.now())return;
+ if(VISTA==="inicio"&&Date.now()-scroll24<1500)return; // R24 4132: sin mediciones durante el scroll
  if(Date.now()>=siguienteAgenda)agenda();
  const now=Date.now(),arr=[];
  if(VISTA==="partido"&&seleccion)arr.push(seleccion);
@@ -3273,7 +3280,7 @@ function fija22(H,A,t5,rey,top,fi,lh,la,parametros){
  const existing=buscaFija(m.code,m);
  if(existing){if(RR&&replay)anota(existing,CAND,RR);return}
  if(!previaReal(m)||!P.length||P.some(r=>r.t>=m.t))return;
- const rec=c=>[c[0],c[1],c[2]],s={key:version34()+"|"+m.key,motor:version34(),sel:4129,parametros,captura:quote34,candidatos:CAND.map(c=>[...rec(c),c[4]]),code:m.code,at:Date.now(),od:ODDS?{...ODDS}:null,sa:sAct,
+ const rec=c=>[c[0],c[1],c[2]],s={key:version34()+"|"+m.key,motor:version34(),sel:4129,arb21:ARB21.firma(m),parametros,captura:quote34,candidatos:CAND.map(c=>[...rec(c),c[4]]),code:m.code,at:Date.now(),od:ODDS?{...ODDS}:null,sa:sAct,
  m:{h:H,a:A,t:m.t,tm:m.tm,kick:m.kick,pid:m.pid,hid:m.hid,aid:m.aid,code:m.code},fi,
  rey:rey?rec(rey.c):null,val:rey?.val,mo:rey?.mo,t5:t5.map(x=>rec(x.c)),top:top.map(rec),lh,la,
  lista:calcPartido(m.code,m)};
@@ -3415,7 +3422,7 @@ function mostrar(m,keep=false,soloLocal=false){
  if(DIN392[m.code]||m.code==="EC"){const s=suficiente392(m.code,m);if(!s.ok)return fichaSinModelo392(m,s)}
  const pos=window.scrollY,tab=TAB;
  const c=m.code,real=real22(m),previa=previaReal(m),anterior=P,oldSeason=sAct,oldBT=BT;
- seleccion=m;ULT=null;const fija=revisionMotor41(m)?.s||(!previa?buscaFija(c,m):null);replay=fija&&Array.isArray(fija.top)&&Array.isArray(fija.t5)&&!(instante(m)>Date.now()&&(con12_21(fija)||fija.sel!==4129))?fija:null; // R22: previa pendiente guardada con reglas anteriores → se recalcula (la guardada no se borra)
+ seleccion=m;ULT=null;const fija=revisionMotor41(m)?.s||(!previa?buscaFija(c,m):null);replay=fija&&Array.isArray(fija.top)&&Array.isArray(fija.t5)&&!(instante(m)>Date.now()&&(con12_21(fija)||fija.sel!==4129||(fija.arb21||null)!==ARB21.firma(m)))?fija:null; // R22: previa pendiente guardada con reglas anteriores → se recalcula (la guardada no se borra)
  statsOnly34=!previa;inputs34(m.key,instante(m));if(replay)quote34=replay.captura||null;else if(fija?.captura&&!quote34)quote34=fija.captura; /* R22b: previa recalculada conserva sus cuotas capturadas */if(previa&&(!opt34||!quote34))ODDS=m.od||null;
  if(!keep){TAB="resumen";TEQ381="h";RG=FORMA==="u5"?"5":FORMA==="u10"?"10":"temp"} // R21: mismo periodo que la forma de la pantalla principal
  try{
@@ -3440,6 +3447,7 @@ async function abre22(c,item,fila){
  const cambio=$("liga").value!==c;
  $("liga").value=c;try{localStorage.setItem("fut_liga",c)}catch{}
  $("res").innerHTML='<div class="card">Cargando '+esc(item.h)+' – '+esc(item.a)+'…</div>';
+ await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0))); // R24 4132: la ficha aparece al instante; el cálculo empieza después
  await archivoListo;if(version!==pintado)return;
  if(cambio){JOR=[];JI=0;FX=[];pintaLinks()}
  if(!porLiga[c]||(c==="EC"&&!ligaFD[c]?.length))await cargarLiga22(c);
@@ -3783,7 +3791,7 @@ function revisionMotor41(m){const r=revision41(m);return r&&(r.motor===version34
 function cuotaDe41(q,t,id,m){return q?.prices?.[mercado33(t,id,m.h,m.a)]||null}
 async function leeApiLocal41(op,id){const k=op+"/"+id,x=cacheAPI.get(k)||await disco("datos","get",k);return x?.data||null}
 async function workerSync41(code,L,engine,on41){
- const w=new Worker("audit34.js?v=4130"),rows=CACHE[code]||[];
+ const w=new Worker("audit34.js?v=4133"),rows=CACHE[code]||[];
  return new Promise((resolve,reject)=>{
   const finish=(fn,v)=>{clearTimeout(timer);w.terminate();fn(v)};
   const timer=setTimeout(()=>finish(reject,Error("Tiempo de cálculo")),180000);
@@ -4111,7 +4119,7 @@ $("go34").onclick=async()=>{
   let crear41=null;if(v38e&&codes.some(c=>V41.CINCO.has(c))){$("msg34").textContent="Cargando el historial de jugadores…";await V41listo();const hh=await V41hist();if(hh)crear41={hist:hh,pos:V41._H.pos,jug:V41._S.jug,cfg:V39APP.cfgCrear()}}
   const nombres34=[0,1,2,3,4,5,6,7].map(i=>i===7?"V38 Híbrido adaptativo":V35.names[i]).concat(["V41 TEST"]);
   const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines,modo,hist38:v38e?V38.historial():null,crear41,nombres:Object.fromEntries(LIGAS)},pool:CACHE,queue,names:nombres34,
-   newWorker:()=>new Worker("audit34.js?v=4130"),hidden:()=>document.hidden,
+   newWorker:()=>new Worker("audit34.js?v=4133"),hidden:()=>document.hidden,
    store:store36(),partMB:400,
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;
@@ -4153,7 +4161,7 @@ const difiere38=(a,b)=>{const n=x=>x==null?[]:Array.isArray(x)?x:[x];
 let w38=null,pide38=0;
 function trabajo38(code,rows,ids){
  return new Promise((resolve,reject)=>{
-  try{if(!w38)w38=new Worker("audit34.js?v=4130")}catch(e){return reject(e)}
+  try{if(!w38)w38=new Worker("audit34.js?v=4133")}catch(e){return reject(e)}
   const id=++pide38;
   const base=H38.hechos;
   w38.onmessage=({data})=>{if(data.base38progreso){H38.hechos=base+data.hechos;return}if(data.base38&&data.id===id){H38.hechos=base+ids.length;resolve(data.base38)}else if(data.fatal)reject(new Error(data.fatal))};
@@ -4281,7 +4289,7 @@ function calculaPrevia37(m,on41=V41.on){
 let worker37=null,pide37=0;
 function previasWorker37(code,fixtures,on41=V41.on){
  return new Promise((resolve,reject)=>{
-  try{if(!worker37)worker37=new Worker("audit34.js?v=4130")}catch(e){return reject(e)}
+  try{if(!worker37)worker37=new Worker("audit34.js?v=4133")}catch(e){return reject(e)}
   const id=++pide37,rows=CACHE[code]||[],t=setTimeout(()=>{worker37.terminate();worker37=null;reject(new Error("tiempo agotado"))},180e3);
   worker37.onmessage=({data})=>{if(data.previa&&data.id===id){clearTimeout(t);resolve(data.previa)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   worker37.onerror=e=>{clearTimeout(t);worker37=null;reject(new Error(e.message||"worker"))};
@@ -4334,6 +4342,8 @@ async function autoGuarda37(){
  }finally{AUTO37.activo=false;AUTO37.ultimo=Date.now();estadoAuto37()}
 }
 setInterval(()=>{if(Date.now()-AUTO37.ultimo>=5*60e3)autoGuarda37()},30e3);
+// R23 4131: árbitros designados → recálculo de lo pendiente (ficha abierta y previas del día)
+self.ARB21APP={todos:()=>TODOS,sel:()=>VISTA==="partido"?seleccion:null,fila:(c,t,h,a)=>(CACHE[c]||[]).find(r=>r.t===t&&r.h===h&&r.a===a)||null,recalcula:()=>{AUTO37.ultimo=0;if(VISTA==="partido"&&seleccion&&instante(seleccion)>Date.now())mostrar(seleccion,true)}};
 // Solo para las pruebas automáticas (?prueba38): expone funciones internas para comprobarlas desde fuera; no cambia nada más.
 if(/[?&]prueba38\b/.test(location.search))window.__app={hoy381,partidosDia382,aptoPred393,cargaDetectadas393,crea393:reconstruyeCrear393,preparaReconstruccion393,autoReconstruye393,previaColectiva393,abre22,enriquece,programa38,H38,CACHE,V38,archivoListo,firma,calcPartido,previasWorker37,calculaPrevia37,registro,autoGuarda37,estadoAuto37,PRED381,listas382,H382,D382,SEC382,exporta386,CFG385,mercado33,cuota381,elegibles385,secc:v=>{SEC=SEC382[v]},calculaDias382,registra382,resuelve382,lee382,vivo382,UMBRAL382,actualizaPred381,pintaPred381,real22,V39APP,mostrarUEFA39,recalcula39,evaluaRecalculo39,exporta39,estadoRecalculo39,autoUEFA39,calc39,DIN:()=>DIN392,cargarLiga:c=>cargarLiga22(c),listado,TODOS2:()=>TODOS,cat382,elegibles382,datosUEFA381,post39,evaluaJugador392,datosJugPartido392,resuelveColectivo392,autoEvalCrear392,ULT:()=>ULT,disco,TODOS:()=>TODOS,porLiga,fusion,incorporar,LID,CODES,v39on:()=>V39ON,motor:v=>{if(v!=null){motor35=v;opt34=v!==0;motorText34()}return motor35}};
 inicio22().then(()=>revisaV41().catch(()=>{})).then(()=>{programaCuotas41().catch(()=>{});return autoGuarda37()}).catch(()=>{$("hoyNota").textContent="No se ha podido actualizar. Prueba de nuevo con Actualizar."});

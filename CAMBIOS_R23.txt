@@ -1,0 +1,24 @@
+R23 · versión 4131 · 16/12/2026 · Árbitro designado en tarjetas y faltas (modelo V3 validado en Lab20/Lab21)
+
+QUÉ HACE
+- api/arbitros.js (nuevo, Vercel): lee las designaciones OFICIALES (Lega Serie A, RFEF/LaLiga en PDF diario, EFL). Sin claves ni APIs de pago. Caché 30 min.
+- arbitros21.js (nuevo): la app consulta api/arbitros al abrir, cada 5 min (como mucho una lectura cada 25 min) y al volver a la app;
+  empareja cada designación con su partido (identidad21 + equivalencias), calcula el factor del árbitro con arbitro21_semilla.json
+  y, si aparece o cambia un árbitro de un partido pendiente, recalcula: repinta la ficha abierta y fuerza la captura automática de previas del día.
+- motores35.js: el factor multiplica la media de tarjetas (K) o faltas (F) del equipo justo antes de construir sus distribuciones.
+  De ahí salen total, por equipo, comparativa, individuales de Crear apuesta y, con las reglas de siempre, Rey, Top 5, Predicciones y Cuotas altas.
+- audit34.js: los workers reciben el mapa de factores con cada trabajo.
+- index.html: cada previa guarda el árbitro aplicado (arb21); una previa pendiente guardada con otro árbitro se recalcula (no se borra).
+
+DÓNDE SE APLICA (solo donde mejoró en las pruebas)
+- Serie A: tarjetas. LaLiga: faltas. Premier: faltas (sin fuente automática todavía). Championship, League One, League Two: tarjetas y faltas.
+  Premiership escocesa: validada, sin fuente automática todavía. Resto de ligas o sin árbitro publicado: factor 1 (idéntico a la 4130).
+
+COMPROBADO CON EL MOTOR REAL
+- Sin árbitros: idéntica a la 4130 en 257 partidos (Serie A, LaLiga, Championship, Bundesliga, nov–dic 2026): Rey, Top 5, Predicciones, Cuotas altas y todas las probabilidades.
+- Con árbitros: idéntica al laboratorio validado en 210 de 210 partidos.
+- Recogida real del 16/12: Serie A 10/10 partidos de la jornada 16; LaLiga y EFL con las notas oficiales más recientes; emparejado correcto de todos.
+- Nombres ambiguos (p. ej. dos «José María Sánchez») → sin ajuste.
+
+NO CAMBIA
+- Umbrales, cuotas mínimas, reglas del Top 5, selectores, goles, 1X2, córners, remates. No modifica pronósticos históricos.

@@ -1,0 +1,17 @@
+R24 · versión 4132 · 16/12/2026 · Fluidez + (incluye todo lo de la 4131: árbitros automáticos, ver CAMBIOS_R23.txt)
+
+FLUIDEZ (no cambia ningún pronóstico)
+1. Parpadeo al hacer scroll en la principal: la lista de partidos y Predicciones ya no usan «content-visibility» (Safari dejaba las ligas
+   sin dibujar con una altura reservada fija y, al entrar en pantalla, cambiaban de tamaño de golpe). La ficha del partido lo conserva.
+2. Bloqueos y saltos durante el scroll: si llega un repintado de la lista (marcadores en vivo, cuotas, datos nuevos) mientras se hace scroll,
+   se aplaza hasta que el scroll se detiene (≈0,5 s) y se conserva la posición. El pulso de cada 5 s no mide filas durante el scroll.
+3. Entrada lenta en los partidos: al tocar un partido se pinta al instante la ficha con «Cargando…» y el cálculo pesado empieza después
+   (antes el cálculo empezaba sin dejar dibujar la pantalla y parecía que el toque no respondía).
+
+COMPROBADO CON EL MOTOR REAL
+- Sin árbitros: idéntica a la 4130 en 257 partidos (Rey, Top 5, Predicciones, Cuotas altas y todas las probabilidades).
+- Con árbitros: idéntica al laboratorio validado en 210 de 210 partidos.
+- Recogida de árbitros y recálculo: prueba con las webs oficiales reales (Serie A, LaLiga, EFL).
+
+SUBIR A VERCEL: todos los archivos del ZIP de actualización (incluye api/arbitros.js, nuevo). Tras subir, cerrar y abrir la app para que
+el service worker cargue la 4132.

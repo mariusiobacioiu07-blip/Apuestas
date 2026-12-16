@@ -324,6 +324,7 @@ const V35 = (() => {
     if(df){mu=mu.map((v,i)=>Math.fround(v*df[i]));(trace.v38||(trace.v38={})).DTS_F=df}}
    // V39: ajuste validado de remates con alineación OFICIAL; solo existe durante un recálculo manual en la ficha (nunca en el original ni en el worker)
    if(engine===7&&k==='T'&&typeof self!=='undefined'&&typeof self.V39AJ_HOOK==='function'){const v39=self.V39AJ_HOOK(code,t,h,a);if(v39){mu=mu.map((v,i)=>Math.fround(v*v39[i]));trace.v39={T:v39}}}
+   if(typeof self!=="undefined"&&self.ARB21MAP){const f_=self.ARB21MAP[code+"|"+t+"|"+h+"|"+a];if(f_&&f_[k]){(self.ARB21LOG||(self.ARB21LOG={}))[code+"|"+t+"|"+h+"|"+a]={...(self.ARB21LOG[code+"|"+t+"|"+h+"|"+a]||{}),[k]:Array.from(mu)};mu=mu.map(v_=>Math.fround(v_*f_[k]))}} // R23 4131 / R25 4133: árbitro designado (K, F) y media base para su historial
    const v=counts(k,mu,...dr,result.stats.T);
    if(!v||!v.mu.every(Number.isFinite)){trace.componentes[k]={modelo:null,componente:'K12',respaldo:true,motivoRespaldo:'Distribución avanzada no finita'};continue}
    result.stats[k]=v;

@@ -1,0 +1,17 @@
+R25 · versión 4133 · 16/12/2026 · Incluye 4131 (árbitros automáticos, CAMBIOS_R23) y 4132 (fluidez, CAMBIOS_R24) y añade:
+
+1. ÁRBITRO EN LA FICHA: tarjeta arriba de la ficha con el nombre del árbitro designado, su efecto (p. ej. «Tarjetas: −11 % frente a lo
+   esperado»), partidos de su historial (ponderados por antigüedad) y su relación reales/esperadas en tarjetas y faltas. En ligas o familias
+   sin mejora validada indica «sin ajuste».
+2. HISTORIAL AUTOMÁTICO: cuando se calcula un partido con árbitro, la app guarda las tarjetas y faltas que esperaba el motor (antes del ajuste).
+   Cuando el resultado llega de Football-Data, suma al árbitro lo real (O) y lo esperado (E) con el mismo olvido de 2 temporadas del modelo
+   V3 validado. Nunca suma dos veces el mismo partido. Se guarda en el dispositivo (localStorage) sobre la semilla a 14/12/2026.
+3. PREMIER AUTOMÁTICA: api/arbitros.js localiza la nota oficial de la jornada en el mapa del sitio de premierleague.com y lee los equipos de la
+   página pública de cada partido (≈11 lecturas por semana, sin APIs). Probado con la jornada 16: 10/10 partidos.
+   Escocia: sin fuente oficial con formato fiable → sin ajuste (pronóstico igual que antes).
+4. SIN RALENTIZAR: el recálculo por árbitro nuevo se agrupa y nunca se lanza durante el scroll; la lista de árbitros se pide como mucho cada
+   25 min; el recálculo de previas va en segundo plano (workers), como el guardado automático que ya existía.
+
+COMPROBADO CON EL MOTOR REAL: sin árbitros idéntica a la 4130 (257/257 partidos); con árbitros idéntica al laboratorio (210/210).
+NO CAMBIA: umbrales, cuotas mínimas, reglas del Top 5, selectores, goles, 1X2, córners, remates, pronósticos históricos.
+SUBIR: el ZIP de actualización completo (incluye api/arbitros.js) y cerrar y abrir la app.

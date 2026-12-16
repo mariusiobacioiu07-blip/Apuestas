@@ -1,4 +1,4 @@
-importScripts("identidad21.js?v=4130","cuotas41.js?v=4130","v41.js?v=4103","v39_modulos.js?v=4101","v39app.js?v=4130","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4130","pako_deflate.min.js","zip36.js?v=363");
+importScripts("identidad21.js?v=4133","cuotas41.js?v=4133","v41.js?v=4103","v39_modulos.js?v=4101","v39app.js?v=4133","ajustes35.js","motores35.js?v=4133","motor38.js?v=386","nucleo37.js?v=4133","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
@@ -765,6 +765,8 @@ function base38(d){
 }
 self.onmessage=({data:d})=>{
  try{
+  if(d&&d.arb21)self.ARB21MAP=d.arb21; // R23 4131: factores del árbitro designado
+  if(!self.__arb21pm){self.__arb21pm=true;const pm_=self.postMessage.bind(self);self.postMessage=(m_,...r_)=>{const L=self.ARB21LOG;if(L&&Object.keys(L).length&&m_&&typeof m_==="object"&&!Array.isArray(m_)){self.ARB21LOG={};m_={...m_,arb21log:L}}return pm_(m_,...r_)}} // R25 4133
   if(self.V41){if(d.v41)V41.desdeMensaje(d.v41);else if(d.previa||d.pred381||d.base38)V41.on=false} // V41 TEST: datos y estado del motor de la app
   // V41: Crear apuesta en la exportación (alineación estimada); se preparan una vez los datos de jugadores
   if(d.init&&!d.__sel382&&typeof fetch==="function"){ // V41 TEST 3: Predicciones y Cuotas altas en la exportación con el código de la app
