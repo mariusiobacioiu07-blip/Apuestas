@@ -131,8 +131,14 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const av=avisos(H,A);
  // TOP 5: de más a menos fiable, una por familia de mercado, sin las que pagan casi nada
  const pen=c=>{const f=FI[c];if(!f||f.n<15)return .05;return f.et[0]==="modelo: no fiarse"?1:f.et[0]==="modelo algo optimista"?.03:0};
- const fams={};for(const c of CAND){const[t,p,cat]=c;if(c[4]==="12"||t==="Gana cualquiera (12)"||!permit34(c,H,A)||p<.55||p>.9||pen(cat)>=1)continue;const k=cat+"|"+t.replace(/\d+,\d/,"#"),sc=p-pen(cat);if(!fams[k]||fams[k].sc<sc)fams[k]={c,sc}}
- const t5=!SIL&&replay?replay.t5.map(c=>({c:restaurar(c)})):Object.values(fams).sort((a,b)=>b.sc-a.sc).slice(0,5);
+ // R21 (16/12/2026, decisión del usuario): cuota real con p ≥ 70 % y sin tope superior; si no hay, cuota teórica (1/p ≥ 1,18) con p ≥ 70 %
+ // (y hasta 90 %); Top 5: puestos 1–3 con cuota real (completados con teórica si faltan) y puestos 4–5 siempre con cuota teórica.
+ const famK=c=>c[2]+"|"+c[0].replace(/\d+,\d/,"#"),real21={},teor21={};
+ for(const c of CAND){const[t,p,cat]=c;if(c[4]==="12"||t==="Gana cualquiera (12)"||pen(cat)>=1||!(p>=.70))continue;const k=famK(c),sc=p-pen(cat),q=price34(c,H,A);
+  if(q&&q>=min342-1e-9){if(!real21[k]||real21[k].sc<sc)real21[k]={c,sc,real:true}}
+  if(p<=.9&&1/p>=min342-1e-9){if(!teor21[k]||teor21[k].sc<sc)teor21[k]={c,sc,real:false}}}
+ const fams=real21,porSc=(a,b)=>b.sc-a.sc,R21=Object.values(real21).sort(porSc),T21=Object.values(teor21).sort(porSc),T21s=T21.filter(x=>!price34(x.c,H,A)); // T21s: sin cuota real (Rey y puestos 1–3)
+ const t5=!SIL&&replay?replay.t5.map(c=>({c:restaurar(c)})):(()=>{const v=new Set(),o=[],add=(x,n)=>{const k=famK(x.c);if(o.length>=n||v.has(k))return;v.add(k);o.push(x)};for(const x of R21)add(x,3);for(const x of T21s)add(x,3);for(const x of T21)add(x,5);return o})();
  const casaH=P.filter(r=>r.s===sAct&&r.h===H),fueraA=P.filter(r=>r.s===sAct&&r.a===A);
  const cuenta=(R,ev)=>{let n=0,k=0;if(ev)for(const r of R){const v=ev(r);if(v==null)continue;n++;if(v)k++}return[k,n]};
  // rivales de nivel parecido: hasta 3 puestos por encima o por debajo en la clasificación
@@ -155,6 +161,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   if(contra(evc,p)||p<.66||(!opt34&&p>.82)||(motor35!==7&&!fiable(cat)))continue; // V38: la Rey ya no exige fiabilidad
   if(!rey||sc>rey.s2)rey={c,s2:sc,mo:price34(c,H,A)};
  }
+ if(!rey)for(const {c,sc} of T21s){const [t,p,cat,o,id,evc]=c;if(contra(evc,p)||p<.66||(motor35!==7&&!fiable(cat)))continue;rey={c,s2:sc,mo:null,teor:true};break} // R21: respaldo con cuota teórica
  if(SIL){if(target34){RR=target34;for(const c of CAND)c[3]=evalua(c[5])}if(hook34)hook34({lh,la,t5,rey,FI,H,A,pen,fams,contra,fiable,prediction,pg,N,s1h,s1a,MF,M1,M2,HF,mas1,igu,mas2,top,cand:CAND,v41:typeof V41!=="undefined"?V41.diagnostico():null});REYSIL=rey?{nom:rey.c[0],p:rey.c[1],o:rey.c[3]}:null;return}
  if(replay)rey=replay.rey?{c:restaurar(replay.rey),mo:replay.mo,val:replay.val}:null;
  fija22(H,A,t5,rey,top,FI,lh,la,prediction?.trace);
@@ -162,8 +169,8 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const reyHTML=rey?optimHtml34(rey,H,A,hist,eqHist)
   :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">${statsOnly34?"Ninguna selección cumple los criterios estadísticos.":"Ninguna apuesta combina fiabilidad y una cuota que merezca la pena. Mejor no forzar."}</p>${hist}</div>`;
  const top5=t5.length?card("Top 5 apuestas del modelo",pasado?(replay?"Selección original del móvil.":"Selección reconstruida con los datos anteriores.")+ (RR?" "+cuentaTop(t5.map(x=>x.c[3])):""):"De más a menos fiable según los datos y lo que ha acertado esta temporada. Las cuotas previas disponibles se rellenan automáticamente. La casilla permite simular otro precio sin alterar la selección.",
-  reyHTML+`<div class="rotulo">Top 5 <small>Toca una selección para ver más</small></div><ol class="t5">${t5.map(({c:[t,p,cat,o,id,evf]})=>{const[lo,hi]=rango(p),min=hi,mo=price34([t,p,cat,o,id],H,A);
-   return`<li><details><summary><div class="t5h"><b>${esc(t)}</b>${mk(o)}</div><span class="precio">Justa ${lo.toFixed(2)}　Mínima ${alza(hi)} ${contra(evf,p)?"⚠":""}${etiqueta33(t,id,H,A)}${mo?"":"<br><small>Cuota teórica · real no disponible</small>"}</span><strong>${pct(p)}</strong></summary>${et(cat)}
+  reyHTML+`<div class="rotulo">Top 5 <small>Toca una selección para ver más</small></div><ol class="t5">${t5.map((x5)=>{const {c:[t,p,cat,o,id,evf]}=x5;const[lo,hi]=rango(p),min=hi,mo=price34([t,p,cat,o,id],H,A);
+   return`<li><details><summary><div class="t5h"><b>${esc(t)}</b>${mk(o)}</div><span class="precio">Justa ${lo.toFixed(2)}　Mínima ${alza(hi)} ${contra(evf,p)?"⚠":""}${etiqueta33(t,id,H,A)}${x5.real===false||!mo?"<br><small>Cuota teórica"+(mo?" · selección por modelo":" · real no disponible")+"</small>":""}</span><strong>${pct(p)}</strong></summary>${et(cat)}
    <div class="t5d">Probabilidad ${pct(p)} · cuota justa <b>${lo.toFixed(2)}</b> · mínima <b>${alza(hi)}</b></div>${contra(evf,p)?`<div class="t5d"><span class="ko"><b>⚠ Los datos de los equipos no lo respaldan</b></span> (se cumplió bastante menos de lo que dice el modelo).</div>`:""}${eqHist(evf)}${mqTxt(id,p)}
    ${evHtml34(mo,p)}
    ${pasado?"":`<div class="t5c"><label>Simular cuota <input class="cq" data-p="${p}" inputmode="decimal" placeholder="ej. ${(min+.1).toFixed(2)}"></label><span class="vd"></span></div>`}</details></li>`}).join("")}</ol>

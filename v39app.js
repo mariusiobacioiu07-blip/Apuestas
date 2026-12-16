@@ -130,9 +130,16 @@ async function previsionUEFAArchivo(H,A,code,dia){
 }
 // Selección con las mismas reglas que V38: Top 5 entre 62 % y 93 % con cuota justa ≥ 1,20; Rey ≥ 66 %. SOLO mercados validados.
 function seleccionUEFA(lista,precio){
- const val=lista.filter(x=>x.k!=="12"&&x.estado==="validado"&&x.p>=0.62&&x.p<=0.93&&((typeof precio==="function"&&precio(x))||1/x.p)>=1.18-1e-9).sort((a,b)=>b.p-a.p);
- const vistas=new Set(),top=[];for(const x of val){const fk=/^(1|X|2|1X|X2|12)$/.test(x.k)?x.fam+"|"+x.k:x.fam+x.k[0];if(vistas.has(fk))continue;vistas.add(fk);/* R21: «1», «1X» y «12» ya no se pisan */top.push(x);if(top.length===5)break}
- const rey=val.find(x=>x.p>=0.66)||null;return {rey,top};
+ // R21 (16/12/2026, decisión del usuario): cuota real con p ≥ 70 % y sin tope superior; si no hay, cuota teórica (1/p ≥ 1,18) con p ≥ 70 %.
+ // Top 5: puestos 1–3 con cuota real (completados con teórica si faltan); puestos 4–5 siempre con cuota teórica. «Gana cualquiera» excluido.
+ const P=typeof precio==="function"?precio:()=>null,ok=x=>x.k!=="12"&&x.estado==="validado",por=(a,b)=>b.p-a.p;
+ const fk=x=>/^(1|X|2|1X|X2|12)$/.test(x.k)?x.fam+"|"+x.k:x.fam+String(x.k)[0];
+ const real=lista.filter(x=>ok(x)&&x.p>=0.70&&(P(x)||0)>=1.18-1e-9).map(x=>({...x,real:true})).sort(por);
+ const teor=lista.filter(x=>ok(x)&&x.p>=0.70&&x.p<=0.93&&1/x.p>=1.18-1e-9).map(x=>({...x,real:false})).sort(por);
+ const vistas=new Set(),top=[],add=(x,n)=>{if(top.length>=n||vistas.has(fk(x)))return;vistas.add(fk(x));top.push(x)};
+ const sinReal=teor.filter(x=>!P(x)); // en Rey y puestos 1–3 la teórica solo si no hay cuota real
+ for(const x of real)add(x,3);for(const x of sinReal)add(x,3);for(const x of teor)add(x,5);
+ return {rey:real[0]||sinReal[0]||null,top};
 }
 // Resultado de un mercado europeo con la fila real
 function resuelveUEFA(k,r){
