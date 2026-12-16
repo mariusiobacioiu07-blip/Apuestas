@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Diagnóstico universal de cuotas · V41</title>
+<style>
+:root{color-scheme:light dark;--b:#8884;--ok:#1a7f37;--ko:#c62828;--av:#b26a00}
+body{font:15px/1.4 -apple-system,system-ui,sans-serif;margin:0;padding:12px max(12px,env(safe-area-inset-left)) 60px}
+h1{font-size:20px;margin:4px 0 8px}h2{font-size:17px;margin:0 0 6px}
+.card{border:1px solid var(--b);border-radius:12px;padding:12px;margin:12px 0}
+button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--b);margin:4px 4px 4px 0}
+button.pri{background:#0a66c2;color:#fff;border:0}button:disabled{opacity:.45}
+input[type=password],input[type=text],input[type=number]{font:16px -apple-system,system-ui,sans-serif;padding:8px;border-radius:8px;border:1px solid var(--b);width:100%;box-sizing:border-box}
+input[type=number]{width:80px}
+.prov{border-top:1px solid var(--b);padding:10px 0}.prov:first-child{border-top:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.muted{opacity:.7;font-size:13px}
+.ok{color:var(--ok)}.ko{color:var(--ko)}.av{color:var(--av)}
+table{border-collapse:collapse;font-size:12px;width:100%}td,th{border:1px solid var(--b);padding:3px 4px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}td,th{overflow-wrap:anywhere;min-width:50px}.card{min-width:0}#checkOut{overflow-x:auto;max-width:100%}button{min-height:44px}#log{font:12px ui-monospace,monospace;white-space:pre-wrap;max-height:260px;overflow:auto}
+.tag{font-size:11px;border:1px solid var(--b);border-radius:6px;padding:0 4px}
+</style></head><body>
+<h1>Diagnóstico universal de cuotas</h1>
+<p class="muted">Herramienta independiente de la app: no cambia pronósticos, probabilidades ni cuotas de V41.<br>Las claves permanecen en memoria, salvo si eliges recordarlas en este navegador. Nunca se incluyen en el código, registros ni ZIP. Las claves recordadas son accesibles a scripts del mismo origen. No hay ningún gasto sin tu autorización por proveedor.</p>
+
+<section class="card"><h2>1 · Proveedores y claves</h2>
+<div id="provs"></div><p class="muted">Presupuestos por sesión y proveedor. Los contadores locales son estimaciones, no sustituyen los límites de tu cuenta. API-Football comparte cuota con la app.</p>
+
+<label class="row"><input type="checkbox" id="remember"> Recordar las claves en este iPhone (localStorage, sin cifrar)</label><button id="forget">Borrar claves guardadas y de la sesión</button>
+</section>
+
+<section class="card"><h2>2 · Comprobaciones bajo autorización</h2>
+<button id="bCors">Probar CORS (sin claves)</button>
+<button id="bCheck">Comprobar claves y límites</button>
+<p class="muted">Las comprobaciones y la muestra hacen peticiones reales. Algunas pueden consumir cuota. Activa y autoriza cada proveedor antes de pulsar los botones.</p>
+<div id="checkOut"></div>
+</section>
+
+<section class="card"><h2>3 · Muestra común de partidos</h2>
+<div class="row">Partidos: <input type="number" id="nSample" value="8" min="3" max="12"> Horizonte (h): <input type="number" id="hSample" value="96" min="24" max="168"></div>
+<button id="bSample">Preparar muestra autorizada</button>
+<div id="sampleOut" class="scroll"></div>
+</section>
+
+<section class="card"><h2>4 · Presupuesto y autorización</h2>
+<div id="budgetOut" class="scroll"></div>
+<button class="pri" id="bRun">Ejecutar diagnóstico de los autorizados</button>
+<button id="bStop">Detener</button><button id="bClear">Borrar resultados</button>
+<p id="status" class="muted">Sin consultas.</p>
+</section>
+
+<section class="card"><h2>5 · Resultados</h2>
+<div id="resOut" class="scroll"><p class="muted">Aún no hay resultados.</p></div>
+<button class="pri" id="bZip">Exportar ZIP (sin claves)</button>
+</section>
+
+<section class="card"><h2>Registro</h2><div id="log"></div></section>
+<script src="diag.js?v=2"></script>
+</body></html>
