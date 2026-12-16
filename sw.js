@@ -1,5 +1,5 @@
-const CACHE = "pronosticos-v4127";
-const SHELL = ["./", "index.html","identidad21.js?v=4127","alineaciones21.js?v=4127","cuotas41.js?v=4127","cuotas41-adapt.js?v=4127","cuotas41-seed.js?v=4127", "audit34.js?v=4127","pako_deflate.min.js","zip36.js?v=363","export36.js?v=4101","v41.js?v=4103","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4127","v39_modulos.js?v=4101","copas15.js?v=1527","v39app.js?v=4127","v39historico.js?v=3940", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "pronosticos-v4128";
+const SHELL = ["./", "index.html","identidad21.js?v=4128","alineaciones21.js?v=4128","cuotas41.js?v=4128","cuotas41-adapt.js?v=4128","cuotas41-seed.js?v=4128", "audit34.js?v=4128","pako_deflate.min.js","zip36.js?v=363","export36.js?v=4101","v41.js?v=4103","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4128","v39_modulos.js?v=4101","copas15.js?v=1528","v39app.js?v=4128","v39historico.js?v=3940", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("pronosticos-") && x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {
