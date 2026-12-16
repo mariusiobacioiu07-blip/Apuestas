@@ -136,9 +136,10 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const famK=c=>c[2]+"|"+c[0].replace(/\d+,\d/,"#"),real21={},teor21={};
  for(const c of CAND){const[t,p,cat]=c;if(c[4]==="12"||t==="Gana cualquiera (12)"||pen(cat)>=1||!(p>=.70))continue;const k=famK(c),sc=p-pen(cat),e=eleg41(c,H,A); // ciego: solo SI / NO_MIN / NO_HAY
   if(e==="SI"){if(!real21[k]||real21[k].sc<sc)real21[k]={c,sc,real:true}}
-  if(p<=.9&&1/p>=min342-1e-9){if(!teor21[k]||teor21[k].sc<sc)teor21[k]={c,sc,real:false}}}
+  if(e!=="NO_MIN"&&p<=.9&&1/p>=min342-1e-9){ // R22: con cuota real < mínimo no se usa la teórica
+   if(!teor21[k]||teor21[k].sc<sc)teor21[k]={c,sc,real:false}}}
  const fams=real21,porSc=(a,b)=>b.sc-a.sc,R21=Object.values(real21).sort(porSc),T21=Object.values(teor21).sort(porSc),T21s=T21.filter(x=>eleg41(x.c,H,A)==="NO_HAY"); // T21s: sin cuota real (Rey y puestos 1–3)
- const t5=!SIL&&replay?replay.t5.map(c=>({c:restaurar(c)})):(()=>{const v=new Set(),o=[],add=(x,n)=>{const k=famK(x.c);if(o.length>=n||v.has(k))return;v.add(k);o.push(x)};for(const x of R21)add(x,3);for(const x of T21s)add(x,3);for(const x of T21)add(x,5);return o})();
+ const t5=!SIL&&replay?replay.t5.map((c,i)=>{const r=restaurar(c);return {c:r,real:i<3&&eleg41(r,H,A)==="SI"}}):(()=>{const v=new Set(),o=[],add=(x,n)=>{const k=famK(x.c);if(o.length>=n||v.has(k))return;v.add(k);o.push(x)};for(const x of R21)add(x,3);for(const x of T21s)add(x,3);for(const x of T21)add(x,5);return o})();
  const casaH=P.filter(r=>r.s===sAct&&r.h===H),fueraA=P.filter(r=>r.s===sAct&&r.a===A);
  const cuenta=(R,ev)=>{let n=0,k=0;if(ev)for(const r of R){const v=ev(r);if(v==null)continue;n++;if(v)k++}return[k,n]};
  // rivales de nivel parecido: hasta 3 puestos por encima o por debajo en la clasificación

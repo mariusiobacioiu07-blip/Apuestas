@@ -701,22 +701,22 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 .ca-mod details.ca-x>summary{min-height:0;margin:0;padding:2px 0;font-size:12px;line-height:1.2}
 .ca-mod .ca-x h4{margin:6px 0 3px;font-size:12px}
 </style>
-<script src="identidad21.js?v=4128"></script>
-<script src="cuotas41-seed.js?v=4128"></script>
-<script src="cuotas41-adapt.js?v=4128"></script>
-<script src="cuotas41.js?v=4128"></script>
-<script src="alineaciones21.js?v=4128"></script>
+<script src="identidad21.js?v=4129"></script>
+<script src="cuotas41-seed.js?v=4129"></script>
+<script src="cuotas41-adapt.js?v=4129"></script>
+<script src="cuotas41.js?v=4129"></script>
+<script src="alineaciones21.js?v=4129"></script>
 <script src="v41.js?v=4103"></script>
 <script src="ajustes35.js"></script>
 <script src="motores35.js?v=4101"></script>
 <script src="motor38.js?v=386"></script>
-<script src="nucleo37.js?v=4128"></script>
+<script src="nucleo37.js?v=4129"></script>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=4101"></script>
 <script src="v39_modulos.js?v=4101"></script>
-<script src="copas15.js?v=1528"></script>
-<script src="v39app.js?v=4128"></script>
+<script src="copas15.js?v=1529"></script>
+<script src="v39app.js?v=4129"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
 {
@@ -1285,7 +1285,7 @@ async function mostrarUEFA39(m,keep=false,soloLocal=false){
  const ver=VER39==="recalculado"&&rc?rc:revision41(m)?.special||orig;
  const ALL=CACHE[c]||[],Pm=ALL.filter(r=>r.t<m.t),sa=m.s??inferredSeason35(c,m.t);
  let T;
- if(ver){const sel0=(ver===rc?rc.sel:revision41(m)?.special?.sel),sel=(sel0&&!(instante(m)>Date.now()&&selCon12_21(sel0))?sel0:null)||(pendienteCuotas41(m)?V39APP.seleccionUEFA(ver.lista,x=>estadoCuota41(precioCuota41(m,x.t,x.k))):ver.sel);const tabs=V39APP.pestanasUEFA({...ver,sel,cuotaCaptura:ver===rc?rc.captura:revision41(m)?.quote},m.h,m.a,real,card,(S,res)=>reyTop21(S,m.h,m.a,res,"Solo mercados validados en Europa."));
+ if(ver){const sel0=(ver===rc?rc.sel:revision41(m)?.special?.sel),sel=(sel0&&!(instante(m)>Date.now())?sel0:null)||((pendienteCuotas41(m)||instante(m)>Date.now())?V39APP.seleccionUEFA(ver.lista,x=>estadoCuota41(precioCuota41(m,x.t,x.k))):ver.sel);const tabs=V39APP.pestanasUEFA({...ver,sel,cuotaCaptura:ver===rc?rc.captura:revision41(m)?.quote},m.h,m.a,real,card,(S,res)=>reyTop21(S,m.h,m.a,res,"Solo mercados validados en Europa."));
   T={resumen:["Resumen",tabs.resumen],equipos:["Equipos",null],alineaciones:["Alineaciones",""],tendencias:["Tendencias",null],goles:["Goles",tabs.goles],corners:["Córners",tabs.corners],tarjetas:["Tarjetas",tabs.tarjetas],tiros:["Tiros y faltas",tabs.tiros]};
   for(const k of ["goles","corners","tarjetas","tiros"])if(!T[k][1])delete T[k];
  }else T={resumen:["Resumen",card("Sin pronóstico guardado","",`<p class="sub">Este partido no tiene previa guardada antes del inicio. El modelo europeo se actualiza con cada partido y no puede reconstruir un pronóstico sin usar información posterior, así que no se muestra ninguno.</p>`+(real?`<p>Resultado: <b class="marcador381">${real.hg}-${real.ag}</b></p>`:""))],equipos:["Equipos",null],alineaciones:["Alineaciones",""],tendencias:["Tendencias",null]};
@@ -1609,7 +1609,7 @@ function previaColectiva393(m,motor,rows){
  pool[m.code]=rows;
  const key=m.key,h=m.h,a=m.a,code=m.code,t=m.t,kick=instante(m),s=inferredSeason35(code,t);
  return new Promise((resolve,reject)=>{
-  const w=new Worker("audit34.js?v=4128");
+  const w=new Worker("audit34.js?v=4129");
   const termina=(fn,x)=>{clearTimeout(timer);w.terminate();fn(x)};
   const timer=setTimeout(()=>termina(reject,Error("Tiempo agotado")),180e3);
   w.onmessage=({data})=>{if(data.previa)termina(resolve,data.previa[0]?.s||null);else if(data.fatal)termina(reject,Error(data.fatal))};
@@ -2229,7 +2229,7 @@ function hoy381(){
  return out}
 function trabajo381(msg){
  return new Promise((resolve,reject)=>{
-  try{if(!w381)w381=new Worker("audit34.js?v=4128")}catch(e){return reject(e)}
+  try{if(!w381)w381=new Worker("audit34.js?v=4129")}catch(e){return reject(e)}
   const id=++pide381,t=setTimeout(()=>{w381.terminate();w381=null;reject(new Error("tiempo agotado"))},300e3);
   w381.onmessage=({data})=>{if((data.previa||data.pred381)&&data.id===id){clearTimeout(t);resolve(data.previa||data.pred381)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   w381.onerror=e=>{clearTimeout(t);w381=null;reject(new Error(e.message||"worker"))};
@@ -3273,7 +3273,7 @@ function fija22(H,A,t5,rey,top,fi,lh,la,parametros){
  const existing=buscaFija(m.code,m);
  if(existing){if(RR&&replay)anota(existing,CAND,RR);return}
  if(!previaReal(m)||!P.length||P.some(r=>r.t>=m.t))return;
- const rec=c=>[c[0],c[1],c[2]],s={key:version34()+"|"+m.key,motor:version34(),parametros,captura:quote34,candidatos:CAND.map(c=>[...rec(c),c[4]]),code:m.code,at:Date.now(),od:ODDS?{...ODDS}:null,sa:sAct,
+ const rec=c=>[c[0],c[1],c[2]],s={key:version34()+"|"+m.key,motor:version34(),sel:4129,parametros,captura:quote34,candidatos:CAND.map(c=>[...rec(c),c[4]]),code:m.code,at:Date.now(),od:ODDS?{...ODDS}:null,sa:sAct,
  m:{h:H,a:A,t:m.t,tm:m.tm,kick:m.kick,pid:m.pid,hid:m.hid,aid:m.aid,code:m.code},fi,
  rey:rey?rec(rey.c):null,val:rey?.val,mo:rey?.mo,t5:t5.map(x=>rec(x.c)),top:top.map(rec),lh,la,
  lista:calcPartido(m.code,m)};
@@ -3392,7 +3392,7 @@ async function mostrarCopa13(m,keep){
  if(!o&&!out?.ok){fichaSinModelo392(m,{copa:true,copa13:true});$("res").insertAdjacentHTML("afterbegin",card("Historial que falta","Ni las ligas cargadas ni el historial manual tienen datos suficientes y recientes de este equipo.",`<ul class="lst">${[out?.h,out?.a].filter(Boolean).map(x=>`<li><span>${esc(x.name||"")}</span><span>${esc(x.ok?x.n+" partidos disponibles":x.reason||"Sin historial")}</span></li>`).join("")}</ul>`));return}
  if(!o)o=await originalCopa14(m,out);
  if(!vivo())return;
- const L=o?.lista||out.lista,S=(revision41(m)?.special?.sel&&!(instante(m)>Date.now()&&selCon12_21(revision41(m).special.sel))?revision41(m).special.sel:null)||(pendienteCuotas41(m)?COPAS15.seleccion(L,x=>estadoCuota41(precioCuota41(m,x.t,x.k))):(o?.sel||out.sel)),lh=o?o.lh:out.p.lh,la=o?o.la:out.p.la,hist=o?o.historial:[out.h,out.a];
+ const L=o?.lista||out.lista,S=(revision41(m)?.special?.sel&&!(instante(m)>Date.now())?revision41(m).special.sel:null)||((pendienteCuotas41(m)||instante(m)>Date.now())?COPAS15.seleccion(L,x=>estadoCuota41(precioCuota41(m,x.t,x.k))):(o?.sel||out.sel)),lh=o?o.lh:out.p.lh,la=o?o.la:out.p.la,hist=o?o.historial:[out.h,out.a];
  const P=k=>L.find(x=>x.k===k)?.p,r90=await real90Copa14(m).catch(()=>null);if(!vivo())return;
  const mk=x=>{if(!r90)return"";const v=V39APP.resuelveUEFA(x.k,r90);return v==null?"":v?' <span class="ok382"><b>✓</b></span>':' <span class="ko382"><b>✗</b></span>'};
  const realQ=x=>{const v=cuotaDe41(revision41(m)?.quote,x.t,x.k,m);return v?" · real "+v.toFixed(2):""};
@@ -3415,7 +3415,7 @@ function mostrar(m,keep=false,soloLocal=false){
  if(DIN392[m.code]||m.code==="EC"){const s=suficiente392(m.code,m);if(!s.ok)return fichaSinModelo392(m,s)}
  const pos=window.scrollY,tab=TAB;
  const c=m.code,real=real22(m),previa=previaReal(m),anterior=P,oldSeason=sAct,oldBT=BT;
- seleccion=m;ULT=null;const fija=revisionMotor41(m)?.s||(!previa?buscaFija(c,m):null);replay=fija&&Array.isArray(fija.top)&&Array.isArray(fija.t5)&&!(instante(m)>Date.now()&&con12_21(fija))?fija:null;
+ seleccion=m;ULT=null;const fija=revisionMotor41(m)?.s||(!previa?buscaFija(c,m):null);replay=fija&&Array.isArray(fija.top)&&Array.isArray(fija.t5)&&!(instante(m)>Date.now()&&(con12_21(fija)||fija.sel!==4129))?fija:null; // R22: previa pendiente guardada con reglas anteriores → se recalcula (la guardada no se borra)
  statsOnly34=!previa;inputs34(m.key,instante(m));if(replay)quote34=replay.captura||null;if(previa&&(!opt34||!quote34))ODDS=m.od||null;
  if(!keep){TAB="resumen";TEQ381="h";RG=FORMA==="u5"?"5":FORMA==="u10"?"10":"temp"} // R21: mismo periodo que la forma de la pantalla principal
  try{
@@ -3783,7 +3783,7 @@ function revisionMotor41(m){const r=revision41(m);return r&&(r.motor===version34
 function cuotaDe41(q,t,id,m){return q?.prices?.[mercado33(t,id,m.h,m.a)]||null}
 async function leeApiLocal41(op,id){const k=op+"/"+id,x=cacheAPI.get(k)||await disco("datos","get",k);return x?.data||null}
 async function workerSync41(code,L,engine,on41){
- const w=new Worker("audit34.js?v=4128"),rows=CACHE[code]||[];
+ const w=new Worker("audit34.js?v=4129"),rows=CACHE[code]||[];
  return new Promise((resolve,reject)=>{
   const finish=(fn,v)=>{clearTimeout(timer);w.terminate();fn(v)};
   const timer=setTimeout(()=>finish(reject,Error("Tiempo de cálculo")),180000);
@@ -4111,7 +4111,7 @@ $("go34").onclick=async()=>{
   let crear41=null;if(v38e&&codes.some(c=>V41.CINCO.has(c))){$("msg34").textContent="Cargando el historial de jugadores…";await V41listo();const hh=await V41hist();if(hh)crear41={hist:hh,pos:V41._H.pos,jug:V41._S.jug,cfg:V39APP.cfgCrear()}}
   const nombres34=[0,1,2,3,4,5,6,7].map(i=>i===7?"V38 Híbrido adaptativo":V35.names[i]).concat(["V41 TEST"]);
   const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines,modo,hist38:v38e?V38.historial():null,crear41,nombres:Object.fromEntries(LIGAS)},pool:CACHE,queue,names:nombres34,
-   newWorker:()=>new Worker("audit34.js?v=4128"),hidden:()=>document.hidden,
+   newWorker:()=>new Worker("audit34.js?v=4129"),hidden:()=>document.hidden,
    store:store36(),partMB:400,
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;
@@ -4153,7 +4153,7 @@ const difiere38=(a,b)=>{const n=x=>x==null?[]:Array.isArray(x)?x:[x];
 let w38=null,pide38=0;
 function trabajo38(code,rows,ids){
  return new Promise((resolve,reject)=>{
-  try{if(!w38)w38=new Worker("audit34.js?v=4128")}catch(e){return reject(e)}
+  try{if(!w38)w38=new Worker("audit34.js?v=4129")}catch(e){return reject(e)}
   const id=++pide38;
   const base=H38.hechos;
   w38.onmessage=({data})=>{if(data.base38progreso){H38.hechos=base+data.hechos;return}if(data.base38&&data.id===id){H38.hechos=base+ids.length;resolve(data.base38)}else if(data.fatal)reject(new Error(data.fatal))};
@@ -4281,7 +4281,7 @@ function calculaPrevia37(m,on41=V41.on){
 let worker37=null,pide37=0;
 function previasWorker37(code,fixtures,on41=V41.on){
  return new Promise((resolve,reject)=>{
-  try{if(!worker37)worker37=new Worker("audit34.js?v=4128")}catch(e){return reject(e)}
+  try{if(!worker37)worker37=new Worker("audit34.js?v=4129")}catch(e){return reject(e)}
   const id=++pide37,rows=CACHE[code]||[],t=setTimeout(()=>{worker37.terminate();worker37=null;reject(new Error("tiempo agotado"))},180e3);
   worker37.onmessage=({data})=>{if(data.previa&&data.id===id){clearTimeout(t);resolve(data.previa)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   worker37.onerror=e=>{clearTimeout(t);worker37=null;reject(new Error(e.message||"worker"))};

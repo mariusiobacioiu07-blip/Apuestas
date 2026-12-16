@@ -88,7 +88,7 @@ function seleccion(L,precio){
  const E=typeof precio==="function"?precio:()=>"NO_HAY",ok=x=>x.k!=="12",por=(a,b)=>b.p-a.p;
  const fk=x=>/^(1|X|2|1X|X2|12)$/.test(x.k)?x.fam+"|"+x.k:x.fam+String(x.k)[0];
  const real=L.filter(x=>ok(x)&&x.p>=0.70&&E(x)==="SI").map(x=>({...x,real:true})).sort(por);
- const teor=L.filter(x=>ok(x)&&x.p>=0.70&&x.p<=0.93&&1/x.p>=1.18-1e-9).map(x=>({...x,real:false})).sort(por);
+ const teor=L.filter(x=>ok(x)&&x.p>=0.70&&x.p<=0.93&&1/x.p>=1.18-1e-9&&E(x)!=="NO_MIN").map(x=>({...x,real:false})).sort(por);
  const vistas=new Set(),top=[],add=(x,n)=>{if(top.length>=n||vistas.has(fk(x)))return;vistas.add(fk(x));top.push(x)};
  const sinReal=teor.filter(x=>E(x)==="NO_HAY"); // en Rey y puestos 1–3 la teórica solo si no hay cuota real
  for(const x of real)add(x,3);for(const x of sinReal)add(x,3);for(const x of teor)add(x,5);

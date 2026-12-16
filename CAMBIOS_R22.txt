@@ -1,0 +1,15 @@
+V41 TEST · R22 (versión 4129) · 16/12/2026 · acumulativa sobre R21 (4128)
+
+Correcciones (no cambia ninguna probabilidad; motor idéntico):
+1. Previas guardadas antes de la 4129 (por ejemplo, las de esta mañana): si el partido aún no ha empezado,
+   la Apuesta Rey y el Top 5 se recalculan con las reglas actuales (mínimo 70 %, puestos 4 y 5 teóricos).
+   Lo mismo en Europa y copas. La previa original no se borra y los partidos ya empezados no se modifican.
+2. Si un mercado tiene cuota real por debajo de 1,18, ya no puede entrar por la vía teórica
+   (antes podía aparecer en los puestos 4–5 con, por ejemplo, 1,15). Vale para ligas, Europa y copas.
+3. Los puestos 4 y 5 de una previa guardada vuelven a mostrar «Cuota teórica · selección por modelo».
+
+Comprobación con el código real (705 partidos de las 5 grandes, 15/08–14/12/2026):
+- Apuesta Rey idéntica en los 705.
+- Top 5 con 5 selecciones en los 705. Cambia en 141 partidos: los que tenían una cuota real menor de 1,18 en el Top 5 (ahora 0).
+- Ninguna selección por debajo del 70 %.
+Versión de recursos: ?v=4129 · copas15 ?v=1529 · caché pronosticos-v4129.
