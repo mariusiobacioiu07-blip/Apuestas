@@ -3,3 +3,7 @@ R21 (16/12/2026) · Identidad central de equipos y encuentros + asociación de c
 - index.html: calendario y fusión sin duplicados (AEK/AEK Athens), resultados deduplicados en memoria, estadísticas de ficha = pantalla principal, alias en previas/revisiones/Predicciones.
 - cuotas41.js: más competiciones y copas en The Odds API, línea 1,5 (alternate_totals) y team_totals, API-Football por competición.
 - copas15.js: sin cuota real no hay selección. Motor sin cambios. Historial intacto.
+Revisión completa (10:45): los cálculos en segundo plano reciben las cuotas ya combinadas por alias; límite local de SharpAPI 30/día (su plan gratuito admite 12/min).
+Diseño (10:50): Rey y Top 5 de UEFA (Champions, Europa, Conference) y copas con el mismo diseño que las ligas: corona, Justa/Mínima 1,18, casa y cuota real, porcentaje y desplegable con VE.
+Identidad por club (10:55): cada club tiene un identificador (competición|club); los nombres de cada proveedor se asocian a él al primer encuentro acreditado y se reconocen después directamente. Ciudades y palabras genéricas no identifican (Real Madrid ≠ Atlético Madrid; Barcelona ≠ Espanyol). Traducciones de ciudades (København = Copenhagen…). Rival anclado: un club con nombre propio no juega dos partidos a la vez.
+Cuota teórica (10:55): sin cuota real tras las rondas, Rey, Top 5, Predicciones, UEFA y copas usan la teórica (1/p) con mínimo 1,18; Cuotas altas, 1,60. Si hay cuota real, manda la real. Se indica «teórica» en cada selección.

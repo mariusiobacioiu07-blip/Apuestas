@@ -1,4 +1,4 @@
-importScripts("identidad21.js?v=4121","cuotas41.js?v=4121","v41.js?v=4103","v39_modulos.js?v=4101","v39app.js?v=4105","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4105","pako_deflate.min.js","zip36.js?v=363");
+importScripts("identidad21.js?v=4122","cuotas41.js?v=4122","v41.js?v=4103","v39_modulos.js?v=4101","v39app.js?v=4122","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4122","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
@@ -57,7 +57,7 @@ function forecast35(code,t,s,H,A,base){
 const version34=()=>motor35>=2?V35.names[motor35]:ref33?"v33-sin-filtro":opt34?"optimizado-34.2":"original-34.2";
 const min342=1.18;let backtestCuotas41=false;
 const priceOrFair34=(p,q)=>Number.isFinite(q)&&q>1?q:(p>0&&p<=1?1/p:null);
-const valid34=(p,q)=>Number.isFinite(q)&&q>=min342;
+const valid34=(p,q)=>Number.isFinite(q)?q>=min342:(p>0&&1/p>=min342-1e-9); // R21: sin cuota real se usa la teórica (1/p)
 const offers34=new Map(),fixed34=new Map();
 function market34(key,q=quote34){
  const a=q?.prices||{},[g,v]=key.split("|");

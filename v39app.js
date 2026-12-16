@@ -130,7 +130,7 @@ async function previsionUEFAArchivo(H,A,code,dia){
 }
 // Selección con las mismas reglas que V38: Top 5 entre 62 % y 93 % con cuota justa ≥ 1,20; Rey ≥ 66 %. SOLO mercados validados.
 function seleccionUEFA(lista,precio){
- const val=lista.filter(x=>x.estado==="validado"&&x.p>=0.62&&x.p<=0.93&&typeof precio==="function"&&precio(x)>=1.18).sort((a,b)=>b.p-a.p);
+ const val=lista.filter(x=>x.estado==="validado"&&x.p>=0.62&&x.p<=0.93&&((typeof precio==="function"&&precio(x))||1/x.p)>=1.18-1e-9).sort((a,b)=>b.p-a.p);
  const vistas=new Set(),top=[];for(const x of val){if(vistas.has(x.fam+x.k[0]))continue;vistas.add(x.fam+x.k[0]);top.push(x);if(top.length===5)break}
  const rey=val.find(x=>x.p>=0.66)||null;return {rey,top};
 }
@@ -152,7 +152,7 @@ function resuelveUEFA(k,r){
 }
 const marca=o=>o==null?"":o?' <span class="ok382"><b>✓</b></span>':' <span class="ko382"><b>✗</b></span>';
 // Contenido de las pestañas de una ficha UEFA (V39). version: {at, fuente, motor, lista, rey, top} guardada o calculada ahora.
-function pestanasUEFA(v,H,A,real,card){
+function pestanasUEFA(v,H,A,real,card,estilo){
  const L=v.lista,E=k=>L.find(x=>x.k===k),res=x=>real?marca(resuelveUEFA(x.k,real)):"";
  const realQ=x=>{const q=v.cuotaCaptura?.prices?.[globalThis.Cuotas41?.marketKey(x.t,x.k,H,A)];return q?" · real "+q.toFixed(2):""};
  const fila=x=>`<li><span>${esc(x.t)}</span><span class="dim" style="text-align:right"><b>${pct(x.p)}</b> · justa ${cuota(x.p)}${realQ(x)}${res(x)}${x.estado==="informativo"?'<br><small>Informativo · no fiable como pronóstico</small>':""}</span></li>`;
@@ -160,10 +160,10 @@ function pestanasUEFA(v,H,A,real,card){
   return card(tit,"Probabilidades del modelo europeo V39. «Informativo» = mejora frente a la media, pero su calibración se desvía más de 5 puntos: no se usa en la Rey ni en el Top 5.",`<ul class="lst">${ls.map(fila).join("")}</ul>`)};
  const {rey,top}=v.sel||seleccionUEFA(L);
  const reyH=rey?`<div class="rey"><div class="rk">La apuesta rey</div><div class="rt">${esc(rey.t)}${res(rey)}</div><p class="rp">${pct(rey.p)} · cuota justa ${cuota(rey.p)}${realQ(rey)} · solo mercados validados en Europa</p></div>`
-  :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado validado llega al 66 % con cuota real previa de al menos 1,18.</p></div>`;
+  :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado validado llega al 66 % con cuota de al menos 1,18 (real o, si falta, teórica).</p></div>`;
  const topH=`<div class="rotulo">Top 5 <small>Solo mercados validados en Europa</small></div>${top.length?`<ol class="t5">${top.map(x=>`<li><div class="t5h"><b>${esc(x.t)}</b>${res(x)}</div><span class="precio">Justa ${cuota(x.p)}${realQ(x)}</span><strong>${pct(x.p)}</strong></li>`).join("")}</ol>`:'<p class="mute">Ningún mercado validado entre 62 % y 93 %.</p>'}`;
  const desc=ESTADO().descartado.map(esc).join(", ");
- const resumen=card("Pronósticos V39 · Europa",`Calculado ${fmtF(v.at)} · ${esc(v.motor)} · alineación: ${esc(v.fuente)}${v.version==="recalculado"?" · <b>versión recalculada</b>":" · <b>versión original</b>"}`,reyH+topH)
+ const resumen=card("Pronósticos V39 · Europa",`Calculado ${fmtF(v.at)} · ${esc(v.motor)} · alineación: ${esc(v.fuente)}${v.version==="recalculado"?" · <b>versión recalculada</b>":" · <b>versión original</b>"}`,(typeof estilo==="function"?estilo({rey,top},res):reyH+topH))
   +card("Mercados no ofrecidos","",`<p class="sub" style="margin:0">Sin mejora demostrada en partidos europeos: ${desc}. No se muestran como pronóstico.</p>`);
  return {resumen,goles:bloque("goles","Goles"),corners:bloque("corners","Córners"),tarjetas:bloque("tarjetas","Tarjetas"),tiros:bloque("tiros","Remates y tiros a puerta")+bloque("faltas","Faltas")};
 }
