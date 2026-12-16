@@ -1,0 +1,5 @@
+R21 (16/12/2026) · Identidad central de equipos y encuentros + asociación de cuotas.
+- identidad21.js (nuevo): equivalencias acreditadas, comparación con rival y hora, alias de claves y cuotas combinadas.
+- index.html: calendario y fusión sin duplicados (AEK/AEK Athens), resultados deduplicados en memoria, estadísticas de ficha = pantalla principal, alias en previas/revisiones/Predicciones.
+- cuotas41.js: más competiciones y copas en The Odds API, línea 1,5 (alternate_totals) y team_totals, API-Football por competición.
+- copas15.js: sin cuota real no hay selección. Motor sin cambios. Historial intacto.

@@ -14,7 +14,12 @@ const ls={get(k,d){try{const x=JSON.parse(localStorage.getItem(k));return x==nul
 const valid=n=>Number.isFinite(n)&&n>1&&n<=1000;
 const lineStr=n=>String(n).replace(".",",");
 const isHalf=n=>Number.isFinite(n)&&n>=.5&&n%1===.5;
-const oddsMap={SP1:"soccer_spain_la_liga",SP2:"soccer_spain_segunda_division",E0:"soccer_epl",E1:"soccer_efl_champ",E2:"soccer_england_league1",E3:"soccer_england_league2",EC:"soccer_england_national_league",I1:"soccer_italy_serie_a",I2:"soccer_italy_serie_b",D1:"soccer_germany_bundesliga",D2:"soccer_germany_bundesliga2",F1:"soccer_france_ligue_one",F2:"soccer_france_ligue_two",N1:"soccer_netherlands_eredivisie",P1:"soccer_portugal_primeira_liga",B1:"soccer_belgium_first_div",T1:"soccer_turkey_super_league",SC0:"soccer_spl",UCL:"soccer_uefa_champs_league",UEL:"soccer_uefa_europa_league",UECL:"soccer_uefa_europa_conference_league",USA:"soccer_usa_mls",MLS:"soccer_usa_mls",AUT:"soccer_austria_bundesliga",DNK:"soccer_denmark_superliga"};
+const oddsMap={SP1:"soccer_spain_la_liga",SP2:"soccer_spain_segunda_division",E0:"soccer_epl",E1:"soccer_efl_champ",E2:"soccer_england_league1",E3:"soccer_england_league2",EC:"soccer_england_national_league",I1:"soccer_italy_serie_a",I2:"soccer_italy_serie_b",D1:"soccer_germany_bundesliga",D2:"soccer_germany_bundesliga2",F1:"soccer_france_ligue_one",F2:"soccer_france_ligue_two",N1:"soccer_netherlands_eredivisie",P1:"soccer_portugal_primeira_liga",B1:"soccer_belgium_first_div",T1:"soccer_turkey_super_league",SC0:"soccer_spl",UCL:"soccer_uefa_champs_league",UEL:"soccer_uefa_europa_league",UECL:"soccer_uefa_europa_conference_league",USA:"soccer_usa_mls",MLS:"soccer_usa_mls",AUT:"soccer_austria_bundesliga",DNK:"soccer_denmark_superliga",
+ G1:"soccer_greece_super_league",POL:"soccer_poland_ekstraklasa",SWZ:"soccer_switzerland_superleague",NOR:"soccer_norway_eliteserien",SWE:"soccer_sweden_allsvenskan",FIN:"soccer_finland_veikkausliiga",IRL:"soccer_league_of_ireland",RUS:"soccer_russia_premier_league",
+ MEX:"soccer_mexico_ligamx",ARG:"soccer_argentina_primera_division",BRA:"soccer_brazil_campeonato",CHL:"soccer_chile_campeonato",JPN:"soccer_japan_j_league",AUS:"soccer_australia_aleague"}
+// R21: API-Football por competición (una consulta trae todos sus partidos del día con todos los mercados).
+const afLeague={UCL:2,UEL:3,UECL:848,SP1:140,SP2:141,E0:39,E1:40,I1:135,I2:136,D1:78,D2:79,F1:61,F2:62,N1:88,P1:94,B1:144,T1:203,G1:197,SC0:179,POL:106,SWZ:207,AUT:218,DNK:119,ROU:283,RUS:235};
+let CTX41=null;const oddsKey=c=>oddsMap[c]||CTX41?.oddsKey?.(c)||null;;
 const sharpMap={SP1:"spain_-_la_liga",SP2:"spain_-_la_liga_2",E0:"england_-_premier_league",E1:"england_-_championship",I1:"italy_-_serie_a",I2:"italy_-_serie_b",D1:"germany_-_bundesliga",D2:"germany_-_bundesliga_2",F1:"france_-_ligue_1",F2:"france_-_ligue_2",N1:"netherlands_-_eredivisie",P1:"portugal_-_primeira_liga",AUT:"austria_-_bundesliga",DNK:"denmark_-_superliga",AUS:"australia_-_a-league",JPN:"japan_-_j1_league",UCL:"uefa_-_champions_league",UEL:"uefa_-_europa_league",UECL:"uefa_-_europa_conference_league"};
 const sgoMap={UCL:"UEFA_CHAMPIONS_LEAGUE",USA:"MLS",MLS:"MLS"};
 const rundMap={SP1:14,E0:11,I1:15,F1:12,D1:13,UCL:16,USA:10,MLS:10};
@@ -86,7 +91,7 @@ function bestQuote(m,all,at,old,final,requireNew=false){const g={},prices={...(o
  return {key:m.key,kick:m.kick,at,fdAt:old?.fdAt,source:"Multiproveedor · previa",prices,origen,references:[...new Map([...(old?.references||[]),...references].map(r=>[[r.p,r.book,r.market,r.player,r.selection,r.line,r.period].join("|"),r])).values()].slice(-500),final:!!final};
 }
 class Manager{
- constructor(ctx){this.ctx=ctx;this.busy=false;this.cfg=ls.get("cuotas41.cfg",{});this.keys=ls.get("cuotas41.keys",null);if(!this.keys){const d=ls.get("cuotasdiag.keys.v2",{});this.keys={};for(const p of Object.keys(names))if(p!=="af"&&typeof d[p]==="string")this.keys[p]=d[p];ls.put("cuotas41.keys",this.keys)}this.state=ls.get("cuotas41.state",{ledger:{},coverage:{},matches:{},events:{}});this.state.ledger||={};this.state.coverage||={};this.state.matches||={};this.state.events||={};this.state.af||={};this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};this.meta=SEED.papi||{};this.afKey="";this.dirty=false;}
+ constructor(ctx){this.ctx=ctx;CTX41=ctx;this.busy=false;this.cfg=ls.get("cuotas41.cfg",{});this.keys=ls.get("cuotas41.keys",null);if(!this.keys){const d=ls.get("cuotasdiag.keys.v2",{});this.keys={};for(const p of Object.keys(names))if(p!=="af"&&typeof d[p]==="string")this.keys[p]=d[p];ls.put("cuotas41.keys",this.keys)}this.state=ls.get("cuotas41.state",{ledger:{},coverage:{},matches:{},events:{}});this.state.ledger||={};this.state.coverage||={};this.state.matches||={};this.state.events||={};this.state.af||={};this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};this.meta=SEED.papi||{};this.afKey="";this.dirty=false;}
  enabled(p){return !!this.cfg[p]&&!!(p==="af"?this.afKey:this.keys[p])}
  save(){return ls.put("cuotas41.state",this.state)}
  set(p,key,on){if(p!=="af"){if(key===null)delete this.keys[p];else if(key)this.keys[p]=key;if(!ls.put("cuotas41.keys",this.keys))return false;}this.cfg[p]=!!on;if(!ls.put("cuotas41.cfg",this.cfg))return false;return true}
@@ -133,7 +138,7 @@ class Manager{
   if(manualKey){const st=this.state.matches[manualKey];if(st.manualAt&&t-st.manualAt<MIN)return {status:"cooldown",updated};st.manualAt=t;if(!this.save())return {status:"sync_failed",updated};}
   for(const m of due)want.set(m.key,stage(m,this.state.matches[m.key]||{},t)||3);
   // Metadata balance endpoints not attached to any ficha. Only when enabled and any match is due.
-  for(const [p,path] of [["af","/status"],["odds","/v4/sports"],["sgo","/v2/account/usage"],["papi","/v4/account"]]){const l=this.ledger(p,t);const relevant=due.some(m=>p==="af"?[utc(t),utc(t+DAY)].includes(utc(m.kick)):p==="odds"?!!oddsMap[m.code]:p==="sgo"?!!sgoMap[m.code]:m.kick<=t+2*DAY);if(relevant&&this.enabled(p)&&l.checkDay!==utc(t)){l.checkDay=utc(t);this.save();await this.call(p,path,p==="odds"?0:p==="sgo"?4:1,t,{status:true});}}
+  for(const [p,path] of [["af","/status"],["odds","/v4/sports"],["sgo","/v2/account/usage"],["papi","/v4/account"]]){const l=this.ledger(p,t);const relevant=due.some(m=>p==="af"?[utc(t),utc(t+DAY)].includes(utc(m.kick)):p==="odds"?!!oddsKey(m.code):p==="sgo"?!!sgoMap[m.code]:m.kick<=t+2*DAY);if(relevant&&this.enabled(p)&&l.checkDay!==utc(t)){l.checkDay=utc(t);this.save();await this.call(p,path,p==="odds"?0:p==="sgo"?4:1,t,{status:true});}}
   const same=(a,b)=>this.ctx.same(a,b);
   const find=e=>{if(!e?.ts)return null;const at=Date.parse(e.ts),L=due.filter(m=>Math.abs(at-m.kick)<=15*MIN&&same(m.h,e.home)&&same(m.a,e.away)&&m.kick>this.ctx.now()&&this.ctx.live(m));return L.length===1?L[0]:null};
   const known=(d,p)=>A.list(d).filter(x=>p!=="af"||!x.fixture?.status?.short||x.fixture.status.short==="NS").map(x=>A.event(x)).filter(e=>e&&e.ts);
@@ -143,12 +148,16 @@ class Manager{
   function task(p,c,ms,path,kind,extra={}){if(ms.length)tasks.push({p,c,ms,path,kind,...extra})}
   const Q=encodeURIComponent;
   for(const [code,ms] of groups(due,m=>m.code)){
-   if(oddsMap[code]&&(!this.state.oddsSports?.length||this.state.oddsSports.includes(oddsMap[code])))task("odds",2,ms,"/v4/sports/"+oddsMap[code]+"/odds?regions=eu&markets=h2h,totals&oddsFormat=decimal","odds");
+   if(oddsKey(code)&&(!this.state.oddsSports?.length||this.state.oddsSports.includes(oddsKey(code))))task("odds",2,ms,"/v4/sports/"+oddsKey(code)+"/odds?regions=eu&markets=h2h,totals&oddsFormat=decimal","odds");
    if(sgoMap[code])task("sgo",12,ms,"/v2/events?leagueID="+sgoMap[code]+"&oddsAvailable=true&started=false&finalized=false&includeAltLines=true&limit=3","sgo");
    if(sharpMap[code])task("sharp",1,ms,"/api/v1/odds?league="+Q(sharpMap[code]),"sharp");
    if(rundMap[code])for(const [d,ss] of groups(ms,m=>utc(m.kick)))task("rund",1,ss,"/api/v2/sports/"+rundMap[code]+"/events/"+d,"rund");
   }
-  for(const [day,ms] of groups(due.filter(m=>utc(m.kick)===utc(t)||utc(m.kick)===utc(t+DAY)),m=>utc(m.kick)))task("af",2,ms,"/odds?date="+day+"&page=1","af",{day,page:1});
+  for(const [day,ms] of groups(due.filter(m=>utc(m.kick)===utc(t)||utc(m.kick)===utc(t+DAY)),m=>utc(m.kick))){
+   task("af",2,ms,"/odds?date="+day+"&page=1","af",{day,page:1});
+   // R21: las páginas por fecha mezclan todo el mundo (máx. 10); las competiciones conocidas se piden directamente.
+   for(const [code,L] of groups(ms,m=>afLeague[m.code]?m.code:null)){const d=new Date(day+"T12:00:00Z"),season=d.getUTCMonth()<6?d.getUTCFullYear()-1:d.getUTCFullYear();task("af",2,L,"/odds?league="+afLeague[code]+"&season="+season+"&date="+day+"&page=1","af",{day,page:1,league:true})}
+  }
   for(const [day,ms] of groups(due.filter(m=>["AUT","DNK","AUS"].includes(m.code)),m=>utc(m.kick)))task("soc",1,ms,"/v2.2/fixtures/?t=schedule&d="+day,"soc");
   if(due.some(m=>m.kick<=t+2*DAY))task("papi",1,due.filter(m=>m.kick<=t+2*DAY),"/v4/fixtures?sportId=10&from="+Q(new Date(t).toISOString())+"&to="+Q(new Date(Math.min(t+2*DAY,Math.max(...due.map(m=>m.kick))+MIN)).toISOString())+"&statusId=0&hasOdds=true&bookmakers=pinnacle%2Cbet365","papi");
   // Expected marginal family coverage per fraction of remaining budget. Seed and real observations, no provider priority.
@@ -157,7 +166,7 @@ class Manager{
    const s=new Set([...Object.keys(learned),...Object.keys(seed).map(k=>map[k]).filter(Boolean)]);if(!s.size){if(p==="odds")return ["1X2","Goles"];if(p==="af")return family.filter(k=>k!=="Tarjetas");if(p==="sgo")return ["1X2","Goles","Ambos marcan","Goles local","Goles visitante","Tiros","Tiros a puerta","Jugadores"];if(p==="papi"||p==="soc"||p==="rund")return ["1X2","Goles","Córners"];return ["1X2","Goles","Doble oportunidad","Ambos marcan","Córners"]}return [...s]};
   const keysCovered=m=>new Set((got.get(m.key)||[]).map(keyFor).filter(Boolean));const covered=m=>new Set([...keysCovered(m)].map(k=>k.split("|")[0].replace(/ \d+,5$/,"")));
   const standard=(f)=>f==="1X2"?["1X2|1","1X2|X","1X2|2"]:f==="Doble oportunidad"?["Doble oportunidad|1X","Doble oportunidad|X2","Doble oportunidad|12"]:f==="Ambos marcan"?["Ambos marcan|Sí","Ambos marcan|No"]:["Goles","Goles local","Goles visitante","Córners","Tiros","Tiros a puerta","Faltas"].includes(f)?(f==="Goles"?[.5,1.5,2.5,3.5,4.5]:f.startsWith("Goles")?[.5,1.5,2.5]:f==="Córners"?[7.5,8.5,9.5,10.5,11.5]:f==="Tiros a puerta"?[5.5,7.5,9.5]:[15.5,19.5,23.5]).flatMap(l=>["Más","Menos"].map(s=>f+" "+lineStr(l)+"|"+s)):[];
-  const score=x=>{let gain=0;for(const m of x.ms){const c=keysCovered(m),y=this.state.yield[x.p+"|"+m.code],f=x.kind==="odds"?["1X2","Goles"]:x.kind==="oddsExtra"?["Ambos marcan","Doble oportunidad","Córners"]:expected(x.p,m);
+  const score=x=>{let gain=0;for(const m of x.ms){const c=keysCovered(m),y=this.state.yield[x.p+"|"+m.code],f=x.kind==="odds"?["1X2","Goles"]:x.kind==="oddsExtra"?["Ambos marcan","Doble oportunidad","Córners","Goles","Goles local","Goles visitante"]:expected(x.p,m);
    const target=new Set([...f.flatMap(standard),...Object.keys(y?.h||{}).filter(k=>f.some(fam=>k.startsWith(fam)))]);for(const k of target)if(!c.has(k))gain+=(/Córners|Tiros|Faltas/.test(k)?2:1)*(y?((y.h[k]||0)+1)/(y.n+2):.5);
    if(x.kind==="af"&&!c.size)gain+=1;
   }
@@ -175,7 +184,7 @@ class Manager{
    if(x.kind==="af"){
     // API odds holds fixture id and kickoff, not team names; lookup via one allowed date page, never IDs.
     let events=this.state.events["af|"+x.day]||null;if(!events){const f=await this.call("af","/fixtures?date="+x.day,1,this.ctx.now(),{forecast:due.length});calls++;events=f?known(f,"af"):[];if(events.length)this.state.events["af|"+x.day]=events;}
-    ingest("af",A.extract("af",d,{events}));if(x.page<Number(d.paging?.total)&&x.page<10)task("af",1,x.ms,"/odds?date="+x.day+"&page="+(x.page+1),"af",{day:x.day,page:x.page+1});
+    ingest("af",A.extract("af",d,{events}));if(x.page<Number(d.paging?.total)&&x.page<10)task("af",1,x.ms,x.path.replace(/&page=\d+$/,"")+"&page="+(x.page+1),"af",{day:x.day,page:x.page+1,league:x.league});
    }else if(x.kind==="papi"){for(const e of known(d,"papi")){const m=find(e);if(m)task("papi",1,[m],"/v4/odds?fixtureId="+Q(e.id)+"&bookmakers=pinnacle%2Cbet365&language=en&verbosity=3","papiOdds",{e});}}
    else if(x.kind==="soc"){for(const e of known(d,"soc")){const m=find(e);if(m)task("soc",1,[m],"/v2.2/fixtures/?t=match_odds&id="+Q(e.id)+"&odds_format=decimal","socOdds",{e});}}
    else if(x.kind==="papiOdds")ingest("papi",A.extract("papi",d,{events:[x.e],catalog:this.meta}));
@@ -184,7 +193,7 @@ class Manager{
     if(x.kind==="oddsExtra"){const code=x.ms[0].code,old=this.state.extraMiss[code],has=rows.some(r=>keyFor(r)&&find(r.e));this.state.extraMiss[code]={at:now,n:has?0:(old&&now-old.at<DAY?old.n:0)+1};}
     ingest(x.p,rows);
     if(x.kind==="sgo"&&d.nextCursor&&x.ms.some(m=>!got.has(m.key)))task("sgo",12,x.ms,x.path.split("&cursor=")[0]+"&cursor="+Q(d.nextCursor),"sgo");
-    if(x.kind==="odds")for(const e of known(d,"odds")){const m=find(e);if(m&&x.ms.some(z=>z.key===m.key)){const c=covered(m),maps=[["btts","Ambos marcan"],["double_chance","Doble oportunidad"],["alternate_totals_corners","Córners"]].filter(q=>!c.has(q[1])).map(q=>q[0]);if(maps.length)task("odds",maps.length,[m],"/v4/sports/"+oddsMap[m.code]+"/events/"+Q(e.id)+"/odds?regions=eu&markets="+maps.join(",")+"&oddsFormat=decimal","oddsExtra");}}
+    if(x.kind==="odds")for(const e of known(d,"odds")){const m=find(e);if(m&&x.ms.some(z=>z.key===m.key)){const c=covered(m),kc=keysCovered(m),maps=[["btts","Ambos marcan"],["double_chance","Doble oportunidad"],["alternate_totals_corners","Córners"]].filter(q=>!c.has(q[1])).map(q=>q[0]);if(!kc.has("Goles 1,5|Más"))maps.unshift("alternate_totals");if(!c.has("Goles local"))maps.push("team_totals");if(maps.length)task("odds",maps.length,[m],"/v4/sports/"+oddsKey(m.code)+"/events/"+Q(e.id)+"/odds?regions=eu&markets="+maps.join(",")+"&oddsFormat=decimal","oddsExtra");}}
    }
   }
   const batch=[];

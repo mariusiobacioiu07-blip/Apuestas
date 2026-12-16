@@ -83,7 +83,7 @@ function lista(p,H,A){const r=p['1X2'];
   ["Local +0.5",p.local_marca],["Local +1.5",p.local_2],["Visitante +0.5",p.visitante_marca],["Visitante +1.5",p.visitante_2]].map(([k,v])=>({k,t:nombre(k,H,A),p:v,fam:'goles',estado:'copa'}))}
 // Mismos umbrales que la Rey y el Top 5 europeos: Top 5 entre 62 % y 93 % con justa ≥ 1,20 (un mercado por familia y raíz); Rey ≥ 66 %.
 function seleccion(L,precio){
- const val=L.filter(x=>x.p>=0.62&&x.p<=0.93&&(typeof precio==="function"?precio(x)>=1.18:1/x.p>=1.20)).sort((a,b)=>b.p-a.p);
+ const val=L.filter(x=>x.p>=0.62&&x.p<=0.93&&typeof precio==="function"&&precio(x)>=1.18) // R21: sin cuota real no hay selección.sort((a,b)=>b.p-a.p);
  const vistas=new Set(),top=[];for(const x of val){if(vistas.has(x.fam+x.k[0]))continue;vistas.add(x.fam+x.k[0]);top.push(x);if(top.length===5)break}
  return {rey:val.find(x=>x.p>=0.66)||null,top};
 }

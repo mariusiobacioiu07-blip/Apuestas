@@ -698,9 +698,10 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 .ca-mod details.ca-x>summary{min-height:0;margin:0;padding:2px 0;font-size:12px;line-height:1.2}
 .ca-mod .ca-x h4{margin:6px 0 3px;font-size:12px}
 </style>
-<script src="cuotas41-seed.js?v=4105"></script>
-<script src="cuotas41-adapt.js?v=4105"></script>
-<script src="cuotas41.js?v=4105"></script>
+<script src="identidad21.js?v=4121"></script>
+<script src="cuotas41-seed.js?v=4121"></script>
+<script src="cuotas41-adapt.js?v=4121"></script>
+<script src="cuotas41.js?v=4121"></script>
 <script src="v41.js?v=4103"></script>
 <script src="ajustes35.js"></script>
 <script src="motores35.js?v=4101"></script>
@@ -710,7 +711,7 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=4101"></script>
 <script src="v39_modulos.js?v=4101"></script>
-<script src="copas15.js?v=1502"></script>
+<script src="copas15.js?v=1521"></script>
 <script src="v39app.js?v=4105"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
@@ -790,7 +791,7 @@ const version34=()=>motor35>=2?V35.names[motor35]:ref33?"v33-sin-filtro":opt34?"
 const min342=1.18;let backtestCuotas41=false;
 const priceOrFair34=(p,q)=>Number.isFinite(q)&&q>1?q:(p>0&&p<=1?1/p:null);
 const valid34=(p,q)=>Number.isFinite(q)&&q>=min342;
-const offers34=new Map(),fixed34=new Map();
+const offers34=new ID21.QuoteMap(),fixed34=new Map(); // R21: lecturas combinan alias del mismo encuentro
 function market34(key,q=quote34){
  const a=q?.prices||{},[g,v]=key.split("|");
  const raw=k=>a[k]>1?1/a[k]:0;
@@ -1233,7 +1234,9 @@ function etiqueta33(t,id,h,a){
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js, evaluado aquí para usar las variables de este bloque
 
 let soloRepinta41=false;
-function pinta(soloLocal=soloRepinta41){if(!ULT)return;if(TAB==="resumen"&&revisionMotor41(seleccion)&&ULT.cuotaRev!==revisionMotor41(seleccion).at){mostrar(seleccion,true,true);return}if(!ULT.T[TAB])TAB="resumen";const[,h]=ULT.T[TAB];let eqH="";if(TAB==="equipos"||TAB==="tendencias"){const ALL=P,sa=sAct;P=ULT.P||P;sAct=ULT.sa??sa;try{eqH=TAB==="equipos"?ULT.eq():tendencias381(ULT.H,ULT.A)}finally{P=ALL;sAct=sa}}$("panel").innerHTML=TAB==="equipos"||TAB==="tendencias"?eqH:h;
+// R21 · base común de estadísticas de equipo: mismas filas y temporada que la forma de la pantalla principal (fpp).
+function base21(m){if(!m?.code||!CACHE[m.code])return null;const P0=CACHE[m.code].filter(r=>r.t<m.t);if(!P0.length)return null;return {P:P0,s:Math.max(...P0.map(r=>r.s))}}
+function pinta(soloLocal=soloRepinta41){if(!ULT)return;if(TAB==="resumen"&&revisionMotor41(seleccion)&&ULT.cuotaRev!==revisionMotor41(seleccion).at){mostrar(seleccion,true,true);return}if(!ULT.T[TAB])TAB="resumen";const[,h]=ULT.T[TAB];let eqH="";if(TAB==="equipos"||TAB==="tendencias"){const ALL=P,sa=sAct,b21=base21(seleccion);P=b21?b21.P:ULT.P||P;sAct=b21?b21.s:ULT.sa??sa;try{eqH=TAB==="equipos"?ULT.eq():tendencias381(ULT.H,ULT.A)}finally{P=ALL;sAct=sa}}$("panel").innerHTML=TAB==="equipos"||TAB==="tendencias"?eqH:h;
  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===TAB));pinta39(soloLocal)}
 /* ---------------- V39 · integración (competiciones UEFA, jugadores, alineaciones, bajas, versiones original/recalculada) ---------------- */
 V39APP.init({disco:(...a)=>disco(...a),guardaVersion:guardaVersion39,clavesVersion:clavesVersion39});
@@ -1593,7 +1596,7 @@ function previaColectiva393(m,motor,rows){
  pool[m.code]=rows;
  const key=m.key,h=m.h,a=m.a,code=m.code,t=m.t,kick=instante(m),s=inferredSeason35(code,t);
  return new Promise((resolve,reject)=>{
-  const w=new Worker("audit34.js?v=4105");
+  const w=new Worker("audit34.js?v=4121");
   const termina=(fn,x)=>{clearTimeout(timer);w.terminate();fn(x)};
   const timer=setTimeout(()=>termina(reject,Error("Tiempo agotado")),180e3);
   w.onmessage=({data})=>{if(data.previa)termina(resolve,data.previa[0]?.s||null);else if(data.fatal)termina(reject,Error(data.fatal))};
@@ -2213,7 +2216,7 @@ function hoy381(){
  return out}
 function trabajo381(msg){
  return new Promise((resolve,reject)=>{
-  try{if(!w381)w381=new Worker("audit34.js?v=4105")}catch(e){return reject(e)}
+  try{if(!w381)w381=new Worker("audit34.js?v=4121")}catch(e){return reject(e)}
   const id=++pide381,t=setTimeout(()=>{w381.terminate();w381=null;reject(new Error("tiempo agotado"))},300e3);
   w381.onmessage=({data})=>{if((data.previa||data.pred381)&&data.id===id){clearTimeout(t);resolve(data.previa||data.pred381)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   w381.onerror=e=>{clearTimeout(t);w381=null;reject(new Error(e.message||"worker"))};
@@ -2487,7 +2490,10 @@ async function listas382(sec=SEC){
  const nombre=V35.names[motor35],dias=dias382(),hoy=isoLocal(diaLocal(Date.now())),L=Object.fromEntries(sec.cats.map(([k])=>[k,[]]));let sin=0;
  firmas382(dias.filter(d=>d<hoy));
  for(const dia of dias){
-  const rec=await lee382(dia,sec),reg=rec.items.filter(x=>x.motor===nombre||sync41.get(x.key)?.special&&sync41.get(x.key)?.predMotor===x.motor&&x.cuotaRev===sync41.get(x.key)?.at);
+  const rec=await lee382(dia,sec),reg0=rec.items.filter(x=>x.motor===nombre||sync41.get(x.key)?.special&&sync41.get(x.key)?.predMotor===x.motor&&x.cuotaRev===sync41.get(x.key)?.at);
+  // R21: si el encuentro tiene entrada con su clave canónica (o se calcula hoy con ella), la del alias no se repite. Nada se borra.
+  const llaves21=new Set(reg0.map(x=>x.key));for(const d of PRED381.datos.values())if(isoLocal(d.m.t)===dia)llaves21.add(d.m.key);
+  const reg=reg0.filter(x=>{const k=ID21.canon(x.key);return k===x.key||!llaves21.has(k)});
   for(const x of reg)L[x.cat]?.push({x,src:"registrada",res:x.res,o:x.o});
   if(dia!==hoy){
    const der=deriva382(await leeDer382(dia,D382.firmas.get(dia)),sec),con=new Set(reg.map(x=>x.key));sin+=der.sin;
@@ -2775,6 +2781,7 @@ async function api22(op,id,ttl){
  pedidos.set(pk,job);try{return await job}finally{pedidos.delete(pk)}
 }
 function invalida(c){
+ VER21[c]=(VER21[c]||0)+1;
  for(const k of Object.keys(CALC))if(k.startsWith(c+"|"))delete CALC[k];
  for(const k of AJ.keys())if(k.startsWith(c+"|"))AJ.delete(k);
  if(c===$("liga").value)BT=null;
@@ -2818,13 +2825,18 @@ function calendario(c){
  const fd=ligaFD[c]||[],fix=listaFD[c]||[],ids=new Map(),nombres=new Set(),fechas=new Map();
  const indice=x=>{nombres.add(x.h);nombres.add(x.a);if(!fechas.has(x.t))fechas.set(x.t,[]);fechas.get(x.t).push(x)};
  fd.forEach(indice);fix.forEach(indice);
- for(const s of registro.values())if(s.code===c)indice(s.m);
+ // R21: los pronósticos archivados solo aportan nombres si la competición no tiene base (FD/calendario).
+ const conBase=nombres.size>0;
+ if(!conBase)for(const s of registro.values())if(s.code===c)indice(s.m);
  const normal=new Map([...nombres].map(n=>[club(n),n]));
- const cached=new Map();
+ const aprendido=ids21(c),cached=new Map();
+ // Identidad fuerte; la similitud amplia solo con rival y fecha (más abajo). Sin base se mantiene la regla anterior.
  function quien(n){
   if(cached.has(n))return cached.get(n);
-  const k=club(n),opts=normal.has(k)?[normal.get(k)]:[...nombres].filter(x=>equivalente(n,x));
-  const ret=opts.length===1?opts[0]:null;cached.set(n,ret);return ret;
+  const k=club(n);let ret=normal.has(k)?normal.get(k):null;
+  if(!ret){const o=[...nombres].filter(x=>ID21.fuerte(n,x,club));ret=o.length===1?o[0]:null}
+  if(!ret&&!conBase){const o=[...nombres].filter(x=>equivalente(n,x));ret=o.length===1?o[0]:null}
+  cached.set(n,ret);return ret;
  }
  const list=[];
  for(const raw of fuente.values()){
@@ -2832,10 +2844,16 @@ function calendario(c){
   const kick=Date.parse(raw.utc);if(!Number.isFinite(kick))continue;
   const [d,hm]=madrid.format(kick).split(" "),t=new Date(d+"T00:00:00").getTime();
   const tm=String(raw.id).startsWith("ss_")?hm:f2((+hm.slice(0,2)+23)%24)+hm.slice(2);
-  const local=quien(raw.h.name),vis=quien(raw.a.name);
-  const matches=(fechas.get(t)||[]).filter(f=>(local===f.h||vis===f.a)&&(!local||local===f.h)&&(!vis||vis===f.a));
+  let local=quien(raw.h.name),vis=quien(raw.a.name);
+  const ah=aprendido[raw.h.id],aa=aprendido[raw.a.id];
+  if(!local&&ah&&nombres.has(ah))local=ah;if(!vis&&aa&&nombres.has(aa))vis=aa;
+  // Mismo día, competición y lado: un equipo no juega dos partidos el mismo día.
+  const lado=(res,n,f)=>res?res===f:ID21.same(n,f,club);
+  let matches=(fechas.get(t)||[]).filter(f=>lado(local,raw.h.name,f.h)&&lado(vis,raw.a.name,f.a));
+  if(!matches.length)matches=(fechas.get(t)||[]).filter(f=>(local===f.h||vis===f.a)&&(!local||local===f.h)&&(!vis||vis===f.a));
   const eq=matches[0];
-  if(eq&&matches.every(x=>x.h===eq.h&&x.a===eq.a)){ids.set(raw.h.id,eq.h);ids.set(raw.a.id,eq.a)}
+  if(eq&&matches.every(x=>x.h===eq.h&&x.a===eq.a)){ids.set(raw.h.id,eq.h);ids.set(raw.a.id,eq.a);
+   if(ID21.same(raw.h.name,eq.h,club))aprende21(c,raw.h.id,eq.h);if(ID21.same(raw.a.name,eq.a,club))aprende21(c,raw.a.id,eq.a)}
   const dt=new Date(t),temporada30=(AP30[c]||DIN392[c])&&/^(\d{4})(?:[/-]\d{2,4})?$/.exec(raw.season||"");
   const s=temporada30?Number(temporada30[1]):(c==="JPN"||AM28[c]&&c!=='MEX'||['NOR','SWE','FIN','IRL'].includes(c))?dt.getFullYear():dt.getFullYear()-(dt.getMonth()<6?1:0);
   list.push({...raw,kick,t,tm,s,pid:raw.id,hid:raw.h.id,aid:raw.a.id,local,vis});
@@ -2851,8 +2869,31 @@ function calendario(c){
  }
  return out;
 }
-
-const porLiga={},moviles=new Map(),fullLeague=new Set();
+// R21 · identificadores de equipo de PitchAPI asociados a un nombre de la base, solo con encuentro acreditado.
+const IDS21="identidad21.ids";let ids21cache=null;
+function ids21(c){if(!ids21cache){try{ids21cache=JSON.parse(localStorage.getItem(IDS21)||"{}")||{}}catch{ids21cache={}}}return ids21cache[c]||(ids21cache[c]={})}
+function aprende21(c,id,n){if(!id||!n)return;const m=ids21(c);if(m[id]===n)return;m[id]=n;try{localStorage.setItem(IDS21,JSON.stringify(ids21cache))}catch{}}
+// R21 · mismo encuentro con dos nombres: mismo día y competición, un lado idéntico y el otro compatible.
+function mismoEncuentro21(a,b){
+ if(a.t!==b.t)return false;
+ const h=ID21.fuerte(a.h,b.h,club),w=ID21.fuerte(a.a,b.a,club);
+ return h&&w||h&&ID21.same(a.a,b.a,club)||w&&ID21.same(a.h,b.h,club);
+}
+// Deja una entrada por encuentro; la otra clave queda como alias. No se borra ningún registro guardado.
+function dedupe21(c,mapa,base,unir,otra=null){
+ const porDia=new Map();for(const [k,m] of mapa)(porDia.get(m.t)||porDia.set(m.t,[]).get(m.t)).push(k);
+ const nota=m=>(base.has(m.h)?2:0)+(base.has(m.a)?2:0)+(m.pid?1:0)+(m.reg21?-3:0);
+ let n=0;
+ for(const L of porDia.values()){if(L.length<2)continue;
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+   const ka=L[i],kb=L[j],a=mapa.get(ka),b=mapa.get(kb);if(!a||!b||ka===kb||!mismoEncuentro21(a,b))continue;
+   const [kk,keep,kd,drop]=nota(a)>=nota(b)?[ka,a,kb,b]:[kb,b,ka,a];
+   mapa.set(kk,unir(keep,drop));mapa.delete(kd);ID21.link(kd,kk);n++;
+   if(otra){const pd=otra.get(kd);if(pd&&!otra.has(kk)){const z={...pd,h:keep.h,a:keep.a,key:kk};otra.set(kk,z);if(pd.pid)porID.set(pd.pid,z)}}
+  }}
+ return n;
+}
+const porLiga={},moviles=new Map(),fullLeague=new Set(),DUP21={},VER21={};
 function incorporar(rows,code){
  for(const x of rows||[]){
   const c=code||CODES[x.l];if(!c||!x.h?.name||!x.a?.name||!x.id||!x.utc)continue;
@@ -2862,16 +2903,17 @@ function incorporar(rows,code){
  }
 }
 function fusion(c){
- const partidos=calendario(c),temporadaCompleta=catalogo30[c]&&fullLeague.has(c);
+ const partidos=calendario(c),temporadaCompleta=catalogo30[c]&&fullLeague.has(c),base21=new Set([...(ligaFD[c]||[]),...(listaFD[c]||[])].flatMap(r=>[r.h,r.a]));
  // Una sola fuente de resultados evita duplicados por diferencias de nombres y de huso horario.
  const historial=ligaFD[c]||[],horario=listaFD[c]||[];
  const temporada=temporadaCompleta&&partidos.size?Math.max(...Array.from(partidos.values(),m=>m.s)):0;
  const fd=temporada?historial.filter(r=>r.s===temporada-1):historial;
  const tabla=new Map(fd.map(r=>[firma(c,r),r]));
  const f=new Map(horario.filter(m=>!temporadaCompleta||partidos.has(firma(c,m))).map(m=>[firma(c,m),{...m,code:c}]));
- for(const s of registro.values())if(s.code===c&&!f.has(firma(c,s.m)))f.set(firma(c,s.m),{...s.m,code:c,od:s.od});
+ // R21: los archivados se añaden después y solo si no duplican un encuentro ya presente.
+ const reg21=new Map();for(const s of registro.values())if(s.code===c)reg21.set(firma(c,s.m),s);
  for(const [k,x] of partidos){
-  const previo=f.get(k)||{},inf=detalle.get(x.pid);
+  const previo=f.get(k)||(reg21.has(k)?{od:reg21.get(k).od}:{}),inf=detalle.get(x.pid);
   if(fin(x)||tabla.has(k)&&inf?.completo){
    const r=observado(fin(x)?x:{...x,hg:tabla.get(k).hg,ag:tabla.get(k).ag},inf);
    tabla.set(k,combinar(tabla.get(k),r));
@@ -2882,6 +2924,10 @@ function fusion(c){
   const r=tabla.get(k);
   if(!r)tabla.set(k,u.row);else if(!fin(partidos.get(k)))tabla.set(k,combinar(u.row,r));
  }
+ for(const [k,s] of reg21)if(!f.has(k)&&!tabla.has(k))f.set(k,{...s.m,code:c,od:s.od,reg21:true});
+ const unir21=(keep,drop)=>{const z={...drop,...keep,h:keep.h,a:keep.a,od:{...(drop.od||{}),...(keep.od||{})}};for(const q of ["pid","hid","aid","kick","tm","status","utc"])if(z[q]==null&&drop[q]!=null)z[q]=drop[q];delete z.reg21;return z};
+ DUP21[c]=dedupe21(c,tabla,base21,(keep,drop)=>combinar(keep,{...drop,h:keep.h,a:keep.a}),partidos)+dedupe21(c,f,base21,unir21,partidos);
+ for(const [k,x] of [...f])for(const [kt,r] of tabla)if(r.t===x.t&&k!==kt&&mismoEncuentro21(r,x)){f.delete(k);ID21.link(k,kt);DUP21[c]++;break}
  for(const k of tabla.keys())f.delete(k);
  const a=[...tabla.values()].sort((a,b)=>a.t-b.t);
  CACHE[c]=a;porLiga[c]={partidos,tabla,fx:[...f.values()]};invalida(c);
@@ -2909,7 +2955,7 @@ function revisar(c){
  if(m&&VISTA==="partido"&&m.code===c&&$("vivo22")){
   const x=enriquece(c,m);seleccion=x;
   if(x.ok&&(!m.ok||JSON.stringify(compacta(m))!==JSON.stringify(compacta(x))))mostrar(x,true);
-  else pintaDirecto();
+  else{pintaDirecto();if(ULT&&(TAB==="equipos"||TAB==="tendencias")&&VER21[c]!==ULT.v21){ULT.v21=VER21[c];pinta()}} // R21: sin muestras antiguas
  }
 }
 // V39.2 · registro de competiciones detectadas (catálogo de PitchAPI y partidos del día de ligas o copas desconocidas)
@@ -3222,9 +3268,11 @@ function buscaFija(c,m){
  const v=revisionMotor41(m);if(v?.s&&!v.special)return v.s;
  let key=version34()+"|"+firma(c,m);
  if(!registro.has(key)&&m.pid){
-  const found=[...registro.values()].find(s=>isActive34(s)&&s.m.pid===m.pid&&s.code===c&&s.m.t===m.t);
+  const pend=instante(m)>Date.now(),found=[...registro.values()].find(s=>isActive34(s)&&s.m.pid===m.pid&&s.code===c&&s.m.t===m.t&&!(pend&&ID21.canon(firma(c,s.m))!==firma(c,s.m)));
   if(found)key=found.key;
  }
+ // R21: un encuentro ya comenzado conserva la previa archivada con su nombre alternativo.
+ if(!registro.has(key)&&instante(m)<=Date.now())for(const d of ID21.dups(firma(c,m))){const k=version34()+"|"+d;if(registro.has(k)){key=k;break}}
  return registro.get(key);
 }
 // V39.2 · competición detectada sin historial suficiente: se muestra el partido y los datos disponibles, sin probabilidades
@@ -3715,12 +3763,12 @@ panel29.onclose=()=>termina29(true);
 // Cada revisión se guarda junto a la cuota y a las selecciones, sin sobrescribir las capturas anteriores.
 const sync41=new Map(),manualEstado41=new Map();
 function pendienteCuotas41(m){return !!m&&previaReal(m)&&diaES(instante(m))>=diaES(Date.now())}
-function revision41(m){return m&&sync41.get(m.key)||null}
+function revision41(m){if(!m)return null;const r=sync41.get(m.key);if(r||instante(m)>Date.now())return r||null;for(const d of ID21.dups(m.key))if(sync41.has(d))return sync41.get(d);return null} // R21: alias solo tras el inicio
 function revisionMotor41(m){const r=revision41(m);return r&&(r.motor===version34()||r.special)?r:null}
 function cuotaDe41(q,t,id,m){return q?.prices?.[mercado33(t,id,m.h,m.a)]||null}
 async function leeApiLocal41(op,id){const k=op+"/"+id,x=cacheAPI.get(k)||await disco("datos","get",k);return x?.data||null}
 async function workerSync41(code,L,engine,on41){
- const w=new Worker("audit34.js?v=4105"),rows=CACHE[code]||[];
+ const w=new Worker("audit34.js?v=4121"),rows=CACHE[code]||[];
  return new Promise((resolve,reject)=>{
   const finish=(fn,v)=>{clearTimeout(timer);w.terminate();fn(v)};
   const timer=setTimeout(()=>finish(reject,Error("Tiempo de cálculo")),180000);
@@ -3819,10 +3867,11 @@ async function sincronizaLote41(batch){
  return out;
 }
 
+const COPAS_ODDS21={ss_l2u:"soccer_fa_cup",ss_l2v:"soccer_england_efl_cup",ss_l6r:"soccer_spain_copa_del_rey",ss_l3h:"soccer_germany_dfb_pokal",ss_l49:"soccer_italy_coppa_italia",ss_l3b:"soccer_france_coupe_de_france"};
 const public41=new Map(),cuotaManager41=new Cuotas41.Manager({
  now:()=>Date.now(), visible:()=>!document.hidden&&navigator.onLine!==false,
  sleep:ms=>new Promise(r=>setTimeout(r,ms)),
- same:(a,b)=>club(a)===club(b),live:m=>pendienteCuotas41(enriquece(m.raw.code,m.raw))&&instante(enriquece(m.raw.code,m.raw))===m.kick,
+ same:(a,b)=>ID21.same(a,b,club),exact:(a,b)=>club(a)===club(b),oddsKey:c=>COPAS_ODDS21[DIN392[c]?.id]||COPAS_ODDS21["ss_"+DIN392[c]?.id]||null,live:m=>pendienteCuotas41(enriquece(m.raw.code,m.raw))&&instante(enriquece(m.raw.code,m.raw))===m.kick,
  getQuote:k=>offers34.get(k),publicQuote:m=>public41.get(m.key)||null,
  putQuotes:sincronizaLote41,
  async request(p,path,key){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),30000);
@@ -4022,7 +4071,7 @@ $("go34").onclick=async()=>{
   let crear41=null;if(v38e&&codes.some(c=>V41.CINCO.has(c))){$("msg34").textContent="Cargando el historial de jugadores…";await V41listo();const hh=await V41hist();if(hh)crear41={hist:hh,pos:V41._H.pos,jug:V41._S.jug,cfg:V39APP.cfgCrear()}}
   const nombres34=[0,1,2,3,4,5,6,7].map(i=>i===7?"V38 Híbrido adaptativo":V35.names[i]).concat(["V41 TEST"]);
   const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines,modo,hist38:v38e?V38.historial():null,crear41,nombres:Object.fromEntries(LIGAS)},pool:CACHE,queue,names:nombres34,
-   newWorker:()=>new Worker("audit34.js?v=4105"),hidden:()=>document.hidden,
+   newWorker:()=>new Worker("audit34.js?v=4121"),hidden:()=>document.hidden,
    store:store36(),partMB:400,
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;
@@ -4064,7 +4113,7 @@ const difiere38=(a,b)=>{const n=x=>x==null?[]:Array.isArray(x)?x:[x];
 let w38=null,pide38=0;
 function trabajo38(code,rows,ids){
  return new Promise((resolve,reject)=>{
-  try{if(!w38)w38=new Worker("audit34.js?v=4105")}catch(e){return reject(e)}
+  try{if(!w38)w38=new Worker("audit34.js?v=4121")}catch(e){return reject(e)}
   const id=++pide38;
   const base=H38.hechos;
   w38.onmessage=({data})=>{if(data.base38progreso){H38.hechos=base+data.hechos;return}if(data.base38&&data.id===id){H38.hechos=base+ids.length;resolve(data.base38)}else if(data.fatal)reject(new Error(data.fatal))};
@@ -4192,7 +4241,7 @@ function calculaPrevia37(m,on41=V41.on){
 let worker37=null,pide37=0;
 function previasWorker37(code,fixtures,on41=V41.on){
  return new Promise((resolve,reject)=>{
-  try{if(!worker37)worker37=new Worker("audit34.js?v=4105")}catch(e){return reject(e)}
+  try{if(!worker37)worker37=new Worker("audit34.js?v=4121")}catch(e){return reject(e)}
   const id=++pide37,rows=CACHE[code]||[],t=setTimeout(()=>{worker37.terminate();worker37=null;reject(new Error("tiempo agotado"))},180e3);
   worker37.onmessage=({data})=>{if(data.previa&&data.id===id){clearTimeout(t);resolve(data.previa)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   worker37.onerror=e=>{clearTimeout(t);worker37=null;reject(new Error(e.message||"worker"))};
