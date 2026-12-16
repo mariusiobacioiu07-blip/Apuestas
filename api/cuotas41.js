@@ -12,6 +12,7 @@ const P={
  rund:{base:"https://therundown.io",pre:/^\/api\/v2\//,auth:(k,u,h)=>{h["X-TheRundown-Key"]=k}},
  soc:{base:"https://api.soccersapi.com",pre:/^\/v2\.2\//,auth:(k,u,h)=>{const i=k.indexOf(":");if(i>0){u.searchParams.set("user",k.slice(0,i));u.searchParams.set("token",k.slice(i+1))}else u.searchParams.set("api_key",k)}},
  fd:{base:"https://football-data.co.uk",pre:/^\/((?:matches\/)?fixtures\.csv|new_league_fixtures\.csv|mmz4281\/\d{4}\/[A-Z0-9]{2,4}\.csv)$/},
+ hl:{base:"https://sports.highlightly.net",pre:/^\/football\/(matches|lineups)/,auth:(k,u,h)=>{h["x-rapidapi-key"]=k}},
  poly:{base:"https://gamma-api.polymarket.com",pre:/^\/(sports|events|markets|tags|series)/},
  kalshi:{base:"https://api.elections.kalshi.com",pre:/^\/trade-api\/v2\/(series|events|markets)/},
  sx:{base:"https://api.sx.bet",pre:/^\/(sports|leagues|markets|orders|fixture|summary)/}
@@ -24,6 +25,7 @@ const ROUTES={
  sharp:/^\/api\/v1\/(?:leagues|sportsbooks|odds)$/,
  rund:/^\/api\/v2\/(?:sports(?:\/\d+\/(?:markets|events)\/\d{4}-\d{2}-\d{2})?|affiliates)$/,
  soc:/^\/v2\.2\/(?:leagues|bookmakers|markets|fixtures)\/?$/,
+ hl:/^\/football\/(?:matches|lineups\/[A-Za-z0-9_-]+)$/,
  fd:P.fd.pre,poly:/^\/(?:sports|events|markets)$/,kalshi:/^\/trade-api\/v2\/(?:series|markets|events(?:\/[A-Za-z0-9_-]+)?)$/,sx:/^\/(?:markets\/active|orders-v3\/odds\/best|orderbook-v3\/snapshot\/market)$/
 };
 const SAFE=/^\/[A-Za-z0-9_\-.\/~%]*(\?[A-Za-z0-9_\-.,:%=&+~\[\]]*)?$/;
@@ -49,7 +51,7 @@ module.exports=async(req,res)=>{
  const path=String(req.query.path||"");
  const origin=req.headers.origin,host=req.headers.host;
  if(origin&&origin!=="https://"+host&&!(process.env.NODE_ENV!=="production"&&origin==="http://"+host))return res.status(403).json({error:"ORIGEN_NO_PERMITIDO"});
- if(!cfg||!["odds","af","papi","sgo","sharp","rund","soc"].includes(prov))return res.status(400).json({error:"PROVEEDOR_NO_PERMITIDO"});
+ if(!cfg||!["odds","af","papi","sgo","sharp","rund","soc","hl"].includes(prov))return res.status(400).json({error:"PROVEEDOR_NO_PERMITIDO"});
  if(path.length>1500||!SAFE.test(path)||path.includes("..")||path.includes("//")||!cfg.pre.test(path.split("?")[0]))return res.status(400).json({error:"RUTA_NO_PERMITIDA"});
  if(/historical-odds|odds\/live|(?:[?&](?:live|started|ended|finalized)=true)/i.test(path))return res.status(400).json({error:"SOLO_PREPARTIDO"});
  const raw=req.headers["x-diag-key"],key=typeof raw==="string"&&/^[\x21-\x7e]{6,200}$/.test(raw)?raw:"";
