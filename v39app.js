@@ -129,8 +129,8 @@ async function previsionUEFAArchivo(H,A,code,dia){
  });
 }
 // Selección con las mismas reglas que V38: Top 5 entre 62 % y 93 % con cuota justa ≥ 1,20; Rey ≥ 66 %. SOLO mercados validados.
-function seleccionUEFA(lista){
- const val=lista.filter(x=>x.estado==="validado"&&x.p>=0.62&&x.p<=0.93&&1/x.p>=1.20).sort((a,b)=>b.p-a.p);
+function seleccionUEFA(lista,precio){
+ const val=lista.filter(x=>x.estado==="validado"&&x.p>=0.62&&x.p<=0.93&&typeof precio==="function"&&precio(x)>=1.18).sort((a,b)=>b.p-a.p);
  const vistas=new Set(),top=[];for(const x of val){if(vistas.has(x.fam+x.k[0]))continue;vistas.add(x.fam+x.k[0]);top.push(x);if(top.length===5)break}
  const rey=val.find(x=>x.p>=0.66)||null;return {rey,top};
 }
@@ -154,13 +154,14 @@ const marca=o=>o==null?"":o?' <span class="ok382"><b>✓</b></span>':' <span cla
 // Contenido de las pestañas de una ficha UEFA (V39). version: {at, fuente, motor, lista, rey, top} guardada o calculada ahora.
 function pestanasUEFA(v,H,A,real,card){
  const L=v.lista,E=k=>L.find(x=>x.k===k),res=x=>real?marca(resuelveUEFA(x.k,real)):"";
- const fila=x=>`<li><span>${esc(x.t)}</span><span class="dim" style="text-align:right"><b>${pct(x.p)}</b> · justa ${cuota(x.p)}${res(x)}${x.estado==="informativo"?'<br><small>Informativo · no fiable como pronóstico</small>':""}</span></li>`;
+ const realQ=x=>{const q=v.cuotaCaptura?.prices?.[globalThis.Cuotas41?.marketKey(x.t,x.k,H,A)];return q?" · real "+q.toFixed(2):""};
+ const fila=x=>`<li><span>${esc(x.t)}</span><span class="dim" style="text-align:right"><b>${pct(x.p)}</b> · justa ${cuota(x.p)}${realQ(x)}${res(x)}${x.estado==="informativo"?'<br><small>Informativo · no fiable como pronóstico</small>':""}</span></li>`;
  const bloque=(fam,tit)=>{const ls=L.filter(x=>x.fam===fam&&x.estado!=="descartado");if(!ls.length)return"";
   return card(tit,"Probabilidades del modelo europeo V39. «Informativo» = mejora frente a la media, pero su calibración se desvía más de 5 puntos: no se usa en la Rey ni en el Top 5.",`<ul class="lst">${ls.map(fila).join("")}</ul>`)};
  const {rey,top}=v.sel||seleccionUEFA(L);
- const reyH=rey?`<div class="rey"><div class="rk">La apuesta rey</div><div class="rt">${esc(rey.t)}${res(rey)}</div><p class="rp">${pct(rey.p)} · cuota justa ${cuota(rey.p)} · solo mercados validados en Europa</p></div>`
-  :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado validado llega al 66 % con cuota justa de al menos 1,20.</p></div>`;
- const topH=`<div class="rotulo">Top 5 <small>Solo mercados validados en Europa</small></div>${top.length?`<ol class="t5">${top.map(x=>`<li><div class="t5h"><b>${esc(x.t)}</b>${res(x)}</div><span class="precio">Justa ${cuota(x.p)}</span><strong>${pct(x.p)}</strong></li>`).join("")}</ol>`:'<p class="mute">Ningún mercado validado entre 62 % y 93 %.</p>'}`;
+ const reyH=rey?`<div class="rey"><div class="rk">La apuesta rey</div><div class="rt">${esc(rey.t)}${res(rey)}</div><p class="rp">${pct(rey.p)} · cuota justa ${cuota(rey.p)}${realQ(rey)} · solo mercados validados en Europa</p></div>`
+  :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado validado llega al 66 % con cuota real previa de al menos 1,18.</p></div>`;
+ const topH=`<div class="rotulo">Top 5 <small>Solo mercados validados en Europa</small></div>${top.length?`<ol class="t5">${top.map(x=>`<li><div class="t5h"><b>${esc(x.t)}</b>${res(x)}</div><span class="precio">Justa ${cuota(x.p)}${realQ(x)}</span><strong>${pct(x.p)}</strong></li>`).join("")}</ol>`:'<p class="mute">Ningún mercado validado entre 62 % y 93 %.</p>'}`;
  const desc=ESTADO().descartado.map(esc).join(", ");
  const resumen=card("Pronósticos V39 · Europa",`Calculado ${fmtF(v.at)} · ${esc(v.motor)} · alineación: ${esc(v.fuente)}${v.version==="recalculado"?" · <b>versión recalculada</b>":" · <b>versión original</b>"}`,reyH+topH)
   +card("Mercados no ofrecidos","",`<p class="sub" style="margin:0">Sin mejora demostrada en partidos europeos: ${desc}. No se muestran como pronóstico.</p>`);
@@ -399,13 +400,13 @@ async function factoresRemates(m,code,lineups,post){
  return {F:[fh,fa],mult:[Math.exp(0.306*fh),Math.exp(0.306*fa)]};
 }
 /* ---------------- bajas y disponibilidad ---------------- */
-async function afKey(){try{const k=await ctx.disco("datos","get","afKey32");if(typeof k==="string"&&k)return k}catch{}try{const v=JSON.parse(localStorage.getItem("afKey32"));if(typeof v==="string")return v}catch{}return ""}
+async function afKey(){try{const v=JSON.parse(localStorage.getItem("afKey32"));if(typeof v==="string")return v}catch{}try{const k=await ctx.disco("datos","get","afKey32");if(typeof k==="string")return k}catch{}return ""}
 async function af(path){
  const key=await afKey();if(!key)return {sinClave:true};
  const ck="af39|"+path;let c=null;try{c=await ctx.disco("datos","get",ck)}catch{}
  if(c&&Date.now()-c.at<6*3600e3)return c.d;
- try{const r=await fetch("https://v3.football.api-sports.io/"+path,{headers:{"x-apisports-key":key},credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",cache:"no-store"});
-  const j=await r.json();if(!r.ok||j?.errors&&Object.keys(j.errors).length){
+ try{self.Cuotas41?.debitAF();const r=await fetch("https://v3.football.api-sports.io/"+path,{headers:{"x-apisports-key":key},credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",cache:"no-store"});
+  self.Cuotas41?.observeAF({"x-ratelimit-requests-remaining":r.headers.get("x-ratelimit-requests-remaining")});const j=await r.json();if(!r.ok||j?.errors&&Object.keys(j.errors).length){
    // V39.1: plan gratuito sin la temporada actual (diagnóstico real 14-12-2026) → se recuerda 24 h para no gastar peticiones
    if(/plan|season/i.test(JSON.stringify(j?.errors||"")))try{await ctx.disco("datos","put","af39plan",{at:Date.now()})}catch{}
    return {error:true,plan:/plan|season/i.test(JSON.stringify(j?.errors||"")),c:c?.d}}
@@ -759,9 +760,9 @@ function crearApuestaHTML(code,card,v,res,motivo,marcaPronostico){
   return `<section class="card ca-mod"><div class="ca-h"><h3>${esc(M.nombre)}</h3><span class="ca-b ${S.alcanza?"si":"no"}">${S.alcanza?"Referencia alcanzada":"Por debajo de la referencia"}</span></div>
    <p class="ca-c">Confianza individual ≥ ${pct(cfg.p)} · referencia ≥ ${n2(cfg.q)}</p>
    ${S.sel.length?`<ol class="ca-l">${S.sel.map((x,i)=>fila(x,r?.[i])).join("")}</ol>
-    <div class="ca-res"><span>${S.sel.length} ${S.sel.length===1?"selección":"selecciones"}</span><span>${v.version.startsWith("reconstruido")?"Producto teórico":"Producto de cuotas"} <b>${n2(S.producto)}</b></span></div>`:""}
+    <div class="ca-res"><span>${S.sel.length} ${S.sel.length===1?"selección":"selecciones"}</span><span>${"Producto orientativo (no es cuota combinada real)"} <b>${n2(S.producto)}</b></span></div>`:""}
    ${r?`<div class="ca-res ca-liquidacion"><span>${cuenta("acierto")} aciertos · ${cuenta("fallo")} fallos · ${anuladas} anuladas${cuenta("sin datos")?` · ${cuenta("sin datos")} sin datos`:""}${pendientes?` · ${pendientes} pendientes`:""}</span>
-    ${anuladas&&S.sel.length>anuladas?`<span>Sin anuladas <b>${n2(S.sel.filter((x,i)=>r[i]!=="anulada").reduce((q,x)=>q*(x.q&&x.q>1?x.q:1/x.p),1))}</b></span>`:""}</div>`:""}
+    ${anuladas&&S.sel.length>anuladas?`<span>Producto orientativo sin anuladas <b>${n2(S.sel.filter((x,i)=>r[i]!=="anulada").reduce((q,x)=>q*(x.q&&x.q>1?x.q:1/x.p),1))}</b></span>`:""}</div>`:""}
    ${aviso?`<p class="ca-a">${aviso}</p>`:""}
    ${cobertura.length||detalles.length||S.extra?.length?`<details class="ca-x"><summary>${cobertura.length?`Cobertura individual ${cubiertos}/3 · detalles`:detalles.length&&S.extra?.length?"Detalles y descartes":detalles.length?"Detalles de las selecciones":"Candidatos descartados"}</summary>
     ${cobertura.length?`<ul class="ca-cobertura">${cobertura.map(x=>`<li><b>${esc(x.nombre)}</b> · ${x.candidato?`${esc(x.candidato.sujeto)} · ${esc(x.candidato.mercado)} · ${pct(x.candidato.p)} · ${x.seleccionado?"Incluido":x.motivo?`No incluido: ${esc(x.motivo)}`:"Alternativa válida"}`:x.validos?"Los candidatos válidos (o sus jugadores) ya figuran en Modalidad 1.":`Sin candidato que alcance el ${pct(cfg.p)}.`}</li>`).join("")}</ul>`:""}

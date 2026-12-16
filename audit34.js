@@ -1,4 +1,4 @@
-importScripts("v41.js?v=4103","v39_modulos.js?v=4101","v39app.js?v=4103","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4101","pako_deflate.min.js","zip36.js?v=363");
+importScripts("cuotas41.js?v=4105","v41.js?v=4103","v39_modulos.js?v=4101","v39app.js?v=4105","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4105","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
@@ -55,9 +55,9 @@ function forecast35(code,t,s,H,A,base){
  return pred;
 }
 const version34=()=>motor35>=2?V35.names[motor35]:ref33?"v33-sin-filtro":opt34?"optimizado-34.2":"original-34.2";
-const min342=1.20;
+const min342=1.18;let backtestCuotas41=false;
 const priceOrFair34=(p,q)=>Number.isFinite(q)&&q>1?q:(p>0&&p<=1?1/p:null);
-const valid34=(p,q)=>priceOrFair34(p,q)>=min342;
+const valid34=(p,q)=>Number.isFinite(q)&&q>=min342;
 const offers34=new Map(),fixed34=new Map();
 function market34(key,q=quote34){
  const a=q?.prices||{},[g,v]=key.split("|");
@@ -71,16 +71,16 @@ function market34(key,q=quote34){
  const z=pair.map(x=>raw(g+"|"+x));return z.every(Boolean)?raw(key)/(z[0]+z[1]):null
 }
 function price34(c,H,A){return quote34?.prices[mercado33(c[0],c[4],H,A)]||null}
-function permit34(c,H,A){return ref33||valid34(c[1],price34(c,H,A))}
+function permit34(c,H,A){return backtestCuotas41?1/c[1]>=1.20:valid34(c[1],price34(c,H,A))}
 function inputs34(key,t){
  let q=offers34.get(key),s=fixed34.get(key),fd=offers34.get(key+"|fd");
  const ok=x=>x&&x.at<t&&x.at<x.kick&&Math.abs(x.kick-t)<=15*60000;
  quote34=ok(q)?q:null;
  if(ok(fd)){
-  const combined={...fd,prices:{...fd.prices},origen:{}};
+  const combined={...fd,...quote34,prices:{...fd.prices},origen:{}};
   for(const key of Object.keys(fd.prices))combined.origen[key]={at:fd.at,source:fd.source};
   if(quote34){Object.assign(combined.prices,quote34.prices);combined.at=Math.max(fd.at,quote34.at);
-   for(const key of Object.keys(quote34.prices))combined.origen[key]={at:quote34.at,source:quote34.source,updated:quote34.updated}}
+   for(const key of Object.keys(quote34.prices))combined.origen[key]=quote34.origen?.[key]||{at:quote34.at,source:quote34.source,updated:quote34.updated}}
   quote34=combined;
  }
  if(statsOnly34){ODDS=null;return}
@@ -132,7 +132,7 @@ function backtest(){ // repite cada partido jugado de la temporada con solo los 
  const clave=version34()+"|"+sAct+"|"+$("liga").value+"|"+P.length+"|"+(P.length?P[P.length-1].t:0);
  if(BT&&BT.clave===clave)return BT;
  const ALL=P,picks=[],bins={},REY={n:0,ok:0,sp:0},reyList=[],reyNo=[],ms=[];let nP=0;
- const BTc={clave:"parcial",picks,bins,nP:0,rey:REY,reyList,reyNo,ms},ODDS0=ODDS,q0=quote34,prev34=statsOnly34;statsOnly34=true;
+ const BTc={clave:"parcial",picks,bins,nP:0,rey:REY,reyList,reyNo,ms},ODDS0=ODDS,q0=quote34,prev34=statsOnly34;statsOnly34=true;backtestCuotas41=true;
  let pend=[]; // resultados de partidos ya evaluados que aún no cuentan para los de su mismo día
  const vuelca=t=>{pend=pend.filter(f=>{if(f.t<t){f.fn();return false}return true})};
  ODDS=null; // no hay cuotas históricas: se ignoran las del partido que se esté mirando
@@ -154,7 +154,7 @@ function backtest(){ // repite cada partido jugado de la temporada con solo los 
    if(rs&&rs.o!=null){REY.n++;REY.sp+=rs.p;if(rs.o)REY.ok++;reyList.push({k:key,nom:rs.nom,p:rs.p,o:rs.o,t:m.t})}
    else if(!rs)reyNo.push(key)}})}
  vuelca(Infinity);
- }finally{ODDS=ODDS0;quote34=q0;statsOnly34=prev34}
+ }finally{ODDS=ODDS0;quote34=q0;statsOnly34=prev34;backtestCuotas41=false}
  BT={clave,picks,bins,nP,rey:REY,reyList,reyNo,ms};return BT}
 function cal(p,cat){return p} // desactivada: corregir cada mercado por separado rompía la coherencia entre mercados
 function cal_viejo(p,cat){
@@ -334,20 +334,8 @@ function esperP(m,H,A,kh,ka){ // goles esperados del modelo + ajuste por cara a 
  return[l,v]}
 function analiza(H,A,pasado){irDetalle();try{backtest()}catch(e){BT=null}const ALL=P;RR=pasado&&pasado.ok?ALL.find(r=>r.t===pasado.t&&r.h===H&&r.a===A)||null:null;const BT0=BT;if(pasado){P=P.filter(r=>r.t<pasado.t);if(BT0&&BT0.reyList)BT=btHasta(BT0,pasado.t)}try{analizaCore(H,A,pasado)}finally{if(ULT)ULT.P=P;P=ALL;RR=null;BT=BT0}}
 // Cada clave identifica el mercado, el equipo, la línea y la selección.
-function mercado33(t,id,h,a){
- if(["1","X","2"].includes(id))return "1X2|"+id;
- if(["1X","12","X2"].includes(id))return "Doble oportunidad|"+id;
- if(t==="Ambos marcan: sí")return "Ambos marcan|Sí";
- if(t==="Ambos marcan: no")return "Ambos marcan|No";
- const total=/^(Más|Menos) de (\d+,5) goles$/.exec(t);
- if(total)return "Goles "+total[2]+"|"+total[1];
- for(const [equipo,lado,otro] of [[h,"local","visitante"],[a,"visitante","local"]]){
-  const inicio=equipo+" marca más de ";
-  if(t.startsWith(inicio)&&/^\d+,5$/.test(t.slice(inicio.length)))return "Goles "+lado+" "+t.slice(inicio.length)+"|Más";
-  if(t===equipo+" deja la portería a cero")return "Goles "+otro+" 0,5|Menos";
- }
- return "";
-}
+function mercado33(t,id,h,a){return Cuotas41.marketKey(t,id,h,a)}
+
 function etiqueta33(t,id,h,a){
  const k=mercado33(t,id,h,a);
  return k?`<span class="oferta33" data-oferta="${esc(k)}" hidden></span>`:""
@@ -390,7 +378,7 @@ function details(c,m,q,opt,positions,why,aplica=!ref33){
  const match=t.match(/\b(\d+,5)\b/);
  const line=match?Number(match[1].replace(",",".")):t.includes("portería a cero")?0.5:null;
  return {posiciones:positions,coincideRey:positions.length>1&&positions.includes("Rey"),mercado:cat,seleccion:t,serie:title,linea:line,equipo,lado:side,
- pOriginal:p,porcentajeMostrado:Math.round(p*100),pCalibrada:null,justaTeorica:1/p,minimaTeorica:aplica?min342:null,cuotaFiltro:aplica?priceOrFair34(p,price):null,origenFiltro:aplica?(price?"real previa":"justa teórica"):null,cumpleMinimo:aplica?valid34(p,price):null,
+ pOriginal:p,porcentajeMostrado:Math.round(p*100),pCalibrada:null,justaTeorica:1/p,minimaTeorica:aplica?min342:null,cuotaFiltro:aplica?(price||null):null,origenFiltro:aplica?(price?"real previa":"sin cuota real"):null,cumpleMinimo:aplica?valid34(p,price):null,
  cuotaReal:price,fuente:price?origin.source:null,captura:price?iso(origin.at):null,actualizacion:price?origin.updated:null,implicita:price?1/price:null,
  sinMargen:market34(key,q),veConCuotaReal:price?p*price-1:null,resultado:o==null?"pendiente":o?"acierto":"fallo",motivo:why}
 }
@@ -473,7 +461,7 @@ function record(m,info,prior){
   const [t,p,cat]=c;if(seen.has(t))continue;seen.add(t);
   const pos=pos34.filter((_,i)=>t===chosen[i]?.[0]);if(!pos.length&&!job.full)continue;
   const orig=lookup.get(t),sel=prior?[t,p,cat,orig?.[3]??null,c[3]||orig?.[4]]:c;
-  let why=pos.length?"seleccionado":prior?"candidato archivado":!permit34(c,m.h,m.a)?(price34(c,m.h,m.a)?"cuota real inferior a 1,20":"cuota justa inferior a 1,20"):p<.55||p>.9?"fuera de rango":info.pen(cat)>=1?"fiabilidad insuficiente":Object.values(info.fams).some(x=>x.c===c)?"fuera del corte":"otra línea de su familia";
+  let why=pos.length?"seleccionado":prior?"candidato archivado":!permit34(c,m.h,m.a)?(price34(c,m.h,m.a)?"cuota real inferior a 1,18":"sin cuota real acreditada"):p<.55||p>.9?"fuera de rango":info.pen(cat)>=1?"fiabilidad insuficiente":Object.values(info.fams).some(x=>x.c===c)?"fuera del corte":"otra línea de su familia";
   const item=details(sel,m,q,opt34,pos,why,!ref33&&(!prior||prior.motor===version34()));
   if(!prior&&self.V41&&V41.on){const a=V41.ajusteDe(t);if(a){item.pOriginalV38=a.p0;item.ajusteV41=a.aplicado?"aplicado":"respaldo V38: "+a.motivo}}
   if(!prior){
