@@ -28,31 +28,35 @@ table{border-collapse:collapse;font-size:12px;width:100%}td,th{border:1px solid 
 <label class="row"><input type="checkbox" id="remember"> Recordar las claves en este iPhone (localStorage, sin cifrar)</label><button id="forget">Borrar claves guardadas y de la sesión</button>
 </section>
 
-<section class="card"><h2>2 · Comprobaciones bajo autorización</h2>
+<section class="card"><h2>2 · Recuperar diagnóstico anterior</h2>
+<p class="muted">Selecciona el ZIP original de resultados (no el ZIP de instalación). Se procesa localmente, sin API. Conserva el archivo original. El modo complementario no consulta The Odds API ni SportsGameOdds.</p>
+<input id="importFile" type="file" accept=".zip,application/zip"><button id="bImport">Importar y recuperar cuotas</button><div id="importOut"></div>
+</section>
+<section class="card"><h2>3 · Comprobaciones bajo autorización</h2>
 <button id="bCors">Probar CORS (sin claves)</button>
 <button id="bCheck">Comprobar claves y límites</button>
 <p class="muted">Las comprobaciones y la muestra hacen peticiones reales. Algunas pueden consumir cuota. Activa y autoriza cada proveedor antes de pulsar los botones.</p>
 <div id="checkOut"></div>
 </section>
 
-<section class="card"><h2>3 · Muestra común de partidos</h2>
+<section class="card"><h2>4 · Muestra común de partidos</h2>
 <div class="row">Partidos: <input type="number" id="nSample" value="8" min="3" max="12"> Horizonte (h): <input type="number" id="hSample" value="96" min="24" max="168"></div>
 <button id="bSample">Preparar muestra autorizada</button>
 <div id="sampleOut" class="scroll"></div>
 </section>
 
-<section class="card"><h2>4 · Presupuesto y autorización</h2>
+<section class="card"><h2>5 · Presupuesto y autorización</h2>
 <div id="budgetOut" class="scroll"></div>
 <button class="pri" id="bRun">Ejecutar diagnóstico de los autorizados</button>
-<button id="bStop">Detener</button><button id="bClear">Borrar resultados</button>
+<button class="pri" id="bComplement">Ejecutar solo complemento</button><button id="bStop">Detener</button><button id="bClear">Borrar resultados</button>
 <p id="status" class="muted">Sin consultas.</p>
 </section>
 
-<section class="card"><h2>5 · Resultados</h2>
-<div id="resOut" class="scroll"><p class="muted">Aún no hay resultados.</p></div>
+<section class="card"><h2>6 · Resultados</h2>
+<label>Frescura máxima (minutos): <input id="freshMinutes" type="number" value="60" min="1" max="1440"></label><p class="muted">Frescura: precio actualizado, partido futuro y estado previo conocido. Los precios sin fecha o sin hora de saque comprobable se conservan, pero no se consideran actuales.</p><div id="resOut" class="scroll"><p class="muted">Aún no hay resultados.</p></div>
 <button class="pri" id="bZip">Exportar ZIP (sin claves)</button>
 </section>
 
 <section class="card"><h2>Registro</h2><div id="log"></div></section>
-<script src="diag.js?v=2"></script>
+<script src="diag.js?v=3"></script>
 </body></html>
