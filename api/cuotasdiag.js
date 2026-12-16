@@ -11,7 +11,7 @@ const P={
  sharp:{base:"https://api.sharpapi.io",pre:/^\/api\/v1\//,auth:(k,u,h)=>{h["X-API-Key"]=k}},
  rund:{base:"https://therundown.io",pre:/^\/api\/v2\//,auth:(k,u,h)=>{h["X-TheRundown-Key"]=k}},
  soc:{base:"https://api.soccersapi.com",pre:/^\/v2\.2\//,auth:(k,u,h)=>{const i=k.indexOf(":");if(i>0){u.searchParams.set("user",k.slice(0,i));u.searchParams.set("token",k.slice(i+1))}else u.searchParams.set("api_key",k)}},
- fd:{base:"https://www.football-data.co.uk",pre:/^\/(fixtures\.csv|new_league_fixtures\.csv|mmz4281\/\d{4}\/[A-Z0-9]{2,4}\.csv)$/},
+ fd:{base:"https://football-data.co.uk",pre:/^\/((?:matches\/)?fixtures\.csv|new_league_fixtures\.csv|mmz4281\/\d{4}\/[A-Z0-9]{2,4}\.csv)$/},
  poly:{base:"https://gamma-api.polymarket.com",pre:/^\/(sports|events|markets|tags|series)/},
  kalshi:{base:"https://api.elections.kalshi.com",pre:/^\/trade-api\/v2\/(series|events|markets)/},
  sx:{base:"https://api.sx.bet",pre:/^\/(sports|leagues|markets|orders|fixture|summary)/}
@@ -24,7 +24,7 @@ const ROUTES={
  sharp:/^\/api\/v1\/(?:leagues|sportsbooks|odds)$/,
  rund:/^\/api\/v2\/(?:sports(?:\/\d+\/(?:markets|events)\/\d{4}-\d{2}-\d{2})?|affiliates)$/,
  soc:/^\/v2\.2\/(?:leagues|bookmakers|markets|fixtures)\/?$/,
- fd:P.fd.pre,poly:/^\/(?:sports|events|markets)$/,kalshi:/^\/trade-api\/v2\/(?:series|markets)$/,sx:/^\/(?:markets\/active|orders)$/
+ fd:P.fd.pre,poly:/^\/(?:sports|events|markets)$/,kalshi:/^\/trade-api\/v2\/(?:series|markets|events(?:\/[A-Za-z0-9_-]+)?)$/,sx:/^\/(?:markets\/active|orders-v3\/odds\/best|orderbook-v3\/snapshot\/market)$/
 };
 const SAFE=/^\/[A-Za-z0-9_\-.\/~%]*(\?[A-Za-z0-9_\-.,:%=&+~\[\]]*)?$/;
 const HDR=/limit|remaining|used|quota|credit|point|requests|retry|x-request-cost|cost/i;
@@ -52,20 +52,37 @@ module.exports=async(req,res)=>{
  if(!cfg)return res.status(400).json({error:"PROVEEDOR_NO_PERMITIDO"});
  if(path.length>1500||!SAFE.test(path)||path.includes("..")||path.includes("//")||!cfg.pre.test(path.split("?")[0]))return res.status(400).json({error:"RUTA_NO_PERMITIDA"});
  const raw=req.headers["x-diag-key"],key=typeof raw==="string"&&/^[\x21-\x7e]{6,200}$/.test(raw)?raw:"";
- if(cfg.auth&&!key)return res.status(400).json({error:"SIN_CLAVE"});
+ if((cfg.auth||(prov==="sx"&&!path.startsWith("/markets/active")))&&!key)return res.status(400).json({error:"SIN_CLAVE"});
  const now=Date.now();minute=minute.filter(t=>now-t<60000);if(minute.length>=90)return res.status(429).json({error:"LIMITE_LOCAL_PROXY"});minute.push(now);
  const u=new URL(cfg.base+path);
  if(u.origin!==cfg.base||u.pathname.includes("%")||!ROUTES[prov].test(u.pathname)||[...u.searchParams.keys()].some(n=>/^(api[_-]?key|key|token|user|authorization|access_token|password)$/i.test(n)))return res.status(400).json({error:"RUTA_NO_PERMITIDA"});
  const h={Accept:"application/json, text/csv, */*","User-Agent":"V41-diagnostico-cuotas"};
- if(cfg.auth)cfg.auth(key,u,h);
+ if(cfg.auth)cfg.auth(key,u,h);if(prov==="sx"&&key)h["x-sx-api-key"]=key;
  const t0=Date.now();
  try{
   const r=await fetch(u,{headers:h,redirect:"error",signal:AbortSignal.timeout(25000)});
-  const reader=r.body&&r.body.getReader(), chunks=[];let total=0;
-  if(reader)for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>12000000){await reader.cancel();return res.status(413).json({error:"RESPUESTA_DEMASIADO_GRANDE"});}chunks.push(Buffer.from(value));}
-  const body=Buffer.concat(chunks);
+  const compact=prov==="papi"&&u.pathname==="/v4/markets"&&r.ok;
+  const reader=r.body&&r.body.getReader(), chunks=[];let total=0,txt="";
+  if(compact){
+   // Stream the array, retaining only football market metadata.
+   const dec=new TextDecoder(),kept=[];let buf="",depth=0,quoted=false,escaped=false,opened=false,closed=false,keptBytes=0;
+   function feed(str){for(const c of str){
+    if(depth===0){if(/\s/.test(c)||c===",")continue;if(c==="["&&!opened){opened=true;continue}if(c==="]"&&opened){closed=true;continue}if(c!=="{"||!opened||closed)throw Error("CATALOGO_INVALIDO");buf=c;depth=1;continue}
+    buf+=c;if(buf.length>3000000)throw Error("ELEMENTO_CATALOGO_GRANDE");
+    if(quoted){if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')quoted=false;continue}
+    if(c==='"'){quoted=true;continue}if(c==="{"||c==="[")depth++;else if(c==="}"||c==="]")depth--;
+    if(depth===0){const m=JSON.parse(buf);buf="";if(Number(m.sportId)===10){const x={marketId:m.marketId,marketName:m.marketName,playerProp:m.playerProp,sportId:m.sportId,handicap:m.handicap,period:m.period,marketType:m.marketType,outcomes:Array.isArray(m.outcomes)?m.outcomes.map(o=>({outcomeId:o.outcomeId,outcomeName:o.outcomeName})):[]};keptBytes+=JSON.stringify(x).length;if(keptBytes>15000000)throw Error("CATALOGO_FUTBOL_GRANDE");kept.push(x)}}}
+   }
+   if(reader)for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>120000000){await reader.cancel();return res.status(413).json({error:"CATALOGO_SUPERA_LIMITE_STREAM"})}feed(dec.decode(value,{stream:true}))}
+   feed(dec.decode());if(!opened||!closed||depth!==0)return res.status(502).json({error:"CATALOGO_INCOMPLETO"});txt=JSON.stringify(kept);
+  }else{
+   if(reader)for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>12000000){await reader.cancel();return res.status(413).json({error:"RESPUESTA_DEMASIADO_GRANDE"});}chunks.push(Buffer.from(value));}
+   txt=Buffer.concat(chunks).toString("utf8");
+  }
   const ms=Date.now()-t0;
-  let txt=body.toString("utf8");txt=quita(txt,key);
+  // Remove credentials and account identifiers from account responses; preserve entitlement and counters.
+  if((prov==="papi"&&u.pathname==="/v4/account")||(prov==="af"&&u.pathname==="/status")||(prov==="sgo"&&u.pathname==="/v2/account/usage")){try{const d=JSON.parse(txt);txt=JSON.stringify(d,(k,v)=>/^(api[_-]?key|email|keyID|customerID|account|token|password)$/i.test(k)?(k==="account"&&prov==="af"?undefined:"[REDACTADO]"):v)}catch(_){}}
+  txt=quita(txt,key);
   const hs={};r.headers.forEach((v,n)=>{if(HDR.test(n)&&v.length<200)hs[n]=quita(v,key)});
   const gz=zlib.gzipSync(Buffer.from(txt,"utf8"),{level:6});
   if(gz.length>3800000)return res.status(413).json({error:"RESPUESTA_COMPRIMIDA_DEMASIADO_GRANDE"});
@@ -75,9 +92,9 @@ module.exports=async(req,res)=>{
   res.setHeader("x-up-status",String(r.status));res.setHeader("x-up-ms",String(ms));
   res.setHeader("x-up-type",quita((r.headers.get("content-type")||"").slice(0,80),key));
   res.setHeader("x-up-h",encodeURIComponent(JSON.stringify(hs)));
-  res.setHeader("x-up-bytes",String(body.length));
+  res.setHeader("x-up-bytes",String(total));
   return res.status(200).send(gz);
- }catch(e){return res.status(502).json({error:"FALLO_RED",detalle:String(e&&e.name||"error")})}
+ }catch(e){return res.status(502).json({error:"FALLO_RED",detalle:/^CATALOGO_|^ELEMENTO_CATALOGO_/.test(String(e?.message||""))?String(e.message):String(e&&e.name||"error")})}
 };
 module.exports.config={maxDuration:30};
 module.exports._P=P;module.exports._quita=quita;
