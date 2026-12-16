@@ -53,7 +53,7 @@ addEventListener("scroll",()=>{scroll=Date.now()},{passive:true});addEventListen
 // Semilla (a 14/12/2026) + historial local: tras cada partido jugado con árbitro conocido se suman sus tarjetas/faltas reales (O) y las
 // esperadas por el motor antes del partido (E), con el mismo olvido de 2 temporadas del modelo V3 validado.
 async function semilla(){
- if(!BASE)BASE=await fetch("arbitro21_semilla.json?v=4134",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);
+ if(!BASE)BASE=await fetch("arbitro21_semilla.json?v=4133",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);
  if(!BASE)return null;
  const H=lee(LS_H),S={...BASE,arbitros:{}};
  for(const f of ["K","F"])S.arbitros[f]={...BASE.arbitros[f],...(H[f]||{})};
