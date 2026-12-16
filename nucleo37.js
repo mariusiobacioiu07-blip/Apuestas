@@ -131,7 +131,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const av=avisos(H,A);
  // TOP 5: de más a menos fiable, una por familia de mercado, sin las que pagan casi nada
  const pen=c=>{const f=FI[c];if(!f||f.n<15)return .05;return f.et[0]==="modelo: no fiarse"?1:f.et[0]==="modelo algo optimista"?.03:0};
- const fams={};for(const c of CAND){const[t,p,cat]=c;if(!permit34(c,H,A)||p<.55||p>.9||pen(cat)>=1)continue;const k=cat+"|"+t.replace(/\d+,\d/,"#"),sc=p-pen(cat);if(!fams[k]||fams[k].sc<sc)fams[k]={c,sc}}
+ const fams={};for(const c of CAND){const[t,p,cat]=c;if(c[4]==="12"||t==="Gana cualquiera (12)"||!permit34(c,H,A)||p<.55||p>.9||pen(cat)>=1)continue;const k=cat+"|"+t.replace(/\d+,\d/,"#"),sc=p-pen(cat);if(!fams[k]||fams[k].sc<sc)fams[k]={c,sc}}
  const t5=!SIL&&replay?replay.t5.map(c=>({c:restaurar(c)})):Object.values(fams).sort((a,b)=>b.sc-a.sc).slice(0,5);
  const casaH=P.filter(r=>r.s===sAct&&r.h===H),fueraA=P.filter(r=>r.s===sAct&&r.a===A);
  const cuenta=(R,ev)=>{let n=0,k=0;if(ev)for(const r of R){const v=ev(r);if(v==null)continue;n++;if(v)k++}return[k,n]};

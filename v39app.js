@@ -130,8 +130,8 @@ async function previsionUEFAArchivo(H,A,code,dia){
 }
 // Selección con las mismas reglas que V38: Top 5 entre 62 % y 93 % con cuota justa ≥ 1,20; Rey ≥ 66 %. SOLO mercados validados.
 function seleccionUEFA(lista,precio){
- const val=lista.filter(x=>x.estado==="validado"&&x.p>=0.62&&x.p<=0.93&&((typeof precio==="function"&&precio(x))||1/x.p)>=1.18-1e-9).sort((a,b)=>b.p-a.p);
- const vistas=new Set(),top=[];for(const x of val){if(vistas.has(x.fam+x.k[0]))continue;vistas.add(x.fam+x.k[0]);top.push(x);if(top.length===5)break}
+ const val=lista.filter(x=>x.k!=="12"&&x.estado==="validado"&&x.p>=0.62&&x.p<=0.93&&((typeof precio==="function"&&precio(x))||1/x.p)>=1.18-1e-9).sort((a,b)=>b.p-a.p);
+ const vistas=new Set(),top=[];for(const x of val){const fk=/^(1|X|2|1X|X2|12)$/.test(x.k)?x.fam+"|"+x.k:x.fam+x.k[0];if(vistas.has(fk))continue;vistas.add(fk);/* R21: «1», «1X» y «12» ya no se pisan */top.push(x);if(top.length===5)break}
  const rey=val.find(x=>x.p>=0.66)||null;return {rey,top};
 }
 // Resultado de un mercado europeo con la fila real

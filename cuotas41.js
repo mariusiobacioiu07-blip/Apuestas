@@ -2,8 +2,8 @@
 (function(root){
 "use strict";
 const A=root.Cuotas41Extract, SEED=root.Cuotas41Seed||{}, MIN=60000, DAY=86400000;
-const names={af:"API-Football",odds:"The Odds API",sgo:"SportsGameOdds",papi:"OddsPapi",sharp:"SharpAPI",soc:"SoccersAPI",rund:"TheRundown"};
-const limits={af:{day:10,month:310,unit:"consultas"},odds:{day:450,month:450,unit:"créditos"},sgo:{day:2250,month:2250,unit:"entidades reservadas"},papi:{day:225,month:225,unit:"consultas"},sharp:{day:30,month:900,unit:"consultas (límite local)"},soc:{day:2,month:30,unit:"consultas (límite local)"},rund:{day:1,month:4,unit:"consultas (puntos desconocidos)"}};
+const names={af:"API-Football",odds:"The Odds API",sgo:"SportsGameOdds",papi:"OddsPapi",sharp:"SharpAPI",soc:"SoccersAPI",rund:"TheRundown",hl:"Highlightly (alineaciones)"};
+const limits={hl:{day:80,month:2400,unit:"consultas de alineaciones"},af:{day:10,month:310,unit:"consultas"},odds:{day:450,month:450,unit:"créditos"},sgo:{day:2250,month:2250,unit:"entidades reservadas"},papi:{day:225,month:225,unit:"consultas"},sharp:{day:30,month:900,unit:"consultas (límite local)"},soc:{day:2,month:30,unit:"consultas (límite local)"},rund:{day:1,month:4,unit:"consultas (puntos desconocidos)"}};
 const cards="Tarjetas", family=["1X2","Doble oportunidad","Ambos marcan","Goles","Goles local","Goles visitante","Córners","Tiros","Tiros a puerta","Faltas","Tarjetas","Jugadores"];
 const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 function madrid(t){let p={};for(const x of fmt.formatToParts(t))p[x.type]=x.value;return {date:p.year+"-"+p.month+"-"+p.day,h:+p.hour,min:+p.minute}}

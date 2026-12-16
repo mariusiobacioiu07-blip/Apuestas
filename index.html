@@ -698,21 +698,22 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 .ca-mod details.ca-x>summary{min-height:0;margin:0;padding:2px 0;font-size:12px;line-height:1.2}
 .ca-mod .ca-x h4{margin:6px 0 3px;font-size:12px}
 </style>
-<script src="identidad21.js?v=4122"></script>
-<script src="cuotas41-seed.js?v=4122"></script>
-<script src="cuotas41-adapt.js?v=4122"></script>
-<script src="cuotas41.js?v=4122"></script>
+<script src="identidad21.js?v=4125"></script>
+<script src="cuotas41-seed.js?v=4125"></script>
+<script src="cuotas41-adapt.js?v=4125"></script>
+<script src="cuotas41.js?v=4125"></script>
+<script src="alineaciones21.js?v=4125"></script>
 <script src="v41.js?v=4103"></script>
 <script src="ajustes35.js"></script>
 <script src="motores35.js?v=4101"></script>
 <script src="motor38.js?v=386"></script>
-<script src="nucleo37.js?v=4122"></script>
+<script src="nucleo37.js?v=4125"></script>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=4101"></script>
 <script src="v39_modulos.js?v=4101"></script>
-<script src="copas15.js?v=1522"></script>
-<script src="v39app.js?v=4122"></script>
+<script src="copas15.js?v=1525"></script>
+<script src="v39app.js?v=4125"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
 {
@@ -1387,6 +1388,7 @@ async function calculaCrear39(m,oficial,fuente,version){
 }
 function montaCrear393(m,fuente,version,cands,dEq,cfgPrev=null){
  const cfg=cfgPrev||V39APP.cfgCrear();
+ cands=(cands||[]).filter(x=>x.t!=="Gana cualquiera (12)"&&!(x.tipo==="colectivo"&&x.k==="12")); // R21
  const red=x=>({t:x.t,p:x.p,q:x.q||null,tipo:x.tipo,sujeto:x.sujeto,mercado:x.mercado,equipo:x.equipo||null,stat:x.stat||null,k:x.tipo==="individual"?x.k:(x.k||null),lado:x.lado||null,pTit:x.pTit??null,anulable:!!x.anulable,dep:x.dep||[],motivo:x.motivo||null});
  const mod={},S=V39APP.seleccionModalidadesCrear(cands,cfg);
  for(const k of ["m1","m2"]){
@@ -1596,7 +1598,7 @@ function previaColectiva393(m,motor,rows){
  pool[m.code]=rows;
  const key=m.key,h=m.h,a=m.a,code=m.code,t=m.t,kick=instante(m),s=inferredSeason35(code,t);
  return new Promise((resolve,reject)=>{
-  const w=new Worker("audit34.js?v=4122");
+  const w=new Worker("audit34.js?v=4125");
   const termina=(fn,x)=>{clearTimeout(timer);w.terminate();fn(x)};
   const timer=setTimeout(()=>termina(reject,Error("Tiempo agotado")),180e3);
   w.onmessage=({data})=>{if(data.previa)termina(resolve,data.previa[0]?.s||null);else if(data.fatal)termina(reject,Error(data.fatal))};
@@ -2216,7 +2218,7 @@ function hoy381(){
  return out}
 function trabajo381(msg){
  return new Promise((resolve,reject)=>{
-  try{if(!w381)w381=new Worker("audit34.js?v=4122")}catch(e){return reject(e)}
+  try{if(!w381)w381=new Worker("audit34.js?v=4125")}catch(e){return reject(e)}
   const id=++pide381,t=setTimeout(()=>{w381.terminate();w381=null;reject(new Error("tiempo agotado"))},300e3);
   w381.onmessage=({data})=>{if((data.previa||data.pred381)&&data.id===id){clearTimeout(t);resolve(data.previa||data.pred381)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   w381.onerror=e=>{clearTimeout(t);w381=null;reject(new Error(e.message||"worker"))};
@@ -2308,6 +2310,7 @@ function elegibles382(d){
  const historica=typeof pendienteCuotas41==="function"&&!d.syncQuote&&!revision41(d.m)&&!pendienteCuotas41(d.m);
  const out=[];
  for(const c of d.s.candidatos||[]){
+  if(c[0]==="Gana cualquiera (12)"||c[3]==="12")continue; // R21: «Gana cualquiera» fuera de todas las selecciones
   if(!mercadoApto393(d,c))continue;
   const cat=cat382(c[0],c[2]);if(!cat||!(c[1]>=UMBRAL382[cat]-1e-12))continue;
   const pen=pen381(d.s.fi,c[2]);if(pen>=1)continue;
@@ -2340,6 +2343,7 @@ function elegibles385(d){
  const historica=typeof pendienteCuotas41==="function"&&!d.syncQuote&&!revision41(d.m)&&!pendienteCuotas41(d.m);
  const out=[];
  for(const c of d.s.candidatos||[]){
+  if(c[0]==="Gana cualquiera (12)"||c[3]==="12")continue; // R21: «Gana cualquiera» fuera de todas las selecciones
   if(!mercadoApto393(d,c))continue;
   if(!(c[1]>=CFG385.p-1e-12))continue;
   const pen=pen381(d.s.fi,c[2]);if(pen>=1)continue;
@@ -3523,7 +3527,7 @@ function pintaDirecto(){
  }).join("");
  const nombres={yellowcard:"Amarilla",redcard:"Roja",yellowredcard:"Doble amarilla",goal:"Gol",substitution:"Cambio",penalty:"Penalti",card:"Tarjeta",yellow_card:"Amarilla",red_card:"Roja",secondyellow:"Segunda amarilla"};
  const eventos=(d.events||[]).filter(x=>nombres[x.type]).map(x=>'<li>'+esc((x.min??"–")+(x.add?"+"+x.add:"")+"′ · "+nombres[x.type]+" · "+(x.team===m.hid?m.h:x.team===m.aid?m.a:"")+" · "+(x.name||"")+(x.out?" por "+x.out:""))+'</li>').join("");
- const alineaciones=(d.lineups||[]).map((x,i)=>x?.names?.length?'<p><b>'+esc(i?m.a:m.h)+'</b> · '+(x.confirmed?"Confirmada":"Provisional")+' '+esc(x.formation||"")+'<br>'+x.names.map(esc).join(" · ")+'</p>':"").join("");
+ const alineaciones=(d.lineups||[]).map((x,i)=>x?.names?.length?'<p><b>'+esc(i?m.a:m.h)+'</b> · '+(x.confirmed?"Confirmada"+(x.source?" · "+x.source+(x.sourceAt?" "+new Date(x.sourceAt).toLocaleTimeString("es-ES",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit"}):""):""):"Provisional")+' '+esc(x.formation||"")+'<br>'+x.names.map(esc).join(" · ")+'</p>':"").join("");
  const html='<section class="card info22"><h3>'+tit+'</h3><div id="sello" class="mute">'+estado+'</div>'+
  (stamp?'<div class="mute">PitchAPI'+stamp+'</div>':'')+marcado+
  (r?.discrepa?'<p class="mute">Marcadores distintos entre fuentes. Se muestra el final de PitchAPI.</p>':'')+
@@ -3768,7 +3772,7 @@ function revisionMotor41(m){const r=revision41(m);return r&&(r.motor===version34
 function cuotaDe41(q,t,id,m){return q?.prices?.[mercado33(t,id,m.h,m.a)]||null}
 async function leeApiLocal41(op,id){const k=op+"/"+id,x=cacheAPI.get(k)||await disco("datos","get",k);return x?.data||null}
 async function workerSync41(code,L,engine,on41){
- const w=new Worker("audit34.js?v=4122"),rows=CACHE[code]||[];
+ const w=new Worker("audit34.js?v=4125"),rows=CACHE[code]||[];
  return new Promise((resolve,reject)=>{
   const finish=(fn,v)=>{clearTimeout(timer);w.terminate();fn(v)};
   const timer=setTimeout(()=>finish(reject,Error("Tiempo de cálculo")),180000);
@@ -3879,6 +3883,19 @@ const public41=new Map(),cuotaManager41=new Cuotas41.Manager({
  changed:(dirty,keys)=>{pintaAjustesCuotas41();if(dirty){if(VISTA==="pred")pintaPred381().catch(()=>{});if(seleccion&&keys.includes(seleccion.key)&&VISTA==="partido"&&pendienteCuotas41(seleccion)){if(TAB==="resumen"||esCopa14(seleccion.code))mostrar(seleccion,true,true);else pintaCuotasLocales41()}}}
 });
 window.cuotas41Manager=cuotaManager41;
+// R21 · alineaciones oficiales multiproveedor (5 grandes ligas): la primera fuente que confirma los dos onces se usa en el partido.
+const api22base21=api22;
+api22=async function(op,id,ttl){const x=await api22base21(op,id,ttl);return op==="lineups"&&id?lineup21.mezcla(id,x):x};
+const lineup21=new Alineaciones21.Manager({now:()=>Date.now(),visible:()=>!document.hidden&&navigator.onLine!==false,
+ key:p=>p==="af"?cuotaManager41.afKey||null:p==="hl"?(cuotaManager41.cfg.hl&&cuotaManager41.keys.hl)||null:cuotaManager41.keys[p]||null,
+ request:(p,path,key)=>cuotaManager41.ctx.request(p,path,key),
+ afSaldo:()=>{const a=cuotaManager41.state.af;return a?.day===new Date().toISOString().slice(0,10)?a.left:NaN},afObserva:h=>cuotaManager41.observeAF(h||{}),
+ pair:(mh,ma,eh,ea)=>ID21.pair(mh,ma,eh,ea,club),pitch:pid=>api22base21("lineups",pid,5*MIN),
+ partidos:()=>agendaCuotas41().map(x=>({key:x.key,code:x.code,h:x.h,a:x.a,kick:x.kick,pid:x.raw?.pid})),
+ guarda:r=>idb?disco("datos","put","lu21|"+r.pid,r):null,
+ cambio:pid=>{if(String(seleccion?.pid)===String(pid)&&VISTA==="partido")api22("lineups",pid,0).then(x=>{if(x&&String(seleccion?.pid)===String(pid)){detalle.set(seleccion.pid,{...detalle.get(seleccion.pid),lineups:x});pintaDirecto()}}).catch(()=>{})}});
+window.alineaciones21Manager=lineup21;
+listo.then(()=>{if(!idb){lineup21.inicia();return}try{const req=idb.transaction("datos").objectStore("datos").getAll(IDBKeyRange.bound("lu21|","lu21|~"));req.onsuccess=()=>{lineup21.cargar(req.result);lineup21.inicia()};req.onerror=()=>lineup21.inicia()}catch{lineup21.inicia()}});
 function capturaCuotas41(m){if(!m)return null;const ver=revision41(m);if(ver)return ver.quote;if(!pendienteCuotas41(m)&&!V39APP.esUEFA(m.code)&&!esCopa14(m.code)){const fija=buscaFija(m.code,m);if(fija)return fija.captura||null}const t=instante(m),q=offers34.get(m.key),fd=offers34.get(m.key+"|fd");const ok=x=>x&&x.at<t&&x.at<x.kick&&Math.abs(x.kick-t)<=15*MIN;return ok(q)?q:ok(fd)?fd:null;}
 function precioCuota41(m,t,id){const q=capturaCuotas41(m),k=mercado33(t,id,m.h,m.a);return q?.prices?.[k]||null;}
 function agendaCuotas41(m=null){
@@ -4083,7 +4100,7 @@ $("go34").onclick=async()=>{
   let crear41=null;if(v38e&&codes.some(c=>V41.CINCO.has(c))){$("msg34").textContent="Cargando el historial de jugadores…";await V41listo();const hh=await V41hist();if(hh)crear41={hist:hh,pos:V41._H.pos,jug:V41._S.jug,cfg:V39APP.cfgCrear()}}
   const nombres34=[0,1,2,3,4,5,6,7].map(i=>i===7?"V38 Híbrido adaptativo":V35.names[i]).concat(["V41 TEST"]);
   const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines,modo,hist38:v38e?V38.historial():null,crear41,nombres:Object.fromEntries(LIGAS)},pool:CACHE,queue,names:nombres34,
-   newWorker:()=>new Worker("audit34.js?v=4122"),hidden:()=>document.hidden,
+   newWorker:()=>new Worker("audit34.js?v=4125"),hidden:()=>document.hidden,
    store:store36(),partMB:400,
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;
@@ -4125,7 +4142,7 @@ const difiere38=(a,b)=>{const n=x=>x==null?[]:Array.isArray(x)?x:[x];
 let w38=null,pide38=0;
 function trabajo38(code,rows,ids){
  return new Promise((resolve,reject)=>{
-  try{if(!w38)w38=new Worker("audit34.js?v=4122")}catch(e){return reject(e)}
+  try{if(!w38)w38=new Worker("audit34.js?v=4125")}catch(e){return reject(e)}
   const id=++pide38;
   const base=H38.hechos;
   w38.onmessage=({data})=>{if(data.base38progreso){H38.hechos=base+data.hechos;return}if(data.base38&&data.id===id){H38.hechos=base+ids.length;resolve(data.base38)}else if(data.fatal)reject(new Error(data.fatal))};
@@ -4253,7 +4270,7 @@ function calculaPrevia37(m,on41=V41.on){
 let worker37=null,pide37=0;
 function previasWorker37(code,fixtures,on41=V41.on){
  return new Promise((resolve,reject)=>{
-  try{if(!worker37)worker37=new Worker("audit34.js?v=4122")}catch(e){return reject(e)}
+  try{if(!worker37)worker37=new Worker("audit34.js?v=4125")}catch(e){return reject(e)}
   const id=++pide37,rows=CACHE[code]||[],t=setTimeout(()=>{worker37.terminate();worker37=null;reject(new Error("tiempo agotado"))},180e3);
   worker37.onmessage=({data})=>{if(data.previa&&data.id===id){clearTimeout(t);resolve(data.previa)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   worker37.onerror=e=>{clearTimeout(t);worker37=null;reject(new Error(e.message||"worker"))};

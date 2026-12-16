@@ -1,4 +1,4 @@
-importScripts("identidad21.js?v=4122","cuotas41.js?v=4122","v41.js?v=4103","v39_modulos.js?v=4101","v39app.js?v=4122","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4122","pako_deflate.min.js","zip36.js?v=363");
+importScripts("identidad21.js?v=4125","cuotas41.js?v=4125","v41.js?v=4103","v39_modulos.js?v=4101","v39app.js?v=4125","ajustes35.js","motores35.js?v=4101","motor38.js?v=386","nucleo37.js?v=4125","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
