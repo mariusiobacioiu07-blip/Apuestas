@@ -346,7 +346,7 @@ function graficoOnce394(jugadores,form,tipo){
   const nombre=breve?apellido:partes.length>1&&!/^[A-ZÁÉÍÓÚÜÑ]\.$/.test(partes[0])?`${partes[0][0]}. ${partes.slice(1).join(" ")}`:j.nombre;
   const n=j.numero??"",p=j.prob==null?"":" · titular "+pct(j.prob);
   const completo=(n===""?"":n+" · ")+j.nombre+p;
-  return `<button class="ali-j394" type="button" style="--ax:${x}%;--ay:${y}%;--aw:${w}%" data-ficha394="${esc(completo)}" aria-label="${esc(completo)}" title="${esc(completo)}">${n===""?"":`<small>${esc(n)}</small>`}<span>${esc(nombre)}</span></button>`;
+  return `<button class="ali-j394" type="button" style="--ax:${x}%;--ay:${y}%;--aw:${w}%" data-ficha394="${esc(completo)}" aria-label="${esc(completo)}" title="${esc(completo)}">${n===""?`<small class="inicial29">${esc(j.nombre.trim()[0]||"")}</small>`:`<small>${esc(n)}</small>`}<span>${esc(nombre)}</span></button>`;
  };
  return `<p class="ali-form394"><b>${base.join("-")}</b>${!salen?" · aproximada":""}</p>
   <div class="ali-campo394 ${tipo}" role="group" aria-label="Jugadores sobre el campo">
@@ -386,7 +386,12 @@ async function alineacionesHTML(m,code,lineups,post){
  };
  const conf=api[0]?.confirmada&&api[1]?.confirmada;
  const nota=conf?"Los dos onces son oficiales. El recálculo sigue disponible en Resumen antes del inicio.":"Cuando la API publica un once probable se distingue del confirmado.";
- return bloque(m.h,0)+bloque(m.a,1)+`<p class="sub ali-nota394">${nota}</p>`;
+ const disponible=api.some(Boolean);
+ return `<div class="onces" data-fuente="${disponible?"api":"modelo"}">
+ <div class="selectorOnce">
+ <button data-once="api" aria-pressed="${disponible}">${conf?"API confirmada":disponible?"API (no confirmada)":"API sin datos"}</button>
+ <button data-once="modelo" aria-pressed="${!disponible}">Nuestro modelo</button></div>
+ ${bloque(m.h,0)}${bloque(m.a,1)}<p class="sub ali-nota394">${nota}</p></div>`;
 }
 /* ---------------- ajuste validado de remates con alineación OFICIAL (solo recálculo) ---------------- */
 // F = ln( Σ tasa_remates×minutos del once oficial / media de esa suma en las últimas 10 hojas ), λ_remates × exp(0,306·F).
