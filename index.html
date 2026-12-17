@@ -1369,12 +1369,16 @@ function pinta39(soloLocal=false){
  if(TAB==="resumen"&&m){
   const ca=document.createElement("div");ca.id="v39ca";
   if(ULT.archivada29){
-   const u=ULT;if(!u.prev||!V39APP.LIGAS8.has(c))return;
-   panel.append(ca);
+   const u=ULT;if(!V39APP.LIGAS8.has(c))return;
+   const top=panel.querySelector(".rey")?.closest(".card");if(top)top.after(ca);else panel.prepend(ca);
    (async()=>{
     const revision=u.revision29,sync=(u.especial29?revision?.special:revision?.s)===u.prev?revision:null,clave=sync?.crear?"sync41rev|"+m.key+"|"+sync.at:V39APP.claveV("ca39",u.especial29?MOTOR_EU39:version34(),m.key);
     const v=sync?.crear||await disco("datos","get",clave);
-    if(!v?.modalidades||!previaValida29(v,m))return;
+    if(!v?.modalidades||!previaValida29(v,m)){
+     const h=u.prev&&previaReal(m)&&vivo()?await crearApuesta39(m).catch(()=>""):"";
+     if(vivo())ca.innerHTML=h||V39APP.crearApuestaHTML(c,card,null,null,"",mk);
+     return;
+    }
     const r=u.terminada29?await resultadoCrear39(v,m,clave).catch(()=>null):null;
     if(vivo())ca.innerHTML=V39APP.crearApuestaHTML(c,card,v,r,"",mk);
    })().catch(()=>{});
@@ -3500,13 +3504,51 @@ function actualizaMarca29(u,m,real){
   if(TAB==="resumen"&&VISTA==="partido")pinta(true);
  });
 }
+// Bloques del Resumen. El pronóstico y sus porcentajes se leen de la misma captura.
+function complementosResumen31(u){
+ const s=u.prev,m=u.m;
+ const marca=(t,i)=>{
+  if(u.especial29)return u.actual29?V39APP.resuelveUEFA(i,u.actual29):null;
+  if(s?.rey?.[0]===t&&typeof u.balance29?.rey==="boolean")return u.balance29.rey;
+  const n=s?.t5?.findIndex(x=>x[0]===t);
+  return n>=0?u.balance29?.top?.[n]:null;
+ };
+ const FI=s?.fi||{},et=c=>FI[c]?.et?'<span class="tg '+esc(FI[c].et[1])+'">'+esc(FI[c].et[0])+'</span>':"";
+ const cuotasInfo=s?(u.especial29?(s.sel?.top||[]).map(x=>[x.t,x.p,x.fam||"",x.k]):s.top||[]):[];
+ const L=cuotasInfo.filter(x=>typeof x[0]==="string"&&Number.isFinite(x[1])).map(([t,p,c,k])=>({t,p,c,o:marca(t,k)}));
+ const ac=L.filter(x=>x.o===true).length,co=L.filter(x=>typeof x.o==="boolean").length;
+ const capsides=s?.m||s?.partido||s;
+ const p1=u.especial29?s?.lista?.find(x=>x.k==="1")?.p:s?.candidatos?.find(x=>x[3]==="1")?.[1];
+ const p2=u.especial29?s?.lista?.find(x=>x.k==="2")?.p:s?.candidatos?.find(x=>x[3]==="2")?.[1];
+ const fr=Number.isFinite(p1)&&Number.isFinite(p2)?'<p><b>'+((Math.max(p1,p2)<.42)?"Partido igualado: ningún equipo tiene ventaja clara.":"Favorito: "+esc(p1>p2?(capsides?.h||m.h):(capsides?.a||m.a))+" ("+pct(Math.max(p1,p2))+").")+'</b></p>':"";
+ const goles=Number.isFinite(s?.lh)&&Number.isFinite(s?.la)?'<p>Goles previstos en la previa: <b>'+s.lh.toFixed(1)+' – '+s.la.toFixed(1)+'</b>.</p>':"";
+ const texto='<div class="ver"><h3>Lo que dicen los datos</h3>'+fr+goles+
+ (co?'<p style="margin:0 0 8px;font-size:18px"><b>Resumen general · '+ac+' de '+co+' aciertos comprobados</b></p>':"")+
+ (L.length?'<ul>'+L.map(x=>'<li>'+esc(x.t)+': <b>'+pct(x.p)+'</b> <span style="opacity:.75">(cuota justa '+cuota(x.p)+')</span> '+et(x.c)+mk(x.o)+'</li>').join("")+'</ul><p>Mercados del mismo pronóstico guardado antes del inicio.</p>':
+ '<p>'+(s?"No quedaron mercados destacados en la previa guardada.":"No hay probabilidades guardadas que mostrar para este partido. Las estadísticas siguen disponibles.")+'</p>')+'</div>';
+ const f=Object.entries(FI).filter(([,v])=>v?.n>0&&Number.isFinite(v.sp)&&Number.isFinite(v.ok)).sort((a,b)=>(b[1].dif||0)-(a[1].dif||0));
+ const fiab=f.length?card("Fiabilidad en esta liga","Datos de fiabilidad que quedaron guardados con la previa.",
+ '<ul class="lst">'+f.map(([c,v])=>'<li><span>'+et(c)+'</span><span>'+esc(c)+'</span><span class="dim" style="text-align:right">decía '+pct(v.sp/v.n)+' · acertó '+pct(v.ok/v.n)+'<br>'+v.n+' casos</span></li>').join("")+'</ul>'):"";
+ let avis="";
+ if(!u.especial29&&s&&u.P?.length){
+  // Condiciones descriptivas; no se hace backtest ni se vuelve a calcular el pronóstico.
+  const sp=P,ss=sAct;
+  try{P=u.P;sAct=u.sa;const c=condiciones(m.h,m.a);if(c.length)avis='<div class="ojo"><ul>'+c.map(x=>'<li><b>Ojo:</b> '+esc(x.txt)+'.</li>').join("")+'</ul></div>'}
+  finally{P=sp;sAct=ss}
+ }
+ let como="";
+ if(u.copa29)como='<p class="sub">Modelo de copas entre divisiones · pronóstico y liquidación a 90 minutos.</p>';
+ else if(u.especial29)como='<p class="sub">Modelo europeo V39 · fuerzas de los equipos y de sus ligas, con datos anteriores al partido.</p>';
+ else {const v=motor35;try{if(s)motor35=motorOficial30(s).n;como=comoSeCalcula37().replace("cuota mínima 1,20","cuota mínima 1,18")}finally{motor35=v}}
+ return avis+texto+fiab+card("Cómo se calcula","",como);
+}
 function renderOriginal29(u){
  const s=u.prev,m=u.m;
  if(!s){
   const espera=previaReal(m),error=estadoOficial30.get(m.key);
   if(espera&&error)return card("Pronóstico pendiente","","<p class='sub'>"+esc(error)+"</p>");
   if(espera)return card("Preparando pronóstico","","<p class='sub'>La app lo guardará desde la agenda antes del inicio, sin abrir la ficha.</p>");
-  return card("Sin pronóstico guardado","","<p class='sub'>No existe una previa registrada antes del inicio. Puedes consultar el resultado y las estadísticas.</p>");
+  return card("Sin pronóstico guardado","","<p class='sub'>No existe una previa registrada antes del inicio. Puedes consultar el resultado y las estadísticas.</p>")+complementosResumen31(u);
  }
  const items=u.especial29?s.sel:{rey:s.rey,top:s.t5},sides=s.m||s.partido||s,H=sides.h||m.h,A=sides.a||m.a;
  const id=t=>s.candidatos?.find(x=>x[0]===t)?.[3];
@@ -3523,7 +3565,7 @@ function renderOriginal29(u){
  const rey=r?'<div class="rey"><details><summary><div class="rk">♛　APUESTA REY</div><div class="rt">'+esc(r.t)+mark(r.o)+'</div><strong>'+pct(r.p)+'</strong>'+price(r)+'</summary><p class="rp">Probabilidad y cuotas del pronóstico guardado.</p></details></div>':'<div class="rey no"><div class="rk">APUESTA REY</div><div class="rt">Sin selección guardada</div></div>';
  const L=(items?.top||[]).map((x,i)=>({i,x:rec(x,i)})).filter(a=>a.x);
  return card("Pronóstico original guardado",u.copa29?"Pronóstico y liquidación a 90 minutos.":"",
-  rey+'<div class="rotulo">Top 5</div>'+(L.length?'<ol class="t5">'+L.map(({x,i})=>'<li value="'+(i+1)+'"><details><summary><div class="t5h"><b>'+esc(x.t)+'</b>'+mark(x.o)+'</div>'+price(x)+'<strong>'+pct(x.p)+'</strong></summary><div class="t5d">Probabilidad del pronóstico guardado: '+pct(x.p)+'</div></details></li>').join("")+'</ol>':'<p class="mute">Sin selecciones guardadas en el Top 5.</p>'));
+  rey+'<div class="rotulo">Top 5</div>'+(L.length?'<ol class="t5">'+L.map(({x,i})=>'<li value="'+(i+1)+'"><details><summary><div class="t5h"><b>'+esc(x.t)+'</b>'+mark(x.o)+'</div>'+price(x)+'<strong>'+pct(x.p)+'</strong></summary><div class="t5d">Probabilidad del pronóstico guardado: '+pct(x.p)+'</div>'+(!u.terminada29&&previaReal(m)?'<div class="t5c"><label>Simular cuota <input class="cq" data-p="'+x.p+'" inputmode="decimal" placeholder="ej. 1.50"></label><span class="vd"></span></div>':'')+'</details></li>').join("")+'</ol>':'<p class="mute">Sin selecciones guardadas en el Top 5.</p>'))+complementosResumen31(u);
 }
 let turnoFicha29=0;
 async function muestraArchivo29(m,keep,soloLocal){
@@ -3552,8 +3594,11 @@ async function muestraArchivo29(m,keep,soloLocal){
    if(f.length)T[k]=[n,card(n,"Probabilidades guardadas antes del partido.",cab+f.map(([t,p])=>fila(esc(t),p,null)).join(""))];
   }
  }
+ if(!especial)T.tabla=["Clasificación",card("Clasificación","Temporada actual, con los datos cargados.",
+  '<table><thead><tr><th>Equipo</th><th>PJ</th><th>G-E-P</th><th>Goles</th><th>Pts</th></tr></thead><tbody>'+
+  (C.L||[]).map((t,i)=>'<tr'+(t.e===m.h||t.e===m.a?' class="me"':'')+'><td>'+(i+1)+'. '+esc(t.e)+'</td><td>'+t.pj+'</td><td>'+t.g+'-'+t.em+'-'+t.p+'</td><td>'+t.gf+':'+t.gc+'</td><td>'+t.pt+'</td></tr>').join("")+'</tbody></table>')];
  if(!T[TAB])TAB="resumen";
- ULT={archivada29:true,especial29:especial,copa29:copa,prev:s,captura29:cap,m,terminada29:!!(real||m.ok),balance29:ligaMarca29(real,s,m),
+ ULT={archivada29:true,orig:esUEFA?s:null,cand39:!especial&&s?(s.candidatos||[]).map(x=>[x[0],x[1],x[2],null,x[3]]):null,q39:cap?.prices||null,especial29:especial,copa29:copa,prev:s,captura29:cap,m,terminada29:!!(real||m.ok),balance29:ligaMarca29(real,s,m),
   revision29:rev,cuotaRev:rev?.at,T,eq:()=>fichaEquipo(m.h,"casa",pos(m.h))+fichaEquipo(m.a,"fuera",pos(m.a)),H:m.h,A:m.a,P:Pm,sa};
  titulo25(m.h+" vs "+m.a,code);
  $("res").innerHTML='<div class="tabs" role="tablist">'+Object.entries(T).map(([k,[n]])=>'<button role="tab" data-t="'+k+'" aria-selected="'+(k===TAB)+'">'+n+'</button>').join("")+
