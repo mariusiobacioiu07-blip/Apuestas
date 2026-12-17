@@ -47,11 +47,10 @@ var V38=(function(){
   for(const k of ["T","S","F"]){const [mh,ma]=MEDIA_C[k],[s0,s1,s2,s3]=suma(SC[k],f);out[k]=[(s1+NK_C*mh)/(s0+NK_C*mh),(s3+NK_C*ma)/(s2+NK_C*ma)]}
   cC.set(f,out);return out}
  // HlC: proporción de goles de la 1.ª parte en la liga con los partidos anteriores (P), contraída hacia 0,45.
- const cHlC=new Map();
  function repartoLiga(P){
-  const k=P.length+"|"+(P.length?P[P.length-1].t:0)+"|"+(P.length?P[0].t:0);if(cHlC.has(k))return cHlC.get(k);
+  // El reparto depende de todos los marcadores, incluso si las fechas coinciden.
   let g1=0,g=0;for(const r of P)if(Number.isFinite(r.hh)&&Number.isFinite(r.ha)&&Number.isFinite(r.hg)){g1+=r.hh+r.ha;g+=r.hg+r.ag}
-  const v=(g1+SHARE0*ALPHA_HLC)/(g+ALPHA_HLC);if(cHlC.size>500)cHlC.clear();cHlC.set(k,v);return v}
+  return (g1+SHARE0*ALPHA_HLC)/(g+ALPHA_HLC)}
  // Coherencia: la conjunta de las dos partes se reescala por marcador final para que su suma sea exactamente la matriz del partido.
  function coherencia(MF,M1,M2,N){
   const J=new Float64Array(N**4),FT=Array.from({length:N},()=>new Float64Array(N)),ix=(a,b,c,d)=>((a*N+b)*N+c)*N+d;
@@ -85,14 +84,17 @@ var V38=(function(){
   if(Number.isFinite(r.hf)&&Number.isFinite(r.af)){
    if(!E.init){E.m[0]=Math.log(Math.max(0.3,(r.hf+r.af)/2));E.init=true}
    actualiza(E,r.h,r.a,r.hf,r.af)}}
- const cDTS=new Map(),claveF=r=>r.t+"|"+r.h+"|"+r.a+"|"+r.hf+"|"+r.af;
- // Estado del filtro con todas las filas de la liga anteriores a tLimite (inicio estrictamente anterior al partido).
- // Se reutiliza el estado ya calculado si las filas son una prolongación de las procesadas (comprobación por muestreo de claves).
+ const cDTS=new Map();
+ // Reutilizar el filtro solo si siguen intactos todos los datos procesados.
+ const mismaFilaF=(r,x)=>r.t===x.t&&r.s===x.s&&r.h===x.h&&r.a===x.a&&Object.is(r.hf,x.hf)&&Object.is(r.af,x.af);
  function estadoDTS(code,rows,tLimite){
   let C=cDTS.get(code);
-  const ok=C&&C.i<=rows.length&&(C.i===0||(rows[C.i-1].t<tLimite&&claveF(rows[C.i-1])===C.ult))&&C.ctrl.every(([j,k])=>claveF(rows[j])===k);
-  if(!ok){C={E:estadoNuevo(),i:0,ctrl:[],ult:null};cDTS.set(code,C)}
-  while(C.i<rows.length&&rows[C.i].t<tLimite){const r=rows[C.i];procesa(C.E,r);if(C.i%64===0)C.ctrl.push([C.i,claveF(r)]);C.ult=claveF(r);C.i++}
+  const ok=C&&C.i<=rows.length&&(!C.i||rows[C.i-1].t<tLimite)&&C.filas.every((x,j)=>mismaFilaF(rows[j],x));
+  if(!ok){C={E:estadoNuevo(),i:0,filas:[]};cDTS.set(code,C)}
+  while(C.i<rows.length&&rows[C.i].t<tLimite){
+   const r=rows[C.i],{t,s,h,a,hf,af}=r;
+   procesa(C.E,r);C.filas.push({t,s,h,a,hf,af});C.i++;
+  }
   return C.E}
  function copia(E){return {eq:new Map(E.eq),n:E.n,m:E.m.slice(),P:E.P.map(f=>f.slice()),last:E.last,lastS:E.lastS,init:E.init}}
  // λ dinámica de faltas antes del partido (solo filas con inicio anterior).
