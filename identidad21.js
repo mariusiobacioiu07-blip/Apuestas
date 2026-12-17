@@ -5,7 +5,9 @@
  *   No se borra ningún registro; las lecturas de cuotas combinan ambas claves y conservan cada fuente y fecha. */
 (function(root){
 "use strict";
-const strip=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ø/g,"o").replace(/ł/g,"l").replace(/ß/g,"ss").replace(/ı/g,"i").replace(/æ/g,"ae");
+const stripM=new Map();
+const strip=s=>{if(typeof s!=="string")return stripRaw(s);let r=stripM.get(s);if(r===undefined){if(stripM.size>20000)stripM.clear();r=stripRaw(s);stripM.set(s,r)}return r}; // R29: memorizada, mismo resultado
+const stripRaw=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ø/g,"o").replace(/ł/g,"l").replace(/ß/g,"ss").replace(/ı/g,"i").replace(/æ/g,"ae");
 const compact=s=>strip(s).replace(/[^a-z0-9]/g,"");
 // Prefijos/sufijos societarios sin valor identificativo. No incluye City, United, Town, Sporting, Real, etc.
 const STOP=new Set("fc cf sc ac as afc fk sk nk pfk ks kks gks cd ud rc rcd sd ss ssc us club de del da do dos la le les the sv vfb vfl tsg bk if ik cp sad calcio futbol football fotball clube cs".split(" "));

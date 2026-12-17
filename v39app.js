@@ -32,7 +32,7 @@ function listo(){
  })().catch(e=>{cargando=null;throw e});
  return cargando;
 }
-async function datosUEFA(){if(!UEFADATA)UEFADATA=await json("v39/uefa.json?v=391");return UEFADATA}
+async function datosUEFA(){if(!UEFADATA)UEFADATA=json("v39/uefa.json?v=391").catch(e=>{UEFADATA=null;throw e});return UEFADATA}
 // filas históricas de una competición UEFA en el formato de la app (objetos con los CAMPOS)
 async function filasUEFA(code){
  const D=await datosUEFA();

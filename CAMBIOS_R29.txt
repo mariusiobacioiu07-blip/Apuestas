@@ -1,0 +1,22 @@
+R29 · versión 4137 · Fluidez y peso de carga. Incluye todo lo de R28 (4136). NO cambia ningún cálculo, pronóstico, umbral ni dato.
+
+1. SERVICE WORKER (sw.js) · abre más rápido a partir de la 2.ª vez:
+   - Archivos con ?v= en la dirección (cada versión tiene la suya): se sirven al instante de la copia guardada y se actualizan en segundo plano.
+   - Página principal y archivos SIN ?v=: primero internet; si tarda más de 4 s (página) o no hay conexión, copia guardada.
+   - Peticiones con cache "no-cache"/"reload" (p. ej. v41/*.json de V41listo): primero internet, como antes.
+   - /api/ y otros orígenes: siempre internet, como antes. Solo se guardan respuestas 200 completas (antes se guardaba cualquier respuesta, 404 incluidos).
+   - IMPORTANTE: si cambias el CONTENIDO de un archivo con ?v= sin subir el número, llegará una apertura tarde. Sube siempre el ?v= (como ya haces).
+2. uefa.json se descargaba 3 veces a la vez (v39app.js, datosUEFA). Ahora una sola.
+3. norm() (index.html) y strip() (identidad21.js) memorizadas (mismo texto → mismo resultado; tope 20 000 entradas). Comprobado con 159 021 nombres de
+   equipo reales y casos raros (ø, ł, ß, ı, æ, null…): 0 diferencias frente al código original.
+4. La precarga de datos V41 (~5 MB de JSON) ya no compite con el primer pintado: arranca en un momento libre (máx. 4 s). Todo el que necesita esos
+   datos sigue esperando la misma promesa (V41listo), así que el resultado es el mismo.
+5. Versiones subidas por contenido nuevo: identidad21.js, v39app.js, audit34.js → ?v=4137 (index.html, sw.js y audit34.js actualizados).
+
+MEDIDO (Chromium, CPU 4× más lenta y 150 ms de latencia, estilo móvil; sin /api, que no está disponible en el laboratorio):
+   2.ª apertura: tiempo bloqueando la pantalla 1,5 s → 0,9 s; carga 0,92 s → 0,71 s. 1.ª carga: −20 % de bloqueos y 2 peticiones menos.
+   Pantalla idéntica píxel a píxel. Sin errores nuevos. Sin conexión abre igual que antes.
+   Despliegue de versión nueva probado: archivos con ?v= nuevo y archivos sin ?v= llegan en la primera apertura.
+NO COMPROBADO: el trabajo con datos reales de /api (ligas, cuotas, árbitros); en el laboratorio no hay acceso a esas fuentes.
+ARCHIVOS CAMBIADOS: index.html, sw.js, identidad21.js, v39app.js, audit34.js (solo sus referencias), CAMBIOS_R29.txt.
+SUBIR: esos archivos (o el ZIP completo) y cerrar y abrir la app dos veces la primera vez.
