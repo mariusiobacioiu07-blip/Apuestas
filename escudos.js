@@ -20,7 +20,167 @@ function crearEscudos29(club,norm,pais){
    registrar("",k,i);
   }
  });
+ // Nombres de los proveedores. Solo coincidencias completas para evitar confundir clubes.
+ const variantes=new Map();
+ for(const [i,lista] of [
+  [0, "D. Alavés"], // Alavés
+  [1, "Athletic Club de Bilbao|Athletic Bilbao FC"], // Athletic Club
+  [2, "Club Atlético de Madrid|Atlético de Madrid SAD|Atl Madrid|At Madrid|Atlético Madrid FC"], // Atlético Madrid
+  [3, "FC Barcelona|Barça"], // Barcelona
+  [4, "Real Club Celta de Vigo|RC Celta de Vigo|RC Celta"], // Celta Vigo
+  [5, "RC Deportivo de A Coruña|Deportivo de La Coruña|Deportivo La Coruña|Deportivo Coruña|Dep La Coruña"], // Deportivo
+  [7, "Reial Club Deportiu Espanyol de Barcelona|RCD Espanyol de Barcelona|Espanyol Barcelona"], // Espanyol
+  [9, "Levante UD|Levante Unión Deportiva"], // Levante
+  [11, "Club Atlético Osasuna"], // Osasuna
+  [12, "Real Racing Club|Real Racing Club de Santander|Racing de Santander"], // Racing Santander
+  [13, "Rayo Vallecano de Madrid"], // Rayo Vallecano
+  [14, "Real Betis Balompié|Betis Sevilla"], // Real Betis
+  [15, "Real Madrid Club de Fútbol"], // Real Madrid
+  [16, "Real Sociedad de Fútbol|Real Sociedad San Sebastián"], // Real Sociedad
+  [35, "Real Club Deportivo Mallorca|RCD Mallorca"], // Mallorca
+  [38, "Real Sociedad B"], // Real Sociedad II
+  [46, "Brighton and Hove Albion|Brighton Hove"], // Brighton & Hove Albion
+  [55, "Liverpool FC"], // Liverpool
+  [56, "Man City FC"], // Manchester City
+  [57, "Man Utd|Manchester Utd|Man United FC"], // Manchester United
+  [59, "Nott Forest|Notts Forest|Nottm Forest"], // Nottingham Forest
+  [61, "Spurs|Tottenham Hotspur FC"], // Tottenham Hotspur
+  [70, "Lincoln"], // Lincoln City
+  [73, "Norwich"], // Norwich City
+  [91, "Burton"], // Burton Albion
+  [101, "Oxford"], // Oxford United
+  [102, "Peterboro"], // Peterborough United
+  [105, "Sheffield Weds"], // Sheffield Wednesday
+  [153, "Associazione Calcio Milan|Milan AC"], // AC Milan
+  [155, "Atalanta Bergamasca Calcio|Atalanta BC|Atalanta Bergamo"], // Atalanta
+  [158, "Calcio Como 1907|Como 1907"], // Como
+  [161, "Genoa CFC|Genoa Cricket and Football Club"], // Genoa
+  [162, "FC Internazionale Milano|Internazionale Milano|Inter Milano|Inter de Milán"], // Internazionale
+  [163, "Juventus Turin|Juventus Turín"], // Juventus
+  [164, "Lazio Roma"], // Lazio
+  [166, "AC Monza Brianza"], // Monza
+  [167, "Naples"], // Napoli
+  [171, "Udinese Calcio"], // Udinese
+  [187, "Pisa Sporting Club|Pisa SC"], // Pisa
+  [193, "Union Berlin|FC Union Berlin"], // 1. FC Union Berlin
+  [194, "Bayer 04 Leverkusen|Bayer 04|Leverkusen"], // Bayer Leverkusen
+  [195, "Bayern München|FC Bayern München|Bayern Múnich|Bayern Munchen|Bayern Munich FC"], // Bayern Munich
+  [196, "BV Borussia 09 Dortmund|Borussia Dortmund 09|BVB Dortmund|BVB 09"], // Borussia Dortmund
+  [197, "Borussia VfL Mönchengladbach|Borussia M Gladbach|Borussia Moenchengladbach|Mönchengladbach|Gladbach"], // Borussia Mönchengladbach
+  [198, "Eintracht Frankfurt Fußball"], // Eintracht Frankfurt
+  [200, "1 FC Köln|FC Koeln|Köln|Cologne"], // FC Cologne
+  [201, "Hamburger Sport Verein"], // Hamburg SV
+  [202, "FSV Mainz 05|Mainz 05|1 FSV Mainz 05"], // Mainz
+  [203, "RasenBallsport Leipzig|RasenBallsport Leipzig eV|Leipzig"], // RB Leipzig
+  [206, "SV 07 Elversberg|SV Elversberg 07"], // SV Elversberg
+  [208, "TSG 1899 Hoffenheim|1899 Hoffenheim|TSG Hoffenheim"], // TSG Hoffenheim
+  [221, "Karlsruhe"], // Karlsruher SC
+  [225, "Braunschweig"], // TSV Eintracht Braunschweig
+  [229, "Association Jeunesse Auxerroise|AJ Auxerre"], // AJ Auxerre
+  [231, "Angers Sporting Club de l'Ouest|Angers SCO|SCO Angers"], // Angers
+  [232, "Stade Brestois 29|Stade Brestois|Brest 29"], // Brest
+  [235, "Racing Club de Lens|RC Lens"], // Lens
+  [236, "Lille OSC|LOSC Lille|LOSC Lille Métropole|LOSC"], // Lille
+  [238, "Olympique Lyon|Olympique Lyonnais"], // Lyon
+  [240, "OGC Nice Côte d'Azur|OGC Nice|Olympique Gymnaste Club Nice"], // Nice
+  [242, "PSG|Paris Saint-Germain FC|Paris St Germain|Paris Saint Germain"], // Paris Saint-Germain
+  [243, "Stade Rennais FC|Rennes FC"], // Stade Rennais
+  [244, "RC Strasbourg Alsace|Racing Club de Strasbourg Alsace|Strasbourg Alsace"], // Strasbourg
+  [246, "Espérance Sportive Troyes Aube Champagne|ESTAC Troyes"], // Troyes
+  [250, "Clermont"], // Clermont Foot
+  [251, "Dijon"], // Dijon FCO
+  [260, "Rodez"], // Rodez Aveyron
+  [263, "Laval"], // Stade Laval
+  [265, "Den Haag"], // ADO Den Haag
+  [273, "For Sittard"], // Fortuna Sittard
+  [276, "Nijmegen|NEC Nijmegen"], // NEC Nijmegen
+  [277, "Zwolle"], // PEC Zwolle
+  [283, "Academico Viseu"], // Académico de Viseu
+  [286, "SL Benfica|Sport Lisboa e Benfica"], // Benfica
+  [287, "Sporting Braga|Sporting Clube de Braga"], // Braga
+  [299, "Sporting Clube de Portugal|Sporting Lisbon"], // Sporting CP
+  [305, "Gent"], // KAA Gent
+  [313, "Charleroi"], // Royal Charleroi SC
+  [315, "Standard"], // Standard Liege
+  [316, "Royale Union Saint-Gilloise|St Gilloise|Union Saint Gilloise|Union SG"], // Union St.-Gilloise
+  [317, "Beveren"], // Waasland-Beveren
+  [318, "Waregem"], // Zulte-Waregem
+  [320, "Amedspor"], // Amed SFK
+  [321, "Beşiktaş JK"], // Besiktas
+  [322, "Rizespor"], // Caykur Rizespor
+  [329, "Goztep"], // Goztepe
+  [330, "Buyuksehyr|Başakşehir"], // Istanbul Basaksehir
+  [334, "Samsunspor Kulübü"], // Samsunspor
+  [335, "Trabzonspor Kulübü"], // Trabzonspor
+  [337, "AEK"], // AEK Athens
+  [338, "Aris Thessaloniki FC"], // Aris
+  [339, "Asteras Tripolis"], // Asteras Tripoli
+  [344, "Levadeiakos"], // Levadiakos
+  [345, "OFI FC"], // OFI Crete
+  [346, "Olympiakos FC|Olympiakos|Olympiacos Piraeus"], // Olympiacos
+  [347, "PAOK Thessaloniki FC"], // PAOK
+  [350, "NFC Volos"], // Volos NFC
+  [367, "Inverness C"], // Inverness Caledonian Thistle
+  [371, "Raith Rvs"], // Raith Rovers
+  [374, "LASK"], // LASK Linz
+  [376, "FC Shakhtar Donetsk|Shakhtar Donetsk"], // Shakhtar Donetsk
+  [377, "SK Slavia Praha|Slavia Praha"], // Slavia Prague
+  [378, "ŠK Slovan Bratislava"], // Slovan Bratislava
+  [382, "Ferencvárosi TC|Ferencváros"], // Ferencvaros
+  [384, "SSA Jagiellonia Białystok"], // Jagiellonia Bialystok
+  [385, "KKS Lech Poznań"], // Lech Poznan
+  [386, "PFK Levski Sofia"], // Levski Sofia
+  [390, "FC Salzburg|Salzburg|Red Bull Salzburg"], // RB Salzburg
+  [392, "AC Sparta Praha|Sparta Praha"], // Sparta Prague
+  [393, "SC União Torreense"], // Torreense
+  [395, "Aarhus"], // AGF
+  [397, "PFK CSKA Sofia"], // CSKA Sofia
+  [398, "KS Egnatia Rrogozhinë"], // Egnatia
+  [402, "Nordsjaelland"], // FC Nordsjælland
+  [406, "Inter Club d'Escaldes"], // Inter D'Escaldes
+  [410, "Kuopion Palloseura|KuPS"], // KuPS Kuopio
+  [414, "FK Crvena zvezda Beograd|Crvena Zvezda"], // Red Star Belgrade
+  [417, "Univ Craiova|Universitatea Craiova 1948 Club Sportiv"], // Universitatea Craiova
+  [433, "Rosenborg BK"], // Rosenborg
+  [436, "Tromsø IL"], // Tromso
+  [438, "AIK Fotboll"], // AIK
+  [439, "Hacken"], // BK Häcken
+  [443, "Halmstad"], // Halmstads BK
+  [445, "Brommapojkarna"], // IF Brommapojkarna
+  [449, "Kalmar"], // Kalmar FF
+  [453, "A Lustenau"], // Austria Lustenau
+  [454, "FK Austria Wien"], // Austria Vienna
+  [456, "SK Rapid|Rapid Wien"], // Rapid Vienna
+  [457, "Altach"], // SC Rheindorf Altach
+  [458, "Ried"], // SV Josko Ried
+  [459, "Hartberg"], // TSV Hartberg
+  [460, "Tirol"], // WSG Swarovski Tirol
+  [461, "Wolfsberger AC"], // Wolfsberger
+  [467, "Lausanne|FC Lausanne-Sport"], // Lausanne Sports
+  [472, "SCS CFR 1907 Cluj|CFR Cluj"], // CFR Cluj-Napoca
+  [473, "Din Bucuresti"], // Dinamo Bucuresti
+  [474, "SC Fotbal Club FCSB SA|FCSB"], // FCSB
+  [760, "Zaragoza"], // Real Zaragoza
+  [856, "PFK Ludogorets 1945 Razgrad|Ludogorets"], // Ludogorets Razgrad
+  [899, "Maccabi Tel Aviv FC"], // Maccabi Tel Aviv
+  [906, "KP Legia Warszawa|Legia"], // Legia Warszawa
+  [915, "Wisla"], // Wisla Kraków
+  [917, "Zaglebie"], // Zaglebie Lubin
+  [918, "Arges"], // ACSC FC Arges
+  [920, "Corvinul"], // Corvinul Hunedoara
+  [924, "U Cluj"], // FC Universitatea Cluj
+  [927, "Farul Constanta"], // FCV Farul Constanta
+  [928, "Csikszereda M Ciuc"], // FK Csikszereda Miercurea Ciuc
+  [929, "Petrolul"], // Petrolul Ploiesti
+  [930, "Otelul"], // SC Otelul Galati
+  [931, "Sepsi Sf Gheorghe"], // Sepsi OSK Sf. Gheorghe
+  [939, "FK Partizan Beograd"], // FK Partizan Belgrade
+  [940, "FK Radnički 1923"], // FK Radnicki 1923 Kragujevac
+  [950, "FC Dynamo Kyiv|Dynamo Kiev"], // Dynamo Kyiv
+ ])for(const nombre of lista.split("|"))variantes.set(norm(nombre),i);
  function buscar(n,c){
+  const exacta=variantes.get(norm(n));
+  if(exacta!=null){const local=indices.get(c+":"+norm(n));return local>=0?local:exacta}
   const keys=claves(n);
   for(const base of new Set([c,pais(c),""])){
    if(base==null)continue;
