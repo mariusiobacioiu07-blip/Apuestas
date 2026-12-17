@@ -703,7 +703,7 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 /* El estilo clásico conserva la hoja original y los datos en texto. */
 :root[data-diseno=clasico] :is(.barra1x2,.ley1x2,.selectorOnce,.inicial29),
 :root:not([data-diseno=clasico]) .probClasica29{display:none}
-</style><link id="estiloNuevo29" rel="stylesheet" href="compacta.css?v=1">
+</style><link id="estiloNuevo29" rel="stylesheet" href="compacta.css?v=2">
 <script>
 document.addEventListener("click",event=>{
  const boton=event.target.closest("[data-once]");
@@ -1263,8 +1263,62 @@ const es12_21=x=>!!x&&(x[0]==="Gana cualquiera (12)"||x.t==="Gana cualquiera (12
 const con12_21=s=>!!s&&[s.rey,...(s.t5||[])].some(es12_21);
 const selCon12_21=s=>!!s&&[s.rey,...(s.top||[])].some(es12_21);
 function base21(m){if(!m?.code||!CACHE[m.code])return null;const P0=CACHE[m.code].filter(r=>r.t<m.t);if(!P0.length)return null;return {P:P0,s:Math.max(...P0.map(r=>r.s))}}
-function pinta(soloLocal=soloRepinta41){if(!ULT)return;if(TAB==="resumen"&&revisionMotor41(seleccion)&&ULT.cuotaRev!==revisionMotor41(seleccion).at){mostrar(seleccion,true,true);return}if(!ULT.T[TAB])TAB="resumen";const[,h]=ULT.T[TAB];let eqH="";if(TAB==="equipos"||TAB==="tendencias"){const ALL=P,sa=sAct,b21=base21(seleccion);P=b21?b21.P:ULT.P||P;sAct=b21?b21.s:ULT.sa??sa;try{eqH=TAB==="equipos"?ULT.eq():tendencias381(ULT.H,ULT.A)}finally{P=ALL;sAct=sa}}$("panel").innerHTML=TAB==="equipos"||TAB==="tendencias"?eqH:h;
- document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===TAB));pinta39(soloLocal)}
+// Cada nodo vuelve a su sitio al cambiar de pestaña o de diseño.
+// Así se conservan los eventos, las cuotas introducidas y los controles originales.
+function restaurarInfo29(grupo){
+ const caja=$("masInfo29");if(!caja)return;
+ for(const [nodo,origen] of caja.origenes){
+  if(grupo&&grupo!==origen.grupo)continue;
+  if(origen.marca.isConnected)origen.marca.replaceWith(nodo);
+  else nodo.remove();
+  caja.origenes.delete(nodo);
+ }
+ if(!grupo)caja.remove();
+}
+function agruparInfo29(grupo){
+ const caja=$("masInfo29");if(!caja)return;
+ const destino=caja.querySelector('[data-info="'+grupo+'"]');
+ function mover(nodo){
+  if(!nodo||caja.contains(nodo))return;
+  const marca=document.createComment("info");
+  nodo.before(marca);destino.append(nodo);
+  caja.origenes.set(nodo,{marca,grupo});
+ }
+ if(grupo==="partido"){
+  $("vivo22")?.querySelectorAll(".info22 > :not(h3):not(#sello)").forEach(mover);
+ }else if(grupo==="cuotas"){
+  const panel=$("afPanel");
+  if(!panel?.querySelector("#actualizaCuotas41"))mover(panel);
+  else panel.querySelectorAll(":scope > details").forEach(mover);
+ }else{
+  const res=$("res"),panel=$("panel")||res;
+  const top=panel.querySelector(".rey,.t5")?.closest(".card")||panel.querySelector(".rey");
+  if(!top&&!$("v39ca"))return;
+  res.querySelectorAll(":scope > .vs ~ .mute").forEach(mover);
+  top?.querySelectorAll(":scope > .sub").forEach(mover);
+  for(const n of [...panel.children]){
+   if(n===top||n===caja||n.matches("#v39ca,#vivo22,#afPanel,.tabs,.vs,.rey,.t5,.rotulo"))continue;
+   if(!top&&n!==$("v39res"))continue;
+   mover(n);
+  }
+  res.querySelectorAll(":scope > #panel ~ .mute").forEach(mover);
+ }
+}
+function resumenCompacto29(){
+ const res=$("res"),panel=$("panel");
+ if(document.documentElement.dataset.diseno!=="nuevo"||$("masInfo29"))return;
+ if(panel?TAB!=="resumen":!res.querySelector(":scope > .card .rey"))return;
+ if(!res.querySelector(".rey,.t5,#v39ca"))return;
+ const caja=document.createElement("details");
+ caja.id="masInfo29";caja.origenes=new Map();
+ caja.innerHTML='<summary>Más información</summary><div data-info="partido"></div><div data-info="cuotas"></div><div data-info="modelo"></div>';
+ res.append(caja);
+ for(const grupo of ["partido","cuotas","modelo"])agruparInfo29(grupo);
+ const pie=res.nextElementSibling;
+ if(pie?.matches("p.mute"))caja.append(pie.cloneNode(true));
+}
+function pinta(soloLocal=soloRepinta41){restaurarInfo29();if(!ULT)return;if(TAB==="resumen"&&revisionMotor41(seleccion)&&ULT.cuotaRev!==revisionMotor41(seleccion).at){mostrar(seleccion,true,true);return}if(!ULT.T[TAB])TAB="resumen";const[,h]=ULT.T[TAB];let eqH="";if(TAB==="equipos"||TAB==="tendencias"){const ALL=P,sa=sAct,b21=base21(seleccion);P=b21?b21.P:ULT.P||P;sAct=b21?b21.s:ULT.sa??sa;try{eqH=TAB==="equipos"?ULT.eq():tendencias381(ULT.H,ULT.A)}finally{P=ALL;sAct=sa}}$("panel").innerHTML=TAB==="equipos"||TAB==="tendencias"?eqH:h;
+ document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===TAB));pinta39(soloLocal);resumenCompacto29()}
 /* ---------------- V39 · integración (competiciones UEFA, jugadores, alineaciones, bajas, versiones original/recalculada) ---------------- */
 V39APP.init({disco:(...a)=>disco(...a),guardaVersion:guardaVersion39,clavesVersion:clavesVersion39});
 let VER39="original";            // versión visible en la ficha: original | recalculado
@@ -2104,12 +2158,69 @@ function calcPartido(c,m){if(V39APP.esUEFA(c))return calc39(c,m);if(!aptoPred393
  
  
  return CALC[k]=out}
+// Inicio usa la misma previa de copa que la ficha, sin guardar ni modificar selecciones.
+const consultasInicio29=new Map();
+async function previaInicio29(m){
+ const europea=V39APP.esUEFA(m.code);
+ const original=revision41(m)?.special||(europea
+  ?await V39APP.leeVersion("eu39o",MOTOR_EU39,m.key)
+  :await disco("datos","get","copa14o|"+m.key));
+ if(original){
+  const valores=original.p1x2||["1","X","2"].map(k=>original.lista?.find(x=>x.k===k)?.p);
+  return valores;
+ }
+ if(europea)return null;
+ const out=await prepCopa14(m,()=>VISTA==="inicio"&&DIA===m.t);
+ return out?.ok?out.p["1X2"]:null;
+}
+// En copa, si no hay forma en la competición, consultar la liga ya identificada
+// por el modelo de copa y respetar el periodo elegido en Vista y orden.
+function formaCopa29(fila,m){
+ const pais=COPAS14.country(DIN392[m.code]);if(!pais)return;
+ fila.querySelectorAll(".pp").forEach((celda,i)=>{
+  if(celda.textContent!=="–")return;
+  const h=COPAS14.history(i?m.a:m.h,pais,CACHE,m.t,club,DIV15);
+  if(!h?.ok||h.manual)return;
+  const valor=fpp(h.code,h.name,i?"a":"h",m.t);
+  if(!Number.isFinite(valor))return;
+  celda.classList.add(valor>=2?"fg":valor>=1.2?"fy":"fr");
+  celda.textContent=valor.toFixed(2);
+  celda.title="Forma en liga · "+(NOMBRE[h.code]||h.code);
+ });
+}
+function copasInicio29(){
+ if(document.documentElement.dataset.diseno!=="nuevo")return;
+ for(const fila of $("hoyList").querySelectorAll(".pt")){
+  const partido=LISTA[+fila.dataset.k],c=partido.code;
+  if(!esCopa14(c)&&!V39APP.esUEFA(c))continue;
+  const m=enriquece(c,partido);
+  if(DATO!=="prob"){
+   if(esCopa14(c))formaCopa29(fila,m);
+   continue;
+  }
+  if(V39APP.esUEFA(c)&&instante(m)>Date.now())continue;
+  if(!consultasInicio29.has(m.key)){
+   consultasInicio29.set(m.key,previaInicio29(m).catch(()=>null).finally(()=>consultasInicio29.delete(m.key)));
+  }
+  consultasInicio29.get(m.key).then(valores=>{
+   if(!fila.isConnected||DATO!=="prob"||document.documentElement.dataset.diseno!=="nuevo")return;
+   if(esCopa14(c))formaCopa29(fila,m);
+   const pd=fila.querySelector(".pd"),liga=ORD==="prob"?'<span class="dim">'+esc(NOMBRE[c])+'</span> · ':"";
+   if(!valores||valores.length!==3||!valores.every(Number.isFinite)){
+    if(!pd.querySelector(".barra1x2"))pd.innerHTML=liga+"Sin probabilidades 1X2 disponibles";
+    return;
+   }
+   pd.innerHTML=liga+probabilidades29(...valores);
+  });
+ }
+}
+function probabilidades29(p1,px,p2){return`<span class="probClasica29">Modelo <b>${pct(p1)}</b> · <b>${pct(px)}</b> · <b>${pct(p2)}</b></span><span class="barra1x2" aria-hidden="true">${[p1,px,p2].map(p=>`<i style="flex:${p}"></i>`).join("")}</span><span class="ley1x2"><span>1 · ${pct(p1)}</span><span>X · ${pct(px)}</span><span>2 · ${pct(p2)}</span></span>`;}
 function dato(s,m){const od=m.od||{},n2=x=>x?x.toFixed(2):"–";
  if(DATO==="cuotas")return od["1"]?`Cuotas <b>${n2(od["1"])}</b> · <b>${n2(od.X)}</b> · <b>${n2(od["2"])}</b>`:"Sin cuotas en la fuente";
  if((DATO==="tar"&&!MERCADOS_ES.tarjetas.has(m.code))||(DATO==="cor"&&!MERCADOS_ES.corners.has(m.code)))return "Mercado fuera del filtro de esta liga";
  if(!s||s.lh==null)return CACHE[m.code]?"Sin datos suficientes de algún equipo":"Cargando datos…";
  const v=(p,q)=>q?` · mercado ${q.toFixed(2)}${valid34(p,q)?' <b class="ok">≥ 1,18</b>':""}`:"";
- if(DATO==="prob")return`<span class="probClasica29">Modelo <b>${pct(s.p1)}</b> · <b>${pct(s.px)}</b> · <b>${pct(s.p2)}</b></span><span class="barra1x2" aria-hidden="true">${[s.p1,s.px,s.p2].map(p=>`<i style="flex:${p}"></i>`).join("")}</span><span class="ley1x2"><span>1 · ${pct(s.p1)}</span><span>X · ${pct(s.px)}</span><span>2 · ${pct(s.p2)}</span></span>`;
+ if(DATO==="prob")return probabilidades29(s.p1,s.px,s.p2);
  if(DATO==="o15")return`Más de 1,5 goles: <b>${pct(s.o15)}</b> · cuota justa ${cuota(s.o15)}`;
  if(DATO==="o25")return`Más de 2,5 goles: <b>${pct(s.o25)}</b> · cuota justa ${cuota(s.o25)}${v(s.o25,od.O25)}`;
  if(DATO==="btts")return`Ambos marcan: <b>${pct(s.btts)}</b> · cuota justa ${cuota(s.btts)}`;
@@ -2221,6 +2332,7 @@ function pintaHoyAhora(){ $("elegido").textContent=$("dato").selectedOptions[0]?
    return fila(c,m,s)}).join("")}</div>`}).join("");
  if(ORD==="prob"){const L=ms.map(m=>({m,s:calcPartido(m.code,m)})).map(x=>({...x,v:valOrden(x.s,x.m)})).sort((a,b)=>b.v-a.v);
   $("hoyList").innerHTML=`<div class="lg"><div class="lgh"><span>Todas las ligas · de más a menos</span><span class="lgn">${L.length}</span></div>${L.map(({m,s})=>fila(m.code,m,s,true)).join("")}</div>`}
+ copasInicio29();
  $("hoyNota").textContent=aviso31||"Los números de colores son los puntos por partido (forma) según lo que elijas arriba. Toca un partido para ver el análisis completo, con la apuesta rey y el Top 5. Previa automática en este dispositivo al abrir la ficha antes del inicio. "+(estadoPitch||"El directo puede llegar con retraso.")+""}
 $("dias").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){elegir31(+b.dataset.d);const x=b.offsetLeft-cinta.scrollLeft;if(x<0||x+b.offsetWidth>cinta.clientWidth)cinta.scrollLeft+=x<0?x:x+b.offsetWidth-cinta.clientWidth}});
 $("dato").onchange=()=>{DATO=$("dato").value;try{localStorage.setItem("fut_dato",DATO)}catch(e){}pintaHoy()};
@@ -3429,7 +3541,7 @@ async function mostrarCopa13(m,keep){
  const history=card("Historial utilizado","Solo datos anteriores al partido",`<ul class="lst">${hist.map(h=>`<li><span>${esc(h.name||"")}</span><span>${fuente(h)} · ${(+h.gf).toFixed(2)} goles a favor y ${(+h.ga).toFixed(2)} en contra por partido</span></li>`).join("")}</ul>`);
  const nota=o?`Original guardado ${esc(new Date(o.at).toLocaleString('es-ES'))}, antes del inicio; no se modifica.`:"Calculado ahora (el partido ya no admite guardar un original).";
  $("res").innerHTML='<div id="vivo22"></div>'+card("Pronóstico de copa",esc(NOMBRE[m.code]||"")+" · "+nota,reyTop21(S,m.h,m.a,mk,"Copa · 90 minutos.")+'<p class="sub">Modelo de copas entre divisiones (R10): validado fuera de muestra en copas inglesas (Rey 78,0 % de acierto con 79,8 % previsto; Top 5 74,0 % con 73,3 %). En España e Italia es experimental. Probabilidades y liquidación a 90 minutos (goles de la prórroga y penaltis excluidos); se supone el campo del local. Cuotas justas, sin margen.</p>')+tables+history;
- pintaDirecto();if(keep)window.scrollTo(0,y);
+ resumenCompacto29();pintaDirecto();if(keep)window.scrollTo(0,y);
 }
 function mostrar(m,keep=false,soloLocal=false){
  if(esCopa14(m.code)){mostrarCopa13(m,keep).catch(()=>fichaSinModelo392(m,{copa:true,copa13:true}));return}
@@ -3568,8 +3680,10 @@ function pintaDirecto(){
  (estadoPitch?'<p class="mute">'+esc(estadoPitch)+'</p>':'')+
  '<details class="datos23" data-sec="todo"><summary>Estadísticas del partido</summary>'+abre('stats',r?"Estadísticas finales":"Estadísticas en juego",tabla)+abre('mitades','Estadísticas por mitades',partes)+abre('events','Goles, tarjetas y cambios',eventos?'<ul>'+eventos+'</ul>':"")+abre('xi','Alineaciones',alineaciones)+acumulado(m)+'</details></section>';
  if(area._last===html)return;
+ restaurarInfo29("partido");
  const opened=[...area.querySelectorAll("details[open]")].map(e=>e.dataset.sec);
  area._last=html;area.innerHTML=html;for(const e of area.querySelectorAll("details"))if(opened.includes(e.dataset.sec))e.open=true;
+ agruparInfo29("partido");
 }
 async function historico22(m,version){
  const c=m.code,prev=(CACHE[c]||[]).filter(r=>r.s===sAct&&r.t<m.t);
@@ -3694,7 +3808,11 @@ function aspecto24(k,v){
 for(const [k,d] of [['diseno','nuevo'],['tono','suave'],['tam','compacto']])aspecto24(k,lectura('vista24'+k)||d);
 dialogo.addEventListener("click",e=>{
  const b=e.target.closest("[data-elige]");if(!b)return;
- const k=b.dataset.elige;aspecto24(k,b.value);escribe("vista24"+k,b.value)
+ const k=b.dataset.elige;aspecto24(k,b.value);escribe("vista24"+k,b.value);
+ if(k==="diseno"){
+  restaurarInfo29();resumenCompacto29();
+  if(VISTA==="inicio")pintaHoy();
+ }
 });
 $("captura23").onclick=()=>{
  const on=document.body.classList.toggle("captura");
@@ -3954,10 +4072,10 @@ function pintaCuotasLocales41(){
  const m=seleccion;if(!m||VISTA!=="partido")return;
  let anchor=$("vivo22");if(!anchor){if(!pendienteCuotas41(m))return;anchor=document.createElement("div");anchor.id="vivo22";$("res").prepend(anchor)}
  const q=capturaCuotas41(m),pending=pendienteCuotas41(enriquece(m.code,m)),state=manualEstado41.get(m.key)||{};let panel=$("afPanel");
- if(!q&&!pending){panel?.remove();return}
+ if(!q&&!pending){restaurarInfo29("cuotas");panel?.remove();return}
  if(!panel){panel=document.createElement("section");panel.id="afPanel";panel.className="card";anchor.after(panel)}
  const sig=[m.key,q?.at,q?.final,pending,!!state.busy,state.text||""].join("|");if(panel.dataset.tag!==sig){
-  panel.dataset.tag=sig;panel.textContent="";
+  restaurarInfo29("cuotas");panel.dataset.tag=sig;panel.textContent="";
   const b=document.createElement("b");b.textContent="Cuotas reales prepartido"+(q?.final?" · última captura":"");panel.append(b);
   const d=document.createElement("p");d.className="mute";d.textContent=q?"Última actualización: "+new Date(q.at).toLocaleString("es-ES",{timeZone:"Europe/Madrid"})+" · "+(q.final||!pending?"conservada":"sin consultas al abrir"):"Todavía no hay cuotas guardadas.";panel.append(d);
   const make=(title,rows)=>{if(!rows.length)return;const detail=document.createElement("details"),sum=document.createElement("summary");sum.textContent=title+" ("+rows.length+")";detail.append(sum);for(const row of rows){const e=document.createElement("div");e.className="afRow";e.textContent=row;detail.append(e)}panel.append(detail)};
@@ -3966,6 +4084,7 @@ function pintaCuotasLocales41(){
   if(pending){const button=document.createElement("button");button.type="button";button.id="actualizaCuotas41";button.textContent=state.busy?"Actualizando cuotas…":"Actualizar cuotas";button.disabled=!!state.busy;button.onclick=()=>actualizarCuotasManual41(m);panel.append(button);
    const msg=document.createElement("p");msg.className="mute";msg.setAttribute("role","status");msg.textContent=state.text||"";panel.append(msg)}
  }
+ agruparInfo29("cuotas");
  for(const tag of $("res").querySelectorAll("[data-oferta]")){
   const v=q?.prices?.[tag.dataset.oferta],source=q?.origen?.[tag.dataset.oferta]?.source||q?.source,text=v?source+" · "+v.toFixed(2):"";
   if(tag.textContent!==text)tag.textContent=text;tag.hidden=!v;

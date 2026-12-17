@@ -121,3 +121,21 @@ header h1{font-size:20px;font-weight:800}
 #hoyList .pd{font-size:11px}
 #hoyList .barra1x2{margin:5px 0 3px;height:5px}
 #hoyCard #filtros{margin:9px 0}
+/* Resumen de partido */
+#res:has(>#masInfo29)+p.mute,.captura #masInfo29{display:none}
+#masInfo29{margin:12px 0 16px;border:1px solid var(--line);border-radius:15px;background:var(--card);overflow:hidden}
+#masInfo29>summary{display:flex;justify-content:space-between;align-items:center;color:var(--azul);font-size:14px;font-weight:750;padding:12px 14px;min-height:46px;cursor:pointer}
+#masInfo29>summary:after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px}
+#masInfo29[open]>summary:after{transform:rotate(225deg);margin-top:7px}
+#masInfo29[open]>summary{background:var(--tinte)}
+#masInfo29>[data-info]:not(:empty){padding:10px 12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#masInfo29 .datos23 summary,#masInfo29 #afPanel summary{padding:10px 0;font-weight:600;font-size:13px;color:var(--azul)}
+#masInfo29 #afPanel{border:0;padding:0;margin:0;font-size:13px}
+#masInfo29 .mute,#masInfo29 .sub{font-size:12px;line-height:1.45}
+#masInfo29>p.mute{margin:0!important;padding:12px}
+#res:has(>#masInfo29) .info22{margin:6px 0 2px;padding:0}
+#res:has(>#masInfo29) .info22 h3{font-size:14px;font-weight:750;color:var(--g2)}
+#res:has(>#masInfo29) .info22 #sello{font-size:11px}
+#res:has(>#masInfo29) #afPanel:has(#actualizaCuotas41){grid-template-columns:minmax(0,1fr) auto}
+#res:has(>#masInfo29) .t5 .precio{line-height:1.4}
+#res:has(>#masInfo29) .t5 .oferta33:not([hidden]){display:inline-block;font-size:11px;white-space:normal}
