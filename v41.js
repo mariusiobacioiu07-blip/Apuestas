@@ -57,7 +57,14 @@ function estadoEquipo(code,nombre,D){
  const idx=i<L.length&&L[i][0]===dq?i:i-1;
  if(idx<0)return {e:null,motivo:"sin partidos previos con datos"};
  const s={vaep:[0,0],xt:[0,0]};
- for(let j=0;j<idx;j++){const [_,v,x]=L[j];
+ for(let j=0;j<idx;j++){
+  const fila=L[j];let v=fila[1],x=fila[2];
+  // Datos recuperados el 17/12/2026: disponibles desde el día civil siguiente.
+  // El índice idx conserva el desfase original y los valores existentes prevalecen.
+  if(fila[6]&&D>=fila[6]&&fila[0]<D){
+   if(v==null&&Number.isFinite(fila[4]))v=fila[4];
+   if(x==null&&Number.isFinite(fila[5]))x=fila[5];
+  }
   if(v!==null&&v!==undefined&&Number.isFinite(v))s.vaep=[LAMC*s.vaep[0]+v,LAMC*s.vaep[1]+1];
   if(x!==null&&x!==undefined&&Number.isFinite(x))s.xt=[LAMC*s.xt[0]+x,LAMC*s.xt[1]+1]}
  return {e:{vaep:s.vaep[1]>0?s.vaep[0]/s.vaep[1]:null,xt:s.xt[1]>0?s.xt[0]/s.xt[1]:null,n:idx},motivo:null};
@@ -206,15 +213,34 @@ function crearHistorico(o){
 }
 /* ---------------- actualización automática (solo la app) ---------------- */
 // partidos: [{fecha, pid, h, a}] de liga TERMINADOS posteriores a la semilla; adv(pid) → [{id,vaep,xt}] con ids PitchAPI; hid/aid
-async function actualiza(code,partidos,adv,guardar){
+async function actualiza(code,partidos,adv,guardar,cacheDisponible){
  if(!S.col||!CINCO.has(code))return 0;
  const corte=S.col.corte;let n=0;const pend={};
  for(const x of partidos.filter(x=>x.fecha>corte).sort((a,b)=>a.fecha<b.fecha?-1:1)){
   const kh=code+"|"+x.h,ka=code+"|"+x.a,ya=(S.extra[kh]||[]).some(e=>e[0]===x.fecha)&&(S.extra[ka]||[]).some(e=>e[0]===x.fecha);
-  if(ya)continue;
+  if(ya){
+   // Reparar únicamente con respuestas ya guardadas, sin hacer peticiones adicionales.
+   const existentes=[[kh,x.hid],[ka,x.aid]].map(([k,id])=>({k,id,fila:(S.extra[k]||[]).find(e=>e[0]===x.fecha)}));
+   if(cacheDisponible&&existentes.some(({fila})=>fila&&(fila[1]==null||fila[2]==null))){
+    let cached=null;try{cached=await cacheDisponible(x.pid)}catch{}
+    let reparado=false;
+    if(Array.isArray(cached))for(const {id,fila} of existentes){
+     if(!fila||id==null)continue;
+     const matches=cached.filter(t=>t&&t.id!=null&&String(t.id)===String(id));
+     if(matches.length!==1)continue;
+     const team=matches[0];
+     for(const [i,key] of [[1,"vaep"],[2,"xt"]]){
+      const val=team[key];
+      if(fila[i]==null&&val!==null&&val!==undefined&&typeof val!=="boolean"&&val!==""&&!(typeof val==="string"&&!val.trim())&&Number.isFinite(Number(val))){fila[i]=Number(val);reparado=true}
+     }
+    }
+    if(reparado)n++;
+   }
+   continue;
+  }
   let d=null;try{d=await adv(x.pid)}catch(e){d=null}
   if(!Array.isArray(d)||!d.length){for(const k of [kh,ka])if(!pend[k]||x.fecha<pend[k])pend[k]=x.fecha;continue}
-  const v=id=>d.find(t=>String(t.id)===String(id))||null,num=z=>z===null||z===undefined||!Number.isFinite(Number(z))?null:Number(z);
+  const v=id=>d.find(t=>String(t.id)===String(id))||null,num=z=>z===null||z===undefined||typeof z==="boolean"||z===""||(typeof z==="string"&&!z.trim())||!Number.isFinite(Number(z))?null:Number(z);
   for(const [k,id] of [[kh,x.hid],[ka,x.aid]]){const t=v(id);(S.extra[k]=S.extra[k]||[]).push([x.fecha,t?num(t.vaep):null,t?num(t.xt):null]);S.extra[k].sort()}
   n++;
  }
