@@ -700,10 +700,11 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 .ca-mod details.ca-x{padding:0;margin:3px 0 0;border:0}
 .ca-mod details.ca-x>summary{min-height:0;margin:0;padding:2px 0;font-size:12px;line-height:1.2}
 .ca-mod .ca-x h4{margin:6px 0 3px;font-size:12px}
+.emoji29{font-style:normal}.escudo29,.nuevo29{display:none}
 /* El estilo clásico conserva la hoja original y los datos en texto. */
 :root[data-diseno=clasico] :is(.barra1x2,.ley1x2,.selectorOnce,.inicial29),
 :root:not([data-diseno=clasico]) .probClasica29{display:none}
-</style><link id="estiloNuevo29" rel="stylesheet" href="compacta.css?v=2">
+</style><link id="estiloNuevo29" rel="stylesheet" href="compacta.css?v=4">
 <script>
 document.addEventListener("click",event=>{
  const boton=event.target.closest("[data-once]");
@@ -715,6 +716,7 @@ document.addEventListener("click",event=>{
  grupo.querySelectorAll(".ali-j394").forEach(j=>j.setAttribute("aria-pressed","false"));
 });
 </script>
+<script src="escudos.js?v=1"></script>
 <script src="identidad21.js?v=4137"></script>
 <script src="cuotas41-seed.js?v=4133"></script>
 <script src="cuotas41-adapt.js?v=4133"></script>
@@ -969,7 +971,7 @@ function pintaJornadas(reset){
  $("jTit").textContent=j.ms.length<3?"Partidos sueltos":"Jornada "+j.num;$("jSub").textContent=j.ini===j.fin?fd(d1):`${fd(d1)} – ${fd(d2)}`;
  $("jPrev").disabled=JI===0;$("jNext").disabled=JI===JOR.length-1;
  $("jList").innerHTML=j.ms.map((m,i)=>{const d=new Date(m.t),k=m.h+"|"+m.a+"|"+m.t;
-  return`<li class="${k===SEL?"sel":""}"><button data-i="${i}"><span class="dt">${DIAS[d.getDay()]} ${f2(d.getDate())}/${f2(d.getMonth()+1)}${m.tm?"<br>"+horaES(m.tm):""}</span><span class="eq">${esc(m.h)}<br>${esc(m.a)}</span><span class="rs">${textoVivo(enriquece($("liga").value,m))}</span></button></li>`}).join("");
+  return`<li class="${k===SEL?"sel":""}"><button data-i="${i}"><span class="dt">${DIAS[d.getDay()]} ${f2(d.getDate())}/${f2(d.getMonth()+1)}${m.tm?"<br>"+horaES(m.tm):""}</span><span class="eq">${logo29(m.h,$("liga").value)}${esc(m.h)}<br>${esc(m.a)}${logo29(m.a,$("liga").value,true)}</span><span class="rs">${textoVivo(enriquece($("liga").value,m))}</span></button></li>`}).join("");
  const ult=JI===JOR.length-1&&JOR[JI].ms.every(m=>m.ok);
  $("jNota").textContent="Abre un partido para revisar la previa y su resultado. Las reconstrucciones se indican por separado."}
 $("jPrev").onclick=()=>{JI--;pintaJornadas(false)};
@@ -1057,7 +1059,7 @@ function ranking_(){
  const filas=filasLiga($("liga").value);
  if(!filas.some(f=>f[2]===RK.k))RK.k="btts";
  const res=$("res"),[n,t]=(filas.find(f=>f[2]===RK.k)||[]),lista=equipos.map(e=>({e,s:statsEquipo(e,RK.v)})).filter(x=>x.s.n&&!isNaN(x.s[RK.k])).sort((a,b)=>b.s[RK.k]-a.s[RK.k]);
- res.innerHTML=card(`Estadísticas: ${esc(NOMBRE[$("liga").value]||"")}`,"Ranking de los equipos esta temporada.",
+ res.innerHTML=card(`Estadísticas: ${soloNuevo29(pais25($("liga").value))}${esc(NOMBRE[$("liga").value]||"")}`,"Ranking de los equipos esta temporada.",
  `<div class="two"><div><label class="l" for="rkS">Dato</label><select id="rkS">${filas.filter(f=>f[2]!=="n").map(([n,,k])=>`<option value="${k}"${k===RK.k?" selected":""}>${n}</option>`).join("")}</select></div>
  <div><label class="l" for="rkV">Partidos</label><select id="rkV"><option value="todo"${RK.v==="todo"?" selected":""}>General</option><option value="casa"${RK.v==="casa"?" selected":""}>En casa</option><option value="fuera"${RK.v==="fuera"?" selected":""}>Fuera</option></select></div></div>
  <table style="margin-top:10px"><thead><tr><th>Equipo</th><th>PJ</th><th>${esc(n||"")}</th></tr></thead><tbody>${lista.map((x,i)=>`<tr><td>${i+1}. ${esc(x.e)}</td><td>${x.s.n}</td><td><b>${fmtEq(t,x.s[RK.k])}</b></td></tr>`).join("")}</tbody></table>`);
@@ -1167,14 +1169,21 @@ function colorP25(p){return !Number.isFinite(p)?"":p>=.8?"alto25":p>=.6?"medio25
 function pais25(c){
  const band={JPN:"🇯🇵",AUS:"🇦🇺",SP:"🇪🇸",I:"🇮🇹",D:"🇩🇪",F:"🇫🇷",N:"🇳🇱",P:"🇵🇹",B:"🇧🇪",T:"🇹🇷",G:"🇬🇷",DNK:"🇩🇰",NOR:"🇳🇴",SWE:"🇸🇪",AUT:"🇦🇹",SWZ:"🇨🇭",POL:"🇵🇱",ROU:"🇷🇴",RUS:"🇷🇺",FIN:"🇫🇮",IRL:"🇮🇪",ARG:"🇦🇷",MEX:"🇲🇽",USA:"🇺🇸",BRA:"🇧🇷",PER:"🇵🇪",COL:"🇨🇴",CHL:"🇨🇱",ECU:"🇪🇨",BOL:"🇧🇴",VEN:"🇻🇪",PRY:"🇵🇾"};
  const k=String(c).replace(/\d+$/,"");
- return '<span aria-hidden="true" class="flag25 '+(k==="E"?"eng25":k==="SC"?"sco25":"")+'">'+(band[k]||"")+'</span>';
+ const pais=DIN392[c]?.pais||c;
+ const clase=k==="E"||pais==="ENG"||c==="EC"?"eng25":k==="SC"||pais==="SCO"?"sco25":"";
+ const emoji=band[k]||bandera29(c);
+ const region=clase==="eng25"?"gb-eng":clase==="sco25"?"gb-sct":pais==="WAL"?"gb-wls":
+  /^[\u{1f1e6}-\u{1f1ff}]{2}$/u.test(emoji)?Array.from(emoji,x=>String.fromCharCode(x.codePointAt(0)-127397)).join("").toLowerCase():"xx";
+ const original=band[k]||(k==="E"||k==="SC"?"":soloNuevo29(clase?"":emoji));
+ return '<span aria-hidden="true" data-region="'+region+'" class="flag25 '+(k==="E"?"eng25":k==="SC"?"sco25":"")+'">'+'<i class="emoji29">'+original+'</i></span>';
+
 }
 function insignia25(name){
  const parts=String(name).trim().split(/\s+/);
  const code=parts.length===1?name.slice(0,3):parts.slice(0,3).map(s=>s[0]).join("");
  return '<span class="badge25" aria-hidden="true">'+esc(code.toUpperCase())+'</span>';
 }
-function titulo25(t,c){$("tit25").textContent=t;$("liga23").textContent=NOMBRE[c]||""}
+function titulo25(t,c){cabecera29(t,c)}
 function fechaTitulo25(t){
  const s=new Date(t).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
  $("fecha25").textContent=s[0].toUpperCase()+s.slice(1);
@@ -1229,7 +1238,7 @@ function fichaEquipo(e,hl,posTxt){ // hl: columna destacada "casa" | "fuera"
  const filas=disponibles.filter(([,,k,g])=>(fg==="all"||g===fg)&&(k==="xgf"||k==="xgc"||col.some(([v])=>!isNaN(S[v][k])&&S[v].n)));
  const hayXg=fg==="all"||fg==="g";
 
- return`<section class="card fe"><div class="feh">${insignia25(e)}<div><b>${esc(e)}</b><span>${pais25($("liga").value)}${esc(NOMBRE[$("liga").value]||"")}</span><small>Posición ${posTxt} · ${RG==="temp"?S.todo.n+" partidos · "+S.casa.n+" en casa · "+S.fuera.n+" fuera":"Últimos "+RG+" de cada columna"}</small></div></div>
+ return`<section class="card fe"><div class="feh">${insignia25(e)}<div><b>${hl==="casa"?logo29(e,$("liga").value):""}${esc(e)}${hl==="fuera"?logo29(e,$("liga").value,true):""}</b><span>${pais25($("liga").value)}${esc(NOMBRE[$("liga").value]||"")}</span><small>Posición ${posTxt} · ${RG==="temp"?S.todo.n+" partidos · "+S.casa.n+" en casa · "+S.fuera.n+" fuera":"Últimos "+RG+" de cada columna"}</small></div></div>
  <table class="t3 tf"><thead><tr><th class="eqn">Forma</th><th>Últimos 5</th><th title="Puntos por partido">PPP</th></tr></thead><tbody>${col.map(([v,n])=>`<tr class="${v===hl?"hl":""}"><td>${n}</td><td class="bd">${bad(v)}</td><td>${ppB(S[v].pts)}</td></tr>`).join("")}</tbody></table>
  <div class="fgs rgs">${[["temp","Temporada"],["10","Últimos 10"],["5","Últimos 5"]].map(([k,n])=>`<button data-rg="${k}" aria-pressed="${k===RG}">${n}</button>`).join("")}</div>
  <div class="fgs">${grupos.map(([g,n])=>`<button data-fg="${g}" aria-pressed="${g===fg}">${n}</button>`).join("")}</div>
@@ -2205,7 +2214,7 @@ function copasInicio29(){
   consultasInicio29.get(m.key).then(valores=>{
    if(!fila.isConnected||DATO!=="prob"||document.documentElement.dataset.diseno!=="nuevo")return;
    if(esCopa14(c))formaCopa29(fila,m);
-   const pd=fila.querySelector(".pd"),liga=ORD==="prob"?'<span class="dim">'+esc(NOMBRE[c])+'</span> · ':"";
+   const pd=fila.querySelector(".pd"),liga=ORD==="prob"?'<span class="dim">'+soloNuevo29(pais25(c))+esc(NOMBRE[c])+'</span> · ':"";
    if(!valores||valores.length!==3||!valores.every(Number.isFinite)){
     if(!pd.querySelector(".barra1x2"))pd.innerHTML=liga+"Sin probabilidades 1X2 disponibles";
     return;
@@ -2325,7 +2334,7 @@ function pintaHoyAhora(){ $("elegido").textContent=$("dato").selectedOptions[0]?
   $("hoyNota").textContent=aviso31||("Sin partidos disponibles para esta fecha. "+estadoPitch);
   return
  }
- const fila=(c,m,s,lig)=>`<button class="pt" data-k="${LISTA.indexOf(m)}"><span class="ph">${esc(m.h)}</span>${pp(fpp(c,m.h,"h",m.t))}<span class="pc">${s&&s.real?'<span class="marcador381">'+s.real+'</span>':textoVivo(m)}</span>${pp(fpp(c,m.a,"a",m.t))}<span class="pa">${esc(m.a)}</span><span class="pd">${lig?`<span class="dim">${esc(NOMBRE[c])}</span> · `:""}${dato(s,m)}</span></button>`;
+ const fila=(c,m,s,lig)=>`<button class="pt" data-k="${LISTA.indexOf(m)}"><span class="ph">${logo29(m.h,c)}${esc(m.h)}</span>${pp(fpp(c,m.h,"h",m.t))}<span class="pc">${s&&s.real?'<span class="marcador381">'+s.real+'</span>':textoVivo(m)}</span>${pp(fpp(c,m.a,"a",m.t))}<span class="pa">${esc(m.a)}${logo29(m.a,c,true)}</span><span class="pd">${lig?`<span class="dim">${soloNuevo29(pais25(c))}${esc(NOMBRE[c])}</span> · `:""}${dato(s,m)}</span></button>`;
  const ms=LISTA,pp=x=>x==null?`<span class="pp">–</span>`:`<span class="pp ${x>=2?"fg":x>=1.2?"fy":"fr"}">${x.toFixed(2)}</span>`;
  $("hoyList").innerHTML=orden29.filter(c=>ms.some(m=>m.code===c)).map(c=>{const L=ms.filter(m=>m.code===c).sort((a,b)=>(a.tm||"").localeCompare(b.tm||""));
   return`<div class="lg"><div class="lgh"><span>${pais25(c)}${esc(NOMBRE[c])}</span><span class="lgn">${L.length}</span></div><div class="ley25"><span>Local</span><span>Forma</span><span></span><span>Forma</span><span>Visitante</span></div>${L.map(m=>{const s=calcPartido(c,m);
@@ -2700,7 +2709,7 @@ async function pintaPred381(){
  $("predList").innerHTML=lista.length?`<div class="lg"><div class="lgh"><span>${esc(SEC.cats.find(x=>x[0]===SEC.cat)[1])}</span><span class="lgn">${lista.length}</span></div>`+lista.map((e,i)=>{
   const x=e.x,hora=horaES(x.tm)||"",fecha=varios?new Date(x.t).toLocaleDateString("es-ES",{day:"numeric",month:"short"})+" · ":"";
   const est=e.res?`<span>Resultado <span class="marcador381">${e.res[0]}-${e.res[1]}</span> ${e.o===true||e.o===false?mk(e.o):`<span class="dim">pendiente</span>`}</span>`:`<span class="dim">Pendiente</span>`;
-  return `<div class="pi381"><button class="pm381" data-pi="${i}"><b>${esc(x.h)} – ${esc(x.a)}</b><span class="dim">${esc(NOMBRE[x.code]||x.code)} · ${fecha}${hora?esc(hora)+" · ":""}${fuente382[e.src]}</span></button>
+  return `<div class="pi381"><button class="pm381" data-pi="${i}"><b>${logo29(x.h,x.code)}${esc(x.h)} – ${esc(x.a)}${logo29(x.a,x.code,true)}</b><span class="dim">${soloNuevo29(pais25(x.code))}${esc(NOMBRE[x.code]||x.code)} · ${fecha}${hora?esc(hora)+" · ":""}${fuente382[e.src]}</span></button>
    <div class="ps381"><span class="sel381">${esc(x.sel)}</span><strong>${pct(x.p)}</strong>${x.qReal?`<span class="q382 real">Cuota real ${x.q.toFixed(2)}</span>`:`<span class="q382">Cuota justa ${x.q.toFixed(2)}</span>`}${est}</div>
    <details class="pw381"><summary>¿Por qué este pronóstico?</summary>${porque382(x,SEC.cat)}</details></div>`}).join("")+`</div>`
   :`<p class="mute">${PRED381.corriendo&&H382.vista==="hoy"?"Analizando…":"Ningún pronóstico cumple los requisitos de esta categoría en estas fechas."}</p>`;
@@ -2807,6 +2816,101 @@ function club(s){
  n=norm(String(s).replace(/^(?:\d+\.\s*)?(?:FC|AC|UD|SC|CF|VfB|SV|CD|RC|AS|SS|AFC|FSV|RCD|SSC|RC|TSG|VfL)\s+|\s+(?:FC|CF|AFC|SC|SV|SK|Calcio)$/gi,""));
  return aliases[n]||n;
 }
+// Identidad visual independiente del motor de pronósticos.
+const marcas29=typeof crearEscudos29==="function"?crearEscudos29(club,norm,c=>DIN392[c]?.pais):null;
+function logo29(n,c,derecha=false){return marcas29?.icono(n,c,derecha)||""}
+function bandera29(c){
+ const codigo=DIN392[c]?.pais||c;
+ const regiones={ESP:"ES",ITA:"IT",FRA:"FR",GER:"DE",NED:"NL",BEL:"BE",POR:"PT",GRE:"GR",TUR:"TR",DEN:"DK",SUI:"CH",SWZ:"CH",ECU:"EC",CHI:"CL",URU:"UY",CZE:"CZ",SVK:"SK",ISL:"IS",CRO:"HR",IND:"IN",KOR:"KR",ISR:"IL",EGY:"EG",CAN:"CA",RSA:"ZA",UAE:"AE",QAT:"QA",KSA:"SA",UKR:"UA",BUL:"BG",SRB:"RS",HUN:"HU",SVN:"SI",CYP:"CY",WAL:"GB",IRL:"IE",POL:"PL",FIN:"FI",AUT:"AT",SWE:"SE",NOR:"NO",ROU:"RO",RUS:"RU",USA:"US",JPN:"JP",BRA:"BR",ARG:"AR",MEX:"MX",PER:"PE",COL:"CO",CHL:"CL",PRY:"PY",BOL:"BO",VEN:"VE",AUS:"AU",MAR:"MA",CHN:"CN",LVA:"LV",LTU:"LT",EST:"EE",IDN:"ID",THA:"TH",TUN:"TN",UCL:"EU",UEL:"EU",UECL:"EU"};
+ const k=regiones[codigo]||(/^[A-Z]{2}$/.test(codigo)?codigo:"");
+ return k?Array.from(k,x=>String.fromCodePoint(127397+x.charCodeAt(0))).join(""):"🌍";
+}
+function cabecera29(t,c){
+ const partes=t.split(" vs ");
+ $("tit25").dataset.liga=c;
+ $("tit25").innerHTML=partes.length===2?logo29(partes[0],c)+esc(t)+logo29(partes[1],c,true):esc(t);
+ $("liga23").innerHTML=soloNuevo29(pais25(c))+esc(NOMBRE[c]||"");
+}
+function soloNuevo29(html){return '<i class="nuevo29">'+html+'</i>'}
+function decorarPanel29(){
+ if(!marcas29)return;
+ const res=$("res"),c=$("tit25").dataset.liga||$("liga").value;
+ function poner(el,n,der=false){
+  if(!el||!n||el.querySelector(".escudo29"))return;
+  el.insertAdjacentHTML(der?"beforeend":"afterbegin",logo29(n,c,der));
+ }
+ const nombres=$("tit25").textContent.split(" vs ");
+ for(const el of res.querySelectorAll(".vs b,[data-tq],.grid2>div>p>b,.m22 thead th:nth-child(n+2),.datosEquipo25 th.eqn")){
+  const n=el.textContent.split(" · ")[0].trim();
+  if(nombres.includes(n))poner(el,n,n===nombres[1]);
+ }
+ for(const el of res.querySelectorAll(".ali-equipo394 h3")){
+  const n=el.firstChild?.textContent.trim();
+  if(n&&!el.querySelector(".escudo29")){
+   const der=n===nombres[1];
+   el.insertAdjacentHTML("afterbegin",der?"":logo29(n,c));
+   if(der)el.querySelector("small")?.insertAdjacentHTML("beforebegin",logo29(n,c,true));
+  }
+ }
+ for(const el of res.querySelectorAll("#v39eq h3,.card>h3")){
+  const n=el.textContent.split(" · ")[1];
+  if(n&&/^(Jugadores|Bajas y disponibilidad|Últimos resultados) · /.test(el.textContent))poner(el,n,n===nombres[1]);
+ }
+ for(const tabla of res.querySelectorAll("table")){
+  if(tabla.querySelector("th")?.textContent!=="Equipo")continue;
+  for(const td of tabla.querySelectorAll("tbody td:first-child")){
+   const n=td.textContent.replace(/^\d+\.\s*/,"");
+   if(n&&!td.querySelector(".escudo29")&&td.firstChild?.nodeType===3){
+    const pos=td.textContent.length-n.length;
+    const nombre=td.firstChild.splitText(pos);
+    const tmp=document.createElement("template");tmp.innerHTML=logo29(n,c);
+    nombre.before(tmp.content);
+   }
+  }
+ }
+ for(const el of res.querySelectorAll(".lst li>span:nth-child(2)")){
+  if(el.querySelector(".escudo29"))continue;
+  const rival=el.firstChild?.textContent.trim().match(/^(Casa|Fuera) vs (.+)$/);
+  if(rival){
+   const icon=logo29(rival[2],c,rival[1]==="Casa");
+   el.firstChild.replaceWith(document.createTextNode(rival[1]+" vs "));
+   const tmp=document.createElement("template");
+   tmp.innerHTML=rival[1]==="Casa"?esc(rival[2])+icon:icon+esc(rival[2]);
+   el.firstChild.after(tmp.content);continue;
+  }
+  const par=el.firstChild?.textContent.trim().split(" – ");
+  if(par?.length!==2||!par.every(n=>nombres.includes(n))||el.querySelector(".escudo29"))continue;
+  el.insertAdjacentHTML("afterbegin",logo29(par[0],c));
+  el.insertAdjacentHTML("beforeend",logo29(par[1],c,true));
+ }
+}
+function opcionesBandera29(){
+ const nuevo=document.documentElement.dataset.diseno==="nuevo";
+ for(const o of $("liga").options){
+  if(!nuevo){o.removeAttribute("label");continue}
+  const c=o.value,iso=DIN392[c]?.pais;
+  const flag=/^E(\d|C)/.test(c)||iso==="ENG"?"🏴󠁧󠁢󠁥󠁮󠁧󠁿":/^SC\d/.test(c)||iso==="SCO"?"🏴󠁧󠁢󠁳󠁣󠁴󠁿":pais25(c).replace(/<[^>]+>/g,"");
+  o.label=flag+" "+o.textContent;
+ }
+}
+new MutationObserver(opcionesBandera29).observe($("liga"),{childList:true,subtree:true});
+function selectores29(){
+ for(const id of ["loc","vis"]){
+  const sel=$(id),lab=document.querySelector('label[for="'+id+'"]');
+  lab.querySelector(".escudo29")?.remove();
+  if(!sel.disabled)lab.insertAdjacentHTML(id==="vis"?"beforeend":"afterbegin",logo29(sel.value,$("liga").value,id==="vis"));
+ }
+}
+for(const id of ["loc","vis"]){
+ $(id).addEventListener("change",selectores29);
+ new MutationObserver(selectores29).observe($(id),{childList:true});
+}
+let turnoEscudos29=0;
+new MutationObserver(cambios=>{
+ if(turnoEscudos29||!cambios.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&!n.matches(".escudo29,.afRow"))))return;
+ turnoEscudos29=requestAnimationFrame(()=>{turnoEscudos29=0;decorarPanel29()});
+}).observe($("res"),{childList:true,subtree:true});
+
 const mismo=(a,b)=>a.t===b.t&&club(a.h)===club(b.h)&&club(a.a)===club(b.a);
 const firma=(c,m)=>[c,isoLocal(m.t),club(m.h),club(m.a)].join("|");
 const registro=new Map(),resueltos=new Map(),memoBase=new Map(),fuente=new Map(),detalle=new Map(),recientes=new Map(),porID=new Map(),pedidos=new Map(),esperas=new Map(),cacheAPI=new Map(),ligaFD={},equipFD={},listaFD={},vistos=new Map();
@@ -3802,6 +3906,7 @@ $('form23').onsubmit=e=>{
 function aspecto24(k,v){
  if(k==="diseno")$("estiloNuevo29").media=v==="clasico"?"not all":"all";
  document.documentElement.dataset[k]=v;
+ if(k==="diseno")opcionesBandera29();
  document.querySelectorAll('[data-elige="'+k+'"]').forEach(b=>b.setAttribute("aria-pressed",b.value===v));
  if(k==="tono")document.querySelector('meta[name=theme-color]').content=v==='noche'?'#071932':'#0b2148';
 }
