@@ -376,7 +376,7 @@ async function alineacionesHTML(m,code,lineups,post){
    if(otros.length)suplentes=`<details class="ali-sup394"><summary>Suplentes del modelo</summary><div>${otros.map(([id,p])=>`<span><b>${esc(E.jug[id].n)}</b><small>Titular ${pct(p.pTit)} · entra ${pct(p.pSup)}</small></span>`).join("")}</div></details>`;
   }
   const estado=ap?ap.confirmada?"API confirmada":"API (no confirmada)":"API";
-  return `<section class="card ali-equipo394"><h3>${esc(nombre)} <small>${i===0?"Local":"Visitante"}</small></h3>
+  return `<section class="card ali-equipo394"><h3><i class="club29">${esc(nombre)}</i> <small>${i===0?"Local":"Visitante"}</small></h3>
    <div class="ali-scroll394"><div class="ali-grid394">
     <section><h4 class="ali-estado394 ${ap?(ap.confirmada?"confirmada":"probable"):""}">${estado}</h4>${graficoOnce394(remoto,ap?.formacion,"api")}</section>
     <section><h4 class="ali-estado394 modelo">Nuestro modelo</h4>${graficoOnce394(propio,null,"modelo")}</section>
@@ -731,10 +731,17 @@ const n2=x=>x.toFixed(2).replace(".",",");
 // V39.5 · consulta de candidatos válidos por mercado (cerrada por defecto; no altera la selección)
 const NOM_FAC={rivSh:"remates concedidos por el rival",ownSh:"remates del equipo",lgSh:"remates de la liga",rivSot:"tiros a puerta concedidos por el rival",ownSot:"tiros a puerta del equipo",lgSot:"tiros a puerta de la liga",
  rivFoCom:"faltas del rival",ownFoCom:"faltas del equipo",rivFoWon:"faltas recibidas por el rival",ownFoWon:"faltas recibidas por el equipo",lgFo:"faltas de la liga",rivCdOpp:"tarjetas del rival",ownCd:"tarjetas del equipo",lgCd:"tarjetas de la liga"};
+// Información de presentación para las dos modalidades y los candidatos.
+function aspectoFila29(x,individual=false){
+ const jugador=individual||x.tipo==="individual"||!!x.jug;
+ const clase=jugador?"jugador":x.lado||x.sujeto&&x.sujeto!=="Partido"?"equipo":"partido";
+ const tono=x.p>=.8?"alto":x.p>=.7?"medio":"base";
+ return `data-clase="${clase}" data-lado="${x.lado==="a"?"a":x.lado==="h"?"h":""}" data-equipo="${esc(x.equipo||"")}" data-tono-p="${tono}"`;
+}
 function mercadosHTML(M){
  if(!M?.length)return"";
- const li=x=>`<li class="ca-f"><div class="ca-filas"><div class="ca-principal"><b class="ca-s">${esc(x.sujeto)}</b><div class="ca-pr"><strong>${pct(x.p)}</strong>${x.en?`<span class="ca-en">${x.en}</span>`:""}</div></div>
-  <div class="ca-secundaria"><span class="ca-m">${esc(x.mercado)}</span><div class="ca-meta">${x.pTit!=null?`<span>Tit. ${pct(x.pTit)}</span>`:""}<span>${esc(x.equipo||"")}</span></div></div>
+ const li=x=>`<li class="ca-f" ${aspectoFila29(x,true)}><div class="ca-filas"><div class="ca-principal"><b class="ca-s">${esc(x.sujeto)}</b><div class="ca-pr"><strong>${pct(x.p)}</strong>${x.en?`<span class="ca-en">${x.en}</span>`:""}</div></div>
+  <div class="ca-secundaria"><span class="ca-m">${esc(x.mercado)}</span><div class="ca-meta">${x.pTit!=null?`<span>Tit. ${pct(x.pTit)}</span>`:""}<span class="ca-club29">${esc(x.equipo||"")}</span></div></div>
   ${x.en?"":`<small class="ca-t">No incluido: ${esc(x.motivo)}</small>`}${x.sinFactores?`<small class="ca-t">Sin dato de ${x.sinFactores.map(k=>NOM_FAC[k]||k).join(", ")}: ese ajuste no se aplica.</small>`:""}</div></li>`;
  return `<details class="card ca-av ca-merc"><summary>Candidatos por mercado · ${M.map(m=>`${m.id==="fo_h"?"Faltas L":m.id==="fo_a"?"Faltas V":m.id==="sot"?"Puerta":"Remates"} ${m.validos}`).join(" · ")}</summary>
   <p class="ca-c">Todos los candidatos individuales que alcanzan el ${pct(M[0].umbral)}, con la modalidad en la que entraron o el motivo por el que no. Solo consulta: no cambia las selecciones.</p>
@@ -753,9 +760,9 @@ function crearApuestaHTML(code,card,v,res,motivo,marcaPronostico){
  const fila=(x,r,seleccionada=true)=>{
   const suj=x.sujeto||(x.t.includes(": ")?x.t.split(": ")[0]:"Partido");
   const mer=x.mercado||(x.t.includes(": ")?x.t.split(": ").slice(1).join(": "):x.t);
-  return `<li class="ca-f"><div class="ca-filas">
+  return `<li class="ca-f" ${aspectoFila29(x)}><div class="ca-filas">
     <div class="ca-principal"><b class="ca-s">${esc(suj)}</b><div class="ca-pr"><strong>${pct(x.p)}</strong>${seleccionada?marca(r):""}</div></div>
-    <div class="ca-secundaria"><span class="ca-m">${esc(mer)}</span><div class="ca-meta">${x.pTit!=null?`<span>Tit. ${pct(x.pTit)}</span>`:""}
+    <div class="ca-secundaria"><span class="ca-m">${esc(mer)}</span><div class="ca-meta">${(x.tipo==="individual"||x.jug)&&x.equipo?`<span class="ca-club29 nuevo29">${esc(x.equipo)}</span>`:""}${x.pTit!=null?`<span>Tit. ${pct(x.pTit)}</span>`:""}
      <span>${x.q?`<b>Real ${n2(x.q)}</b>`:`Teórica ${cuota(x.p).replace(".",",")}`}</span></div></div>
     ${!seleccionada&&x.motivo?`<small class="ca-t">${esc(x.motivo)}</small>`:""}
    </div></li>`;
@@ -769,7 +776,7 @@ function crearApuestaHTML(code,card,v,res,motivo,marcaPronostico){
   const cobertura=S.cobertura||[];
   const cubiertos=cobertura.filter(x=>x.disponibles>0).length;
   const aviso=!S.alcanza?(S.sel.length>=10?"Límite de 10 selecciones alcanzado.":distinto?"No hay suficientes alternativas válidas para alcanzar la referencia.":S.sel.length?"No hay suficientes selecciones válidas para alcanzar la referencia.":`Ningún mercado llega al ${pct(cfg.p)}.`):"";
-  return `<section class="card ca-mod"><div class="ca-h"><h3>${esc(M.nombre)}</h3><span class="ca-b ${S.alcanza?"si":"no"}">${S.alcanza?"Referencia alcanzada":"Por debajo de la referencia"}</span></div>
+  return `<section class="card ca-mod" data-modalidad="${k}"><div class="ca-h"><h3>${esc(M.nombre)}</h3><span class="ca-b ${S.alcanza?"si":"no"}">${S.alcanza?"Referencia alcanzada":"Por debajo de la referencia"}</span></div>
    <p class="ca-c">Confianza individual ≥ ${pct(cfg.p)} · referencia ≥ ${n2(cfg.q)}</p>
    ${S.sel.length?`<ol class="ca-l">${S.sel.map((x,i)=>fila(x,r?.[i])).join("")}</ol>
     <div class="ca-res"><span>${S.sel.length} ${S.sel.length===1?"selección":"selecciones"}</span><span>${"Producto orientativo (no es cuota combinada real)"} <b>${n2(S.producto)}</b></span></div>`:""}

@@ -700,11 +700,11 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 .ca-mod details.ca-x{padding:0;margin:3px 0 0;border:0}
 .ca-mod details.ca-x>summary{min-height:0;margin:0;padding:2px 0;font-size:12px;line-height:1.2}
 .ca-mod .ca-x h4{margin:6px 0 3px;font-size:12px}
-.emoji29{font-style:normal}.escudo29,.nuevo29{display:none}
+.club29{display:contents;font:inherit}.emoji29{font-style:normal}.escudo29,.nuevo29{display:none}
 /* El estilo clásico conserva la hoja original y los datos en texto. */
 :root[data-diseno=clasico] :is(.barra1x2,.ley1x2,.selectorOnce,.inicial29),
 :root:not([data-diseno=clasico]) .probClasica29{display:none}
-</style><link id="estiloNuevo29" rel="stylesheet" href="compacta.css?v=4">
+</style><link id="estiloNuevo29" rel="stylesheet" href="compacta.css?v=5">
 <script>
 document.addEventListener("click",event=>{
  const boton=event.target.closest("[data-once]");
@@ -733,7 +733,7 @@ document.addEventListener("click",event=>{
 <script src="export36.js?v=4101"></script>
 <script src="v39_modulos.js?v=4101"></script>
 <script src="copas15.js?v=1530"></script>
-<script src="v39app.js?v=4139"></script>
+<script src="v39app.js?v=4143"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
 {
@@ -2828,7 +2828,7 @@ function bandera29(c){
 function cabecera29(t,c){
  const partes=t.split(" vs ");
  $("tit25").dataset.liga=c;
- $("tit25").innerHTML=partes.length===2?logo29(partes[0],c)+esc(t)+logo29(partes[1],c,true):esc(t);
+ $("tit25").innerHTML=partes.length===2?'<i class="club29">'+logo29(partes[0],c)+esc(partes[0])+'</i> vs <i class="club29">'+esc(partes[1])+logo29(partes[1],c,true)+'</i>' :esc(t);
  $("liga23").innerHTML=soloNuevo29(pais25(c))+esc(NOMBRE[c]||"");
 }
 function soloNuevo29(html){return '<i class="nuevo29">'+html+'</i>'}
@@ -2844,13 +2844,16 @@ function decorarPanel29(){
   const n=el.textContent.split(" · ")[0].trim();
   if(nombres.includes(n))poner(el,n,n===nombres[1]);
  }
- for(const el of res.querySelectorAll(".ali-equipo394 h3")){
-  const n=el.firstChild?.textContent.trim();
-  if(n&&!el.querySelector(".escudo29")){
-   const der=n===nombres[1];
-   el.insertAdjacentHTML("afterbegin",der?"":logo29(n,c));
-   if(der)el.querySelector("small")?.insertAdjacentHTML("beforebegin",logo29(n,c,true));
-  }
+ for(const el of res.querySelectorAll(".ali-equipo394 h3 .club29")){
+  const n=el.textContent.trim();
+  poner(el,n,n===nombres[1]);
+ }
+ for(const fila of res.querySelectorAll(".ca-f[data-clase]")){
+  const sujeto=fila.querySelector(".ca-s"),club=fila.querySelector(".ca-club29");
+  const equipo=fila.dataset.equipo||nombres[fila.dataset.lado==="a"?1:0];
+  const visitante=fila.dataset.lado==="a"||equipo===nombres[1];
+  if(club&&club.textContent)poner(club,club.textContent,visitante);
+  if(fila.dataset.clase==="equipo")poner(sujeto,sujeto.textContent,visitante);
  }
  for(const el of res.querySelectorAll("#v39eq h3,.card>h3")){
   const n=el.textContent.split(" · ")[1];

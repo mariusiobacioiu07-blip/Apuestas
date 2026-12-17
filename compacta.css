@@ -180,6 +180,82 @@ header h1{font-size:20px;font-weight:800}
 #lista29 li>span:has(>.flag25){display:flex;align-items:flex-start}
 .lgh>span:first-child{min-width:0;line-height:1.35}
 .flag25 .emoji29{display:none}
+/* Nombre y escudo como una unidad, incluso cuando el nombre ocupa dos líneas. */
+.escudo29.izquierda{margin-right:3px}
+.escudo29.derecha{margin-left:3px}
+.club29,.vs b:has(.escudo29),#hoyList :is(.ph,.pa),.ca-club29,.ca-s:has(.escudo29){
+ display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%;overflow-wrap:anywhere
+}
+:is(.club29,.vs b,.ph,.pa,.ca-club29,.ca-s)>.escudo29{margin:0}
+#tit25:has(.club29){gap:5px;align-items:center}
+#tit25 .club29{line-height:1.16;text-align:left}
+#tit25 .club29:first-child{text-align:right}
+#tit25 .escudo29{--lado:19px}
+#hoyList .ph{justify-self:end;text-align:right}
+#hoyList .pa{justify-self:start;text-align:left}
+.vs b:has(.escudo29){display:flex;margin-bottom:3px}
+.vs>div small{display:block;line-height:1.2}
+.vs>div:first-child small{padding-left:19px}
+.vs>div:last-child small{padding-right:19px}
+.onces .ali-equipo394 h3{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:2px;line-height:1.15;padding-right:98px;margin-bottom:9px}
+.onces .ali-equipo394 h3 small{font-size:11px;font-weight:550}
+.onces .ali-form394{max-width:95px;top:10px;line-height:1.2}
+.onces .ali-campo394.modelo .ali-j394{background:transparent;border:0}
+.onces .ali-campo394.modelo .ali-j394 small{color:#0c3927}
+/* Crear apuesta */
+#v39ca{--ca-color:var(--azul);--ca-fondo:var(--tinte);margin:12px 0}
+#v39ca>.card{background:var(--card);border:1px solid var(--line);border-radius:15px;margin:9px 0;overflow:hidden;padding:11px 12px}
+#v39ca>.ca{background:#071942;color:#fff;border:0;padding:13px 14px}
+#v39ca .ca-h h3,#v39ca>.card>h3{margin:0;font:750 16px/1.2 system-ui}
+#v39ca .ca .ca-h h3{color:white;font-size:17px}
+#v39ca .ca .dim{color:#d7e5ff;text-align:right;font-size:11px;max-width:50%}
+#v39ca .ca-c{font-size:12px;line-height:1.4;margin:5px 0 0;color:var(--mute)}
+#v39ca .ca .ca-c{color:#d7e5ff}
+#v39ca .ca-mod{padding:0}
+#v39ca [data-modalidad=m2]{--ca-color:#6540af;--ca-fondo:#e9e1ff}
+:root[data-tono=noche] #v39ca [data-modalidad=m2]{--ca-color:#dacbff;--ca-fondo:#322852}
+#v39ca .ca-mod>.ca-h{background:var(--ca-fondo);padding:10px 11px 5px}
+#v39ca .ca-mod>.ca-h h3{color:var(--ca-color);font-size:15px}
+#v39ca .ca-mod>.ca-c{margin:0;padding:0 11px 9px;background:var(--ca-fondo);color:var(--ink);font-size:11px}
+#v39ca .ca-b{padding:4px 7px;font-size:10px;line-height:1.2;text-align:center;max-width:56%}
+#v39ca .ca-b.si{color:#045c40;background:#a2f5cd}
+#v39ca .ca-b.no{color:#7a4000;background:#ffe5af}
+#v39ca .ca-l{margin:0}
+#v39ca .ca-f{grid-template-columns:22px minmax(0,1fr);align-items:start;gap:7px;padding:10px 11px}
+#v39ca .ca-f:before{display:grid;place-items:center;background:var(--ca-fondo);color:var(--ca-color);border-radius:50%;width:22px;height:22px;font:750 11px system-ui}
+#v39ca .ca-filas{gap:3px;position:relative}
+#v39ca .ca-principal{align-items:center;min-height:22px}
+#v39ca .ca-s{font-size:14px;line-height:1.25;color:var(--ink);font-weight:750}
+#v39ca .ca-s .escudo29{--lado:19px}
+#v39ca .ca-pr{gap:5px;flex-direction:row-reverse;align-items:center}
+#v39ca .ca-pr strong{padding:4px 7px;border-radius:20px;min-width:53px;font-size:13px;text-align:center;background:#ffdd79;color:#443200}
+#v39ca [data-tono-p=medio] .ca-pr strong{background:#b5ed65;color:#214110}
+#v39ca [data-tono-p=alto] .ca-pr strong{background:#50dfa5;color:#063e31}
+#v39ca .ca-r{font-size:10px}
+#v39ca .ca-secundaria{display:grid;gap:5px}
+#v39ca .ca-m{font-size:13px;color:var(--ink);font-weight:500;line-height:1.32}
+#v39ca .ca-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;line-height:1.35;font-size:11px}
+#v39ca .ca-club29{display:inline-flex;order:-1;color:var(--ca-color);font-weight:700}
+#v39ca .ca-club29 .escudo29{--lado:16px}
+#v39ca .ca-mod .ca-meta>span:last-child{padding:2px 6px;border-radius:6px;color:var(--mute);background:var(--bar);font-weight:600}
+#v39ca .ca-mod .ca-meta>span:has(b){background:var(--soft)}
+#v39ca .ca-res{margin:0;padding:8px 11px;background:var(--bar);align-items:center;gap:4px}
+#v39ca .ca-res>span:last-child:not(:only-child){display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+#v39ca .ca-res b{font-size:16px;color:var(--ca-color)}
+#v39ca .ca-a{margin:7px 10px;padding:7px 9px;line-height:1.35}
+#v39ca .ca-x{margin:0;border-top:1px solid var(--line)}
+#v39ca .ca-x[open]{padding-bottom:8px}
+#v39ca .ca-x summary,#v39ca .ca-av summary{color:var(--ca-color);font-size:12px;font-weight:700;line-height:1.35}
+#v39ca .ca-x summary{padding:11px}
+#v39ca .ca-x ul,#v39ca .ca-x h4{margin-inline:11px;line-height:1.4}
+#v39ca .ca-merc .ca-f{padding-inline:0}
+#v39ca>.card>h3{color:var(--azul);margin-bottom:6px}
+@media(max-width:355px){
+ #v39ca .ca-f{padding-inline:7px;gap:5px}
+ #v39ca .ca-pr{flex-direction:column;gap:3px}
+ #v39ca .ca-principal{align-items:flex-start}
+ #tit25 .escudo29{--lado:16px}
+}
 /* flag-icons 7.3.2, https://github.com/lipis/flag-icons
 The MIT License (MIT)
 
