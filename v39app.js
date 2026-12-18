@@ -138,8 +138,9 @@ function seleccionUEFA(lista,precio){
  const teor=lista.filter(x=>ok(x)&&x.p>=0.70&&x.p<=0.93&&1/x.p>=1.18-1e-9&&E(x)!=="NO_MIN").map(x=>({...x,real:false})).sort(por);
  const vistas=new Set(),top=[],add=(x,n)=>{if(top.length>=n||vistas.has(fk(x)))return;vistas.add(fk(x));top.push(x)};
  const sinReal=teor.filter(x=>E(x)==="NO_HAY"); // en Rey y puestos 1–3 la teórica solo si no hay cuota real
+ const rey=real[0]||sinReal[0]||null;if(rey)vistas.add(fk(rey)); // R31: el Top 5 no repite la rey
  for(const x of real)add(x,3);for(const x of sinReal)add(x,3);for(const x of teor)add(x,5);
- return {rey:real[0]||sinReal[0]||null,top};
+ return {rey,top};
 }
 // Resultado de un mercado europeo con la fila real
 function resuelveUEFA(k,r){

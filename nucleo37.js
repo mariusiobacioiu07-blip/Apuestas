@@ -139,7 +139,8 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   if(e!=="NO_MIN"&&p<=.9&&1/p>=min342-1e-9){ // R22: con cuota real < mínimo no se usa la teórica
    if(!teor21[k]||teor21[k].sc<sc)teor21[k]={c,sc,real:false}}}
  const fams=real21,porSc=(a,b)=>b.sc-a.sc,R21=Object.values(real21).sort(porSc),T21=Object.values(teor21).sort(porSc),T21s=T21.filter(x=>eleg41(x.c,H,A)==="NO_HAY"); // T21s: sin cuota real (Rey y puestos 1–3)
- const t5=!SIL&&replay?replay.t5.map((c,i)=>{const r=restaurar(c);return {c:r,real:i<3&&eleg41(r,H,A)==="SI"}}):(()=>{const v=new Set(),o=[],add=(x,n)=>{const k=famK(x.c);if(o.length>=n||v.has(k))return;v.add(k);o.push(x)};for(const x of R21)add(x,3);for(const x of T21s)add(x,3);for(const x of T21)add(x,5);return o})();
+ const armaT5=ex=>{const v=new Set(),o=[],add=(x,n)=>{const k=famK(x.c);if(o.length>=n||v.has(k)||(ex&&x.c[0]===ex))return;v.add(k);o.push(x)};for(const x of R21)add(x,3);for(const x of T21s)add(x,3);for(const x of T21)add(x,5);return o};
+ let t5=!SIL&&replay?replay.t5.map((c,i)=>{const r=restaurar(c);return {c:r,real:i<3&&eleg41(r,H,A)==="SI"}}):armaT5(null);
  const casaH=P.filter(r=>r.s===sAct&&r.h===H),fueraA=P.filter(r=>r.s===sAct&&r.a===A);
  const cuenta=(R,ev)=>{let n=0,k=0;if(ev)for(const r of R){const v=ev(r);if(v==null)continue;n++;if(v)k++}return[k,n]};
  // rivales de nivel parecido: hasta 3 puestos por encima o por debajo en la clasificación
@@ -163,6 +164,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
   if(!rey||sc>rey.s2)rey={c,s2:sc,mo:price34(c,H,A)};
  }
  if(!rey)for(const {c,sc} of T21s){const [t,p,cat,o,id,evc]=c;if(contra(evc,p)||p<.66||(motor35!==7&&!fiable(cat)))continue;rey={c,s2:sc,mo:null,teor:true};break} // R21: respaldo con cuota teórica
+ if(rey&&!(!SIL&&replay))t5=armaT5(rey.c[0]); // R31: el Top 5 son las mejores selecciones DESPUÉS de la rey; ninguna es igual que ella
  if(SIL){if(target34){RR=target34;for(const c of CAND)c[3]=evalua(c[5])}if(hook34)hook34({lh,la,t5,rey,FI,H,A,pen,fams,contra,fiable,prediction,pg,N,s1h,s1a,MF,M1,M2,HF,mas1,igu,mas2,top,cand:CAND,v41:typeof V41!=="undefined"?V41.diagnostico():null});REYSIL=rey?{nom:rey.c[0],p:rey.c[1],o:rey.c[3]}:null;return}
  if(replay)rey=replay.rey?{c:restaurar(replay.rey),mo:replay.mo,val:replay.val}:null;
  fija22(H,A,t5,rey,top,FI,lh,la,prediction?.trace);

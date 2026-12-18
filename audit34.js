@@ -1,4 +1,4 @@
-importScripts("identidad21.js?v=4137","cuotas41.js?v=4133","v41.js?v=4136","v39_modulos.js?v=4101","v39app.js?v=4143","ajustes35.js","motores35.js?v=4133","motor38.js?v=4144","nucleo37.js?v=4133","pako_deflate.min.js","zip36.js?v=363");
+importScripts("identidad21.js?v=4137","cuotas41.js?v=4146","v41.js?v=4136","v39_modulos.js?v=4101","v39app.js?v=4144","ajustes35.js","motores35.js?v=4133","motor38.js?v=4144","nucleo37.js?v=4134","pako_deflate.min.js","zip36.js?v=363");
 eval(fuenteNucleo37()); // analizaCore y bloqueOU: nucleo37.js (el mismo código que la ficha)
 const AM28={MEX:"México · Liga MX",ARG:"Argentina · Liga Profesional",USA:"EE. UU. y Canadá · MLS",PER:"Perú · Liga 1",BRA:"Brasil · Série A",COL:"Colombia · Primera A",CHL:"Chile · Liga de Primera",ECU:"Ecuador · Serie A",PRY:"Paraguay · División Profesional",BOL:"Bolivia · Primera División",VEN:"Venezuela · Primera División"};
 const AP30={JPN:"Japón · J1 League",AUS:"Australia · A-League Men"};
@@ -672,6 +672,15 @@ V35.setProgress(p=>postMessage({phase:code34+" · "+version34()+" · entrenando 
 const transfer36=p=>Object.values(p).map(x=>x.d[0].buffer);
 
 // V37.4 · pronósticos previos automáticos: la misma ficha que vería el usuario antes del inicio, calculada aquí para no bloquear la interfaz.
+// Copiar el marcador ya calculado para poder leer el resumen sin ejecutar el motor.
+function marcador46(info){
+ let mejor=null;
+ for(let h=0;h<6;h++)for(let a=0;a<6;a++){
+  const p=info.MF?.[h]?.[a];
+  if(Number.isFinite(p)&&(!mejor||p>mejor[0]))mejor=[p,h+"-"+a];
+ }
+ return mejor;
+}
 function previas37(d){
  const out=[],saved={code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT};
  try{
@@ -689,7 +698,7 @@ function previas37(d){
     if(!info){out.push({key:m.key,motivo:"sin cálculo"});continue}
     const rec=x=>[x[0],x[1],x[2]];
     out.push({key:m.key,s:{at:Date.now(),motor:V35.names[d.motor],parametros:info.prediction?.trace??null,captura:quote34,candidatos:info.cand.map(x=>[...rec(x),x[4]]),v41:info.v41||null,od:ODDS?{...ODDS}:null,sa:sAct,
-     fi:info.FI,rey:info.rey?rec(info.rey.c):null,val:info.rey?.val,mo:info.rey?.mo,t5:info.t5.map(x=>rec(x.c)),top:info.top.map(rec),lh:info.lh,la:info.la,nucleo:NUCLEO37},n:P.length});
+     marcador:marcador46(info),fi:info.FI,rey:info.rey?rec(info.rey.c):null,val:info.rey?.val,mo:info.rey?.mo,t5:info.t5.map(x=>rec(x.c)),top:info.top.map(rec),lh:info.lh,la:info.la,nucleo:NUCLEO37},n:P.length});
    }catch(e){out.push({key:m.key,motivo:"error: "+String(e&&e.message||e)})}
   }
  }finally{({code34,motor35,opt34,ref33,hook34,P,sAct,seleccion,statsOnly34,quote34,ODDS,RR,SIL,target34,CAND,BT}=saved)}
