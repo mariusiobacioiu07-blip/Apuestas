@@ -3580,7 +3580,7 @@ async function directo(m){
 async function completar(m,rich=false){
  if(String(m.pid||"").startsWith("ss_"))return;
  const id=m.pid;if(!id||!m.ok&&!fin(m))return;
- const old=detalle.get(id)||{},ttl=Date.now()-instante(m)<5*3600e3?15*MIN:365*DAY;
+ const old=detalle.get(id)||{},desde=Date.now()-instante(m),ttl=desde<5*3600e3?15*MIN:Math.max(MIN,Math.min(365*DAY,desde-3*3600e3)); // R47: lo bajado antes de inicio+3 h se renueva
  const [stats,events]=await Promise.all([api22("stats",id,ttl),api22("events",id,ttl)]);
  if(stats||events){
   const d={...old,...detalle.get(id),stats:juntas(detalle.get(id)?.stats,stats),events:events||old.events,at:Date.now(),completo:!!(stats&&events)};
@@ -4058,6 +4058,9 @@ async function momento23(m){
  const x=await api22(vivo?"momentumlive":"momentum",m.pid,vivo?45000:365*DAY);
  if(Array.isArray(x)&&x.length&&seleccion?.pid===m.pid){detalle.set(m.pid,{...detalle.get(m.pid),momentum:x});pintaDirecto()}
 }
+/* R47 · PitchAPI a veces deja el mismo evento dos veces (lo del directo y lo corregido al final, con 1 min de diferencia). Se queda el posterior. */
+function limpiaEv23(l){if(!Array.isArray(l))return l;const t=x=>(+x.min||0)+(+x.add||0),k=x=>[String(x.type||"").toLowerCase().replace(/[^a-z]/g,""),x.name||"",x.inn||"",x.team??""].join("|");
+ const out=[];for(const x of l){const i=out.findIndex(y=>k(y)===k(x)&&Math.abs(t(y)-t(x))<=1);if(i<0)out.push(x);else if(t(x)>=t(out[i]))out[i]=x}return out}
 function grafMom23(m,d,vivo){
  const P=d?.momentum;
  if(!Array.isArray(P)||P.length<3)return vivo?'<div class="mom23"><h4>Impulso del partido<small>en directo</small></h4><p class="nota">PitchAPI publica el impulso minuto a minuto cuando termina el partido. Aparecerá aquí y en Resumen.</p></div>':"";
@@ -4124,7 +4127,7 @@ function barras23(m,all,stats,r,vivo){
 }
 function pintaDirecto(){
  const area=$("vivo22"),m=seleccion;if(!area||!m||VISTA!=="partido"&&location.hash!=="#partido")return;
- const d=detalle.get(m.pid)||{},v=moviles.get(m.pid),r=real22(m),s=buscaFija(m.code,m),b=resueltos.get(s?.key);
+ const d0=detalle.get(m.pid)||{},d={...d0,events:limpiaEv23(d0.events)},v=moviles.get(m.pid),r=real22(m),s=buscaFija(m.code,m),b=resueltos.get(s?.key);
  const abre=(key,title,html)=>html?'<details data-sec="'+key+'"><summary>'+title+'</summary>'+html+'</details>':"";
  let tit=r?'Final · <span class="marcador381">'+r.hg+" – "+r.ag+"</span>":v?.live?("En directo · "+esc(v.clock?.display||"")+' · <span class="marcador381 vivo39">'+(v.hg??"–")+" – "+(v.ag??"–")+"</span>"):
  m.status==="postponed"?"Aplazado":instante(m)<=Date.now()?"Pendiente de confirmación":"Próximo partido · "+(horaES(m.tm)||"Hora sin confirmar");
@@ -4140,7 +4143,7 @@ function pintaDirecto(){
   const html=tablaDatos(d.stats?.[k],m.h,m.a);return html?'<b>'+n+'</b>'+html:'';
  }).join("");
  let perAnt="";
- const eventos=(d.events||[]).map(x=>{const ev=evento23(x);if(!ev)return"";
+ const eventos=(d.events||[]).map((x,i)=>[x,i]).sort((p,q)=>((+p[0].min||0)+(+p[0].add||0)/100)-((+q[0].min||0)+(+q[0].add||0)/100)||p[1]-q[1]).map(p=>p[0]).map(x=>{const ev=evento23(x);if(!ev)return"";
   const eq=x.team===m.hid?m.h:x.team===m.aid?m.a:"",local=x.team!==m.aid,min=esc((x.min??"–")+(x.add?"+"+x.add:"")+"′");
   const esCambio=/^sub/.test(String(x.type||"").toLowerCase().replace(/[^a-z]/g,""));
   const quien=esCambio?(x.inn?'<b>'+esc(x.inn)+'</b> <span class="sale23">'+esc(x.name||x.out||"")+'</span>':'<span class="sale23">Sale '+esc(x.name||x.out||"")+'</span>'):'<b>'+esc(x.name||"")+'</b>';
