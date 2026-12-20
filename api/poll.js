@@ -13,8 +13,9 @@ module.exports=async(req,res)=>{
  res.setHeader("Cache-Control","no-store");
  const clave=String(process.env.POLL_KEY||"").trim(); // trim: al pegar la clave en Vercel suele colarse un espacio o salto de linea
  if(!clave||String(req.query?.k||"").trim()!==clave){res.status(401).json({ok:false});return}
- const key=process.env.PITCHAPI_API_KEY?.trim(),r=redis();
- if(!key||!r){res.status(500).json({ok:false,error:"config"});return}
+ // Clave propia del sondeo (PITCHAPI_POLL_KEY): solo la lee este archivo, protegido por POLL_KEY. api/pitch.js (GET) no la usa.
+ const key=(process.env.PITCHAPI_POLL_KEY||process.env.PITCHAPI_API_KEY||"").trim(),r=redis();
+ if(!key||!r){res.status(500).json({ok:false,error:"config",falta:[...(key?[]:["pitchapi"]),...(r?[]:["redis"])]});return}
  try{
   const hoy=new Date(),dias=[hoy.toISOString().slice(0,10)];
   if(hoy.getUTCHours()<3)dias.push(new Date(hoy-864e5).toISOString().slice(0,10)); // partidos que cruzan la medianoche
