@@ -136,10 +136,14 @@ class Manager{
   this.save();return bad?null:d;
  }
  due(ms,t){return ms.filter(m=>{const s=this.state.matches[m.key]||{},st=stage(m,s,t);return st&&(s["day"+st]!==madrid(t).date||(s["n"+st]||0)<2)&&(!s["try"+st]||t-s["try"+st]>=(m.kick>t+2*DAY?DAY:6*3600000))})}
- async run(fixtures,{manualKey=null}={}){if(this.busy)return {status:"busy",updated:[]};if(!fixtures.length)return {status:"no_fixture",updated:[]};
- const token=String(Math.random())+":"+this.ctx.now(),lock=ls.get("cuotas41.lock",null);if(lock&&lock.until>this.ctx.now())return {status:"busy",updated:[]};
- if(!ls.put("cuotas41.lock",{token,until:this.ctx.now()+10*MIN})||ls.get("cuotas41.lock",{}).token!==token)return {status:"busy",updated:[]};
- this.busy=true;const latest=ls.get("cuotas41.state",null);if(latest){this.state=latest;this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};}const t=this.ctx.now(),all=fixtures.filter(m=>m.ok&&m.kick>t&&madrid(m.kick).date>=madrid(t).date&&this.ctx.live(m));for(const m of all){const q=this.ctx.getQuote(m.key),st=this.state.matches[m.key]||(this.state.matches[m.key]={});st.kick=m.kick;if(q&&q.at<m.kick&&Object.keys(q.prices||{}).length){if(q.final)st.final=q.at;else if(!st.first)st.first=q.at;}}const due=manualKey?all.filter(m=>m.key===manualKey):this.due(all,t),want=new Map(),got=new Map(),attempted=new Set(),done=new Set(),updated=[];let calls=0,blocked=false,igual=false;
+ async run(fixtures,{manualKey=null}={}){if(!fixtures.length)return {status:"no_fixture",updated:[]};
+ // R34: un «ocupado» que lleva más de 8 min está atascado (la consulta no responde): se libera. Una consulta manual espera hasta 2 min su turno.
+ const ocupado=()=>{const n=this.ctx.now(),lk=ls.get("cuotas41.lock",null);if(this.busy&&n-(this.busyAt||0)>8*MIN){this.busy=false;ls.put("cuotas41.lock",null)}return this.busy||!!(lk&&lk.until>n&&!(lk.at&&n-lk.at>12*MIN))};
+ if(manualKey){const w0=this.ctx.now();while(ocupado()&&this.ctx.now()-w0<120000)await this.ctx.sleep(1000)}
+ if(ocupado())return {status:"busy",updated:[]};
+ const token=String(Math.random())+":"+this.ctx.now(),lock=ls.get("cuotas41.lock",null);
+ if(!ls.put("cuotas41.lock",{token,until:this.ctx.now()+10*MIN,at:this.ctx.now()})||ls.get("cuotas41.lock",{}).token!==token)return {status:"busy",updated:[]};
+ this.busy=true;this.busyAt=this.ctx.now();const latest=ls.get("cuotas41.state",null);if(latest){this.state=latest;this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};}const t=this.ctx.now(),all=fixtures.filter(m=>m.ok&&m.kick>t&&madrid(m.kick).date>=madrid(t).date&&this.ctx.live(m));for(const m of all){const q=this.ctx.getQuote(m.key),st=this.state.matches[m.key]||(this.state.matches[m.key]={});st.kick=m.kick;if(q&&q.at<m.kick&&Object.keys(q.prices||{}).length){if(q.final)st.final=q.at;else if(!st.first)st.first=q.at;}}const due=manualKey?all.filter(m=>m.key===manualKey):this.due(all,t),want=new Map(),got=new Map(),attempted=new Set(),done=new Set(),updated=[];let calls=0,blocked=false,igual=false;
  try{
   if(!due.length)return {status:manualKey?"no_fixture":"not_due",updated};
   if(manualKey){const st=this.state.matches[manualKey];if(st.manualAt&&t-st.manualAt<MIN)return {status:"cooldown",updated};st.manualAt=t;if(!this.save())return {status:"sync_failed",updated};}
@@ -178,7 +182,7 @@ class Manager{
    if(x.kind==="af"&&!c.size)gain+=1;
   }
    const l=this.ledger(x.p,t),v=limits[x.p];return gain/(Math.max(1,x.c)*(1+l.m/Math.max(1,v.month))* (["rund","soc"].includes(x.p)?8:1));};
-  while(tasks.length&&calls<45&&this.ctx.visible()){if(ls.get("cuotas41.lock",{}).token!==token)break;ls.put("cuotas41.lock",{token,until:this.ctx.now()+10*MIN});
+  while(tasks.length&&calls<45&&this.ctx.visible()&&(manualKey||this.ctx.now()-t<150000)){if(ls.get("cuotas41.lock",{}).token!==token)break;{const o=ls.get("cuotas41.lock",{});ls.put("cuotas41.lock",{token,until:this.ctx.now()+10*MIN,at:o.at||this.ctx.now()})}
    tasks.sort((a,b)=>score(b)-score(a));const x=tasks.shift();const now=this.ctx.now();x.ms=x.ms.filter(m=>m.kick>now&&this.ctx.live(m));
    if(x.kind==="oddsExtra"){const miss=this.state.extraMiss[x.ms[0]?.code];if(miss?.n>=2&&now-miss.at<DAY)continue;}
    if(!x.ms.length||score(x)<=0||!this.enabled(x.p)||done.has(x.p+"|"+x.path))continue;if(!this.allowed(x.p,x.c,now,due.length)){blocked=true;continue;}
@@ -217,7 +221,7 @@ class Manager{
    if(q&&(Object.keys(q.prices).length||q.references?.length)){q.final=isFinal;q.manual=!!manualKey;q.round=stage;batch.push({m,q,stage,at});}
    else if(!manualKey&&attempted.has(m.key)){st["n"+stage]=(st["day"+stage]===madrid(at).date?st["n"+stage]||0:0)+1;st["day"+stage]=madrid(at).date;st["try"+stage]=at}
   }
-  let saved=new Set();if(batch.length){if(this.ctx.putQuotes){const heartbeat=setInterval(()=>{if(ls.get("cuotas41.lock",{}).token===token)ls.put("cuotas41.lock",{token,until:this.ctx.now()+10*MIN})},30000);try{saved=new Set(await this.ctx.putQuotes(batch))}finally{clearInterval(heartbeat)}}else for(const x of batch)if(this.ctx.live(x.m)&&await this.ctx.putQuote(x.m,x.q))saved.add(x.m.key);}
+  let saved=new Set();if(batch.length){if(this.ctx.putQuotes){const heartbeat=setInterval(()=>{const o=ls.get("cuotas41.lock",{});if(o.token===token)ls.put("cuotas41.lock",{token,until:this.ctx.now()+10*MIN,at:o.at||this.ctx.now()})},30000);try{saved=new Set(await Promise.race([this.ctx.putQuotes(batch),new Promise((_,no)=>setTimeout(()=>no(Error("tiempo")),240000))]))}catch{saved=new Set()}finally{clearInterval(heartbeat)}}else for(const x of batch)if(this.ctx.live(x.m)&&await this.ctx.putQuote(x.m,x.q))saved.add(x.m.key);}
   for(const {m,q,stage,at} of batch){const st=this.state.matches[m.key];if(!saved.has(m.key)){if(!manualKey){st["n"+stage]=(st["day"+stage]===madrid(at).date?st["n"+stage]||0:0)+1;st["day"+stage]=madrid(at).date;st["try"+stage]=at}continue;}if(stage===1)st.first=at;else if(stage===2)st.final=at;updated.push(m.key);this.dirty=true;}
   return {status:updated.length?"updated":batch.length?"sync_failed":igual?"unchanged":blocked&&!calls?"budget":calls?"no_quote":"unavailable",updated,calls};
  }finally{for(const [k,s] of Object.entries(this.state.matches))if(s.kick<t-DAY)delete this.state.matches[k];for(const [k,s] of Object.entries(this.state.events)){if(k.startsWith("af|")&&k.slice(3)<utc(t-DAY))delete this.state.events[k]}this.save();if(ls.get("cuotas41.lock",{}).token===token)ls.put("cuotas41.lock",null);this.busy=false;this.ctx.changed?.(this.dirty,updated);this.dirty=false;}

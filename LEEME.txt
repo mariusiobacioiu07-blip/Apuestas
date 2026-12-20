@@ -1,9 +1,5 @@
-V39.5 — IDENTIDAD DE EQUIPOS EN COPAS
-
-Sube index.html y sw.js a la raíz del proyecto Vercel. Conserva api/copas.js y api/datos.js de la actualización anterior y todos los demás archivos. No borres los datos de Safari. Si tu copia contiene cambios posteriores a los archivos que nos proporcionaste, revisa antes de reemplazar index.html.
-
-La ficha de copa busca historiales exclusivamente en ligas del mismo país que la competición. Una coincidencia de nombre sigue siendo provisional y no se usa para pronosticar. Se reconoce Bradford City/Bradford sin modificar aliases globales. Se mantiene la National League con el umbral anterior.
-
-No se han activado los pronósticos de Copa del Rey, Coppa Italia ni EFL Cup. Continúa el bloqueo porque no hay modelo entre divisiones validado ni suficientes identificadores confirmados. Football-Data.co.uk establece que sus datos se suministran para pronósticos de partidos de liga. No se han importado ni automatizado historiales faltantes de copas. Esta actualización muestra únicamente los historiales ya disponibles sin convertirlos en estimaciones de copa.
-
-Pruebas simuladas sobre el código de la ficha: se excluye Zamora de Venezuela de la Copa del Rey, se mantiene Sevilla y se encuentran City, Bradford, Bologna y Palermo en sus ligas respectivas; umbral de National League y flujo de calendario no cambiados. JS y ZIP verificados. No se ha comprobado el despliegue Vercel ni Safari real. Si la tarjeta en tu app muestra datos equivocados que proceden de otra ruta, este cambio no garantiza corregirla.
+R36 - Archivos a subir a GitHub (sustituyen a los del mismo nombre, en la raiz del repositorio):
+  index.html  nucleo37.js  v39app.js  audit34.js  cuotas41.js  sw.js
+Son TODOS los que difieren del proyecto original R29_4146. Si subes estos 6, la app queda completa y al dia.
+Cambios acumulados: R30 (botones Actualizar), R31 (Top 5 sin repetir la Rey), R32 (reparto de cuotas),
+R33 (recalculo automatico al cambiar motor/version), R34 (cuotas sin atasco), R35/R36 (numeros de version y sw.js al dia).
