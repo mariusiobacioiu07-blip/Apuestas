@@ -20,7 +20,10 @@ module.exports=async(req,res)=>{
   const hoy=new Date(),dias=[hoy.toISOString().slice(0,10)];
   if(hoy.getUTCHours()<3)dias.push(new Date(hoy-864e5).toISOString().slice(0,10)); // partidos que cruzan la medianoche
   const vivos=[];
-  for(const d of dias){const j=await pitch("date/"+d+"?status=all",key);for(const m of j?.matches||[])if(LIGAS.has(m.league?.id)&&m.status==="started")vivos.push(m.id)}
+  for(const d of dias){const j=await pitch("date/"+d+"?status=all",key);for(const m of j?.matches||[]){ // la lista del dia va con retraso (marca "not_started" partidos ya en juego): se mira por hora de inicio y /live decide
+   if(!LIGAS.has(m.league?.id)||m.status==="finished"||vivos.includes(m.id))continue;
+   const t=Date.parse(m.time_utc),dt=Date.now()-t;
+   if(m.status==="started"||(Number.isFinite(t)&&dt>-6e5&&dt<126e5))vivos.push(m.id)}}
   const orden=[];let n=0;
   for(const id of vivos.slice(0,14)){
    try{
