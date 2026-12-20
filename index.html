@@ -2233,7 +2233,7 @@ function parseFixAll(txt,extra){
  return out}
 function calcPartido(c,m){
  if(m.ok||Number.isFinite(m.hg)&&Number.isFinite(m.ag)){
-  const s=buscaFija(c,m),real=m.hg+"-"+m.ag;
+  const s=buscaFija(c,m.key?m:enriquece(c,m)),real=m.hg+"-"+m.ag; // R45: la fila no trae clave ni pid; sin ellas no se encontraban las previas guardadas por cuotas (la ficha sí)
   if(!valida46(s,m))return {real,sinPrevia:true};
   if(s.lista)return {...s.lista,real};
   const probs=new Map((s.candidatos||[]).map(([t,p])=>[t,p]));
@@ -4091,12 +4091,14 @@ function grafMom23(m,d,vivo){
   }).join("")}).join("");
  const cl=moviles.get(m.pid)?.clock,ahora=vivo?(Number.isFinite(cl?.elapsed_seconds)?cl.elapsed_seconds/60:Number.isFinite(cl?.minute)?cl.minute+(cl.added||0):B0[B0.length-1][0]):null;
  const sinDatos=!vivo&&(a1>0||a2>0);
+ const zona=(k0,n)=>n>0?'<rect x="'+X(k0)+'" y="0" width="'+(X(k0+n)-X(k0)).toFixed(1)+'" height="100" fill="url(#rayas23)"/><text x="'+((X(k0)+X(k0+n))/2).toFixed(1)+'" y="54" text-anchor="middle" font-size="9" font-weight="700" style="fill:var(--mut,#667)">+'+n+'</text>':"";
+ const zonaDesc=(a1||a2?'<defs><pattern id="rayas23" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#8892a6" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="4" stroke="#8892a6" stroke-opacity=".35" stroke-width="1.2"/></pattern></defs>':"")+zona(46,a1)+zona(91+a1,a2);
  return '<div class="mom23"><h4>Impulso del partido<small>'+(vivo?"en directo":"minuto a minuto")+'</small></h4>'+
   '<svg viewBox="0 0 '+W+' '+(OY+100+18)+'" role="img" aria-label="Impulso del partido">'+iconos+'<g transform="translate(0,'+OY+')">'+
   '<rect x="0" y="0" width="'+W+'" height="'+mid+'" style="fill:var(--hc);fill-opacity:.16"/><rect x="0" y="'+mid+'" width="'+W+'" height="'+(100-mid)+'" style="fill:var(--ac);fill-opacity:.16"/>'+
-  barras+(xmax>45?'<line x1="'+X(46+a1)+'" x2="'+X(46+a1)+'" y1="0" y2="100" stroke-width="1.6" style="stroke:var(--card)"/>':"")+
+  zonaDesc+barras+(xmax>45?'<line x1="'+X(46+a1)+'" x2="'+X(46+a1)+'" y1="0" y2="100" stroke-width="1.6" style="stroke:var(--card)"/>':"")+
   (ahora!=null?'<line x1="'+X(pos(ahora))+'" x2="'+X(pos(ahora))+'" y1="0" y2="100" stroke="#e03131" stroke-width="1.6"/><circle cx="'+X(pos(ahora))+'" cy="3" r="3" fill="#e03131"/>':"")+
-  '</g></svg><div class="lg23"><span>'+esc(m.h)+'</span><span>'+esc(m.a)+'</span></div>'+(sinDatos?'<p class="mute nota23" style="font-size:12px;margin:4px 0 0">PitchAPI publica poco o nada de impulso en el tiempo añadido; ahí solo se marcan los goles.</p>':"")+'</div>';
+  '</g></svg><div class="lg23"><span>'+esc(m.h)+'</span><span>'+esc(m.a)+'</span></div>'+(sinDatos?'<p class="mute nota23" style="font-size:12px;margin:6px 0 0;text-align:left;display:block">Zona rayada: tiempo añadido. PitchAPI no publica impulso de esos minutos; solo se marcan los goles.</p>':"")+'</div>';
 }
 function barras23(m,all,stats,r,vivo){
  const per={All:all,FirstHalf:stats?.FirstHalf,SecondHalf:stats?.SecondHalf};
