@@ -2,14 +2,17 @@
 // Guarda, por partido y minuto, los remates acumulados de cada equipo en Upstash Redis (REST).
 // Solo 1.ª y 2.ª de las 5 grandes ligas. Protegido con POLL_KEY. No devuelve datos de PitchAPI ni claves.
 const LIGAS=new Set(["l_0ErfuF","l_3kyHLd","l_4WFCIZ","l_4DWyTT","l_0ALvwF","l_0jy5yE","l_1Isor4","l_3hvsne","l_3FJFUl","l_0275VP"]);
-const redis=()=>{const url=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN;return url&&token?{url:url.replace(/\/$/,""),token}:null};
+const redis=()=>{ // acepta cualquier prefijo que ponga Vercel (p. ej. IMPULSO_KV_REST_API_URL); nunca el token de solo lectura
+ const ks=Object.keys(process.env),f=re=>{const k=ks.find(x=>re.test(x)&&process.env[x]);return k?process.env[k]:null};
+ const url=f(/(^|_)(UPSTASH_REDIS_REST_URL|KV_REST_API_URL)$/),token=f(/(^|_)(UPSTASH_REDIS_REST_TOKEN|KV_REST_API_TOKEN)$/);
+ return url&&token?{url:url.replace(/\/$/,""),token}:null};
 async function cmds(r,list){const x=await fetch(r.url+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+r.token,"Content-Type":"application/json"},body:JSON.stringify(list),signal:AbortSignal.timeout(8000)});if(!x.ok)throw Error("redis "+x.status);return x.json()}
 async function pitch(path,key){const x=await fetch("https://api.pitchapi.dev/v1/"+path,{headers:{"X-API-KEY":key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(9000)});if(!x.ok)throw Error("pitch "+x.status);return (await x.json()).data}
 const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:0};
 module.exports=async(req,res)=>{
  res.setHeader("Cache-Control","no-store");
- const clave=process.env.POLL_KEY;
- if(!clave||String(req.query?.k||"")!==clave){res.status(401).json({ok:false});return}
+ const clave=String(process.env.POLL_KEY||"").trim(); // trim: al pegar la clave en Vercel suele colarse un espacio o salto de linea
+ if(!clave||String(req.query?.k||"").trim()!==clave){res.status(401).json({ok:false});return}
  const key=process.env.PITCHAPI_API_KEY?.trim(),r=redis();
  if(!key||!r){res.status(500).json({ok:false,error:"config"});return}
  try{

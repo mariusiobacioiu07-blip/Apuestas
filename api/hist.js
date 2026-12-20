@@ -1,5 +1,8 @@
 // R51 · Devuelve la historia minuto a minuto de remates de un partido (la que guarda api/poll.js).
-const redis=()=>{const url=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN;return url&&token?{url:url.replace(/\/$/,""),token}:null};
+const redis=()=>{ // acepta cualquier prefijo que ponga Vercel (p. ej. IMPULSO_KV_REST_API_URL); nunca el token de solo lectura
+ const ks=Object.keys(process.env),f=re=>{const k=ks.find(x=>re.test(x)&&process.env[x]);return k?process.env[k]:null};
+ const url=f(/(^|_)(UPSTASH_REDIS_REST_URL|KV_REST_API_URL)$/),token=f(/(^|_)(UPSTASH_REDIS_REST_TOKEN|KV_REST_API_TOKEN)$/);
+ return url&&token?{url:url.replace(/\/$/,""),token}:null};
 module.exports=async(req,res)=>{
  const id=String(req.query?.id||"");
  if(!/^m_[a-zA-Z0-9]{3,24}$/.test(id)){res.status(400).json({data:[]});return}
