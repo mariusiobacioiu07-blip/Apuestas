@@ -4025,10 +4025,10 @@ const SVG23={
 function evento23(x){
  const t=String(x.type||"").toLowerCase().replace(/[^a-z]/g,""),det=String(x.detail||"").toLowerCase();
  const bal='<span class="ev-bal">'+SVG23.bal+'</span>';
- if(/pen/.test(t)&&/(miss|save|fail|wide|post)/.test(t))return {ico:'<span class="ev-fallo">'+SVG23.bal+'<span class="x">'+SVG23.equis+'</span></span>',txt:"Penalti fallado"};
+ if(/pen/.test(t)&&/(miss|save|fail|wide|post)/.test(t))return {ico:'<span class="ev-bal"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">'+PEN23(true)+'</svg></span>',txt:"Penalti fallado"};
  if(t==="goal"||t==="penalty"||t==="owngoal"){
   if(x.own||t==="owngoal")return {ico:'<span class="ev-bal ev-propia">'+SVG23.bal+'</span>',txt:"Gol en propia puerta"};
-  if(x.pen||t==="penalty")return {ico:bal,txt:"Gol de penalti"};
+  if(x.pen||t==="penalty")return {ico:'<span class="ev-bal"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">'+PEN23(false)+'</svg></span>',txt:"Gol de penalti"};
   return {ico:bal,txt:"Gol"};
  }
  if(/yellowred|secondyellow|doubleyellow/.test(t)||/second yellow|2nd yellow/.test(det))return {ico:'<span class="ev-dos">'+SVG23.tarj("#f5c518")+SVG23.tarj("#e03131")+'</span>',txt:"Doble amarilla"};
@@ -4044,6 +4044,8 @@ let EST_P23="All";
 /* R41 · pestaña En directo (1.ª y 2.ª de las 5 grandes ligas) y gráfico de impulso */
 const TOP23=new Set(["SP1","SP2","E0","E1","I1","I2","D1","D2","F1","F2"]);
 const BALLD23="M12,2C6.48,2,2,6.48,2,12c0,5.52,4.48,10,10,10s10-4.48,10-10C22,6.48,17.52,2,12,2z M13,5.3l1.35-0.95 c1.82,0.56,3.37,1.76,4.38,3.34l-0.39,1.34l-1.35,0.46L13,6.7V5.3z M9.65,4.35L11,5.3v1.4L7.01,9.49L5.66,9.03L5.27,7.69 C6.28,6.12,7.83,4.92,9.65,4.35z M7.08,17.11l-1.14,0.1C4.73,15.81,4,13.99,4,12c0-0.12,0.01-0.23,0.02-0.35l1-0.73L6.4,11.4 l1.46,4.34L7.08,17.11z M14.5,19.59C13.71,19.85,12.87,20,12,20s-1.71-0.15-2.5-0.41l-0.69-1.49L9.45,17h5.11l0.64,1.11 L14.5,19.59z M14.27,15H9.73l-1.35-4.02L12,8.44l3.63,2.54L14.27,15z M18.06,17.21l-1.14-0.1l-0.79-1.37l1.46-4.34l1.39-0.47 l1,0.73C19.99,11.77,20,11.88,20,12C20,13.99,19.27,15.81,18.06,17.21z";
+/* R43 · icono de penalti: porteria con pelota dentro; si se falla, una X roja encima de la pelota */
+const PEN23=fallo=>'<path d="M2.5 21V4.5h19V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(4.1,5.9) scale(.67)" fill="currentColor"><path d="'+BALLD23+'"/></g>'+(fallo?'<path d="M8.6 10.6l6.8 6.8M15.4 10.6l-6.8 6.8" stroke="#e03131" stroke-width="2.6" stroke-linecap="round"/>':"");
 function enDirecto23(m){const v=m?.pid&&moviles.get(m.pid);return !!(v&&v.live===true&&!fin(v)&&!fin(fuente.get(m.pid)))}
 const mom23=new Map();
 async function momento23(m){
@@ -4066,19 +4068,29 @@ function grafMom23(m,d,vivo){
  const barras=B.map(([k,v])=>{const h=Math.min(46,Math.abs(v)/vmax*46);if(h<.4)return"";
   return '<rect x="'+(X(k)+.4)+'" y="'+(v>=0?mid-h:mid)+'" width="'+Math.max(1,bw-.8).toFixed(2)+'" height="'+h.toFixed(1)+'" style="fill:var('+(v>=0?"--hc":"--ac")+')"/>'}).join("");
  const FRAME='<g transform="translate(-8,0) scale(.67)" fill="none" stroke="#e03131" stroke-width="2.2" stroke-linecap="round"><path d="M3 20V4h18v16"/><path d="M9 9l6 6M15 9l-6 6"/></g>';
- const iconos=(d.events||[]).map(e=>{
-  const t=String(e.type||"").toLowerCase().replace(/[^a-z]/g,""),min=+e.min;if(!Number.isFinite(min))return"";
-  const x=X(min+(+e.add||0)*0),local=e.team!==m.aid;
-  if(/pen/.test(t)&&/(miss|save|fail|wide|post)/.test(t))return '<g transform="translate('+x+',106)">'+FRAME+'</g>';
-  if(/^(goal|owngoal|penalty)$/.test(t))return '<g transform="translate('+(x-8)+',106) scale(.67)" style="fill:var('+(local?"--hc":"--ac")+')"><path d="'+BALLD23+'"/></g>';
-  return"";}).join("");
+ const OY=17,cx=k=>+((k+.5)*bw).toFixed(1); // centro de la barra del minuto k
+ const marc=[];
+ for(const e of (d.events||[])){
+  const t=String(e.type||"").toLowerCase().replace(/[^a-z]/g,""),min=Math.floor(+e.min);if(!Number.isFinite(min))continue;
+  const local=e.team!==m.aid,fallo=/pen/.test(t)&&/(miss|save|fail|wide|post)/.test(t),gol=/^(goal|owngoal|penalty)$/.test(t);
+  if(!fallo&&!gol)continue;
+  marc.push({x:cx(Math.min(min,xmax-1)),local,fallo,pen:!fallo&&(t==='penalty'||!!e.pen)&&!/own/.test(t)&&!e.own,propia:/own/.test(t)||!!e.own});
+ }
+ const iconos=[true,false].map(lado=>{let ult=-99;
+  return marc.filter(o=>o.local===lado).sort((a,b)=>a.x-b.x).map(o=>{
+   let x=o.x;if(x-ult<14)x=ult+14;ult=x;x=Math.min(x,W-9); // si dos goles estan casi seguidos, se separan para que no se solapen
+   const y=lado?0:OY+100+1;
+   const col="var("+(lado?"--hc":"--ac")+")";
+   if(o.fallo||o.pen)return '<g transform="translate('+(x-9)+','+(y-1)+') scale(.75)" style="color:'+col+'">'+PEN23(o.fallo)+'</g>';
+   return '<g transform="translate('+(x-8)+','+y+') scale(.67)" style="fill:'+(o.propia?"#e03131":col)+'"><path d="'+BALLD23+'"/></g>';
+  }).join("")}).join("");
  const cl=moviles.get(m.pid)?.clock,ahora=vivo?(Number.isFinite(cl?.elapsed_seconds)?cl.elapsed_seconds/60:Number.isFinite(cl?.minute)?cl.minute+(cl.added||0):B[B.length-1][0]):null;
  return '<div class="mom23"><h4>Impulso del partido<small>'+(vivo?"en directo":"minuto a minuto")+'</small></h4>'+
-  '<svg viewBox="0 0 '+W+' 128" role="img" aria-label="Impulso del partido">'+
+  '<svg viewBox="0 0 '+W+' '+(OY+100+18)+'" role="img" aria-label="Impulso del partido">'+iconos+'<g transform="translate(0,'+OY+')">'+
   '<rect x="0" y="0" width="'+W+'" height="'+mid+'" style="fill:var(--hc);fill-opacity:.16"/><rect x="0" y="'+mid+'" width="'+W+'" height="'+(100-mid)+'" style="fill:var(--ac);fill-opacity:.16"/>'+
-  barras+(xmax>45?'<line x1="'+X(45)+'" x2="'+X(45)+'" y1="0" y2="100" stroke-width="1.6" style="stroke:var(--card)"/>':"")+iconos+
+  barras+(xmax>45?'<line x1="'+X(46)+'" x2="'+X(46)+'" y1="0" y2="100" stroke-width="1.6" style="stroke:var(--card)"/>':"")+
   (ahora!=null?'<line x1="'+X(ahora)+'" x2="'+X(ahora)+'" y1="0" y2="100" stroke="#e03131" stroke-width="1.6"/><circle cx="'+X(ahora)+'" cy="3" r="3" fill="#e03131"/>':"")+
-  '</svg><div class="lg23"><span>'+esc(m.h)+'</span><span>'+esc(m.a)+'</span></div></div>';
+  '</g></svg><div class="lg23"><span>'+esc(m.h)+'</span><span>'+esc(m.a)+'</span></div></div>';
 }
 function barras23(m,all,stats,r,vivo){
  const per={All:all,FirstHalf:stats?.FirstHalf,SecondHalf:stats?.SecondHalf};
