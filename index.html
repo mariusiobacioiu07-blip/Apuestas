@@ -475,9 +475,11 @@ nav.bn{padding-top:4px;border:0}nav.bn button{color:#bfc0c2;gap:4px;font-size:11
  padding:9px var(--edge);margin:calc(-1 * var(--edge)) calc(-1 * var(--edge)) 8px;background:var(--bar);border-bottom:1px solid var(--line);font-size:calc(var(--size) + 1px);font-weight:550;letter-spacing:0}
 #panel>.card:not(.fe):not(:has(>.t5))>h3:not(:first-child),#res>.card>h3:not(:first-child){margin-top:8px}
 .info22.card{padding-top:6px}.vs{background:var(--card);border:1px solid var(--line)}
-#res:has(.tabs [aria-selected=true]:not([data-t=resumen]))>.vs,#res:has(.tabs [aria-selected=true]:not([data-t=resumen]))>.vs+p{display:none}#res:has(.tabs [aria-selected=true]:not([data-t=resumenfinal])) .datos23{display:none}#res:has(.tabs [aria-selected=true][data-t=resumenfinal])>.mute,#res:has(.tabs [aria-selected=true][data-t=resumenfinal])+p.mute{display:none}
+#res:has(.tabs [aria-selected=true]:not([data-t=resumen]))>.vs,#res:has(.tabs [aria-selected=true]:not([data-t=resumen]))>.vs+p{display:none}#res:has(.tabs [aria-selected=true]:not([data-t=resumenfinal]):not([data-t=directo])) .datos23{display:none}.tabs button[hidden]{display:none!important}#res:has(.tabs [aria-selected=true][data-t=directo]) .solo-res{display:none}#res:has(.tabs [aria-selected=true][data-t=resumenfinal])>.mute,#res:has(.tabs [aria-selected=true][data-t=resumenfinal])+p.mute,#res:has(.tabs [aria-selected=true][data-t=directo])>.mute,#res:has(.tabs [aria-selected=true][data-t=directo])+p.mute{display:none}
 /* R37 · Resumen: estadísticas con barras (local verde, visitante azul; el que más tiene, a todo color) */
 .ev23{list-style:none;margin:4px 0 8px;padding:0}.ev23 li{display:grid;grid-template-columns:50px 28px 1fr;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.25}.ev23 li:first-child{border-top:0}.ev23 li.v{grid-template-columns:1fr 28px 50px;text-align:right}.ev23 li.v .mi{order:3;text-align:right}.ev23 li.v .ic{order:2}.ev23 li.v .tx{order:1}.ev23 .mi{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute)}.ev23 .ic{display:flex;align-items:center;justify-content:center;position:relative;color:var(--ink)}.ev23 .tx small{display:block;color:var(--mute);font-size:12px}.ev23 .sale23{color:var(--mute)}.ev23 li.ht{display:block;text-align:center;border-top:0;padding:6px 0}.ev23 li.ht span{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 14px}.ev23 .ev-fallo{position:relative;display:inline-flex}.ev23 .ev-fallo .x{position:absolute;right:-5px;bottom:-4px;display:inline-flex}.ev23 .ev-propia{color:#e03131}.ev23 .ev-dos{display:inline-flex}.ev23 .ev-dos svg+svg{margin-left:-6px}.ev23 .ev-var{font-size:10px;font-weight:800;border:1px solid var(--mute);border-radius:4px;padding:1px 3px;color:var(--mute)}
+.mom23{margin:2px 0 14px}.mom23 h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;align-items:baseline}.mom23 h4 small{font-size:12px;font-weight:600;color:var(--mute)}.mom23 svg{width:100%;height:auto;display:block;border-radius:10px;overflow:visible}.mom23 .lg23{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-top:5px}.mom23 .lg23 span:first-child{color:var(--hc)}.mom23 .lg23 span:last-child{color:var(--ac)}.mom23 .nota{font-size:12px;color:var(--mute);margin:4px 0 0}
+.est23,.mom23{--hc:light-dark(#2f9e44,#5fd35f);--ac:light-dark(#3b5bdb,#7c8cff)}
 .est23{--hc:light-dark(#2f9e44,#5fd35f);--ac:light-dark(#3b5bdb,#7c8cff);margin:6px 0 10px}
 .est23 .per23{display:flex;gap:6px;margin:6px 0 12px}.est23 .per23 button{flex:1;min-height:34px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px}.est23 .per23 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}.est23 .per23 button:disabled{opacity:.4}
 .est23 .eq23{display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin:0 0 8px}.est23 .eq23 span:first-child{color:var(--hc)}.est23 .eq23 span:last-child{color:var(--ac)}
@@ -713,7 +715,7 @@ nav.bn{grid-template-columns:1fr 1fr 1.3fr 1fr}
 /* El estilo clásico conserva la hoja original y los datos en texto. */
 :root[data-diseno=clasico] :is(.barra1x2,.ley1x2,.selectorOnce,.inicial29),
 :root:not([data-diseno=clasico]) .probClasica29{display:none}
-</style><link id="estiloNuevo29" rel="stylesheet" href="compacta.css?v=6">
+</style><link id="estiloNuevo29" rel="stylesheet" href="compacta.css?v=7">
 <script>
 document.addEventListener("click",event=>{
  const boton=event.target.closest("[data-once]");
@@ -2969,7 +2971,7 @@ function decorarPanel29(){
   el.insertAdjacentHTML(der?"beforeend":"afterbegin",logo29(n,c,der));
  }
  const nombres=$("tit25").textContent.split(" vs ");
- for(const el of res.querySelectorAll(".vs b,[data-tq],.grid2>div>p>b,.m22 thead th:nth-child(n+2),.datosEquipo25 th.eqn")){
+ for(const el of res.querySelectorAll(".est23 .eq23 span,.mom23 .lg23 span,.vs b,[data-tq],.grid2>div>p>b,.m22 thead th:nth-child(n+2),.datosEquipo25 th.eqn")){
   const n=el.textContent.split(" · ")[0].trim();
   if(nombres.includes(n))poner(el,n,n===nombres[1]);
  }
@@ -3135,6 +3137,7 @@ function cupo(live){
  if(q.n>=12000||q.ls.length>=50){estadoPitch="Límite preventivo alcanzado. Se conservan los últimos datos.";return false}
  q.n++;q.ls.push(t);escribe('uso22',q);return true;
 }
+const SINDISCO23=new Set(["live","momentumlive"]);
 const OPS39=new Set(["uefa","temporada","jugadores","alineacion","nuevas","liga","dia"]);
 async function api22(op,id,ttl){
  if(!id)return null;await claveLista;const ver=generacion;
@@ -3142,7 +3145,7 @@ async function api22(op,id,ttl){
  const pk=ver+":"+k;if(pedidos.has(pk))return pedidos.get(pk);
  const job=(async()=>{
   let x=cacheAPI.get(k);
-  if(!x&&op!=="live")x=await disco("datos","get",k);
+  if(!x&&!SINDISCO23.has(op))x=await disco("datos","get",k);
   if(x)cacheAPI.set(k,x);
   const now=Date.now();
   if(x&&now-x.at<ttl&&(op!=="events"||x.ev===2))return x.data; // R40: eventos guardados antes de leer al jugador que entra se piden de nuevo
@@ -3158,7 +3161,7 @@ async function api22(op,id,ttl){
     esperas.set(k,now+(r.status===404?15*MIN:MIN));return x?.data||null;
    }
    estadoPitch="";if(op==="events")o.ev=2;cacheAPI.set(k,o);
-   if(op!=="live")disco("datos","put",k,o);
+   if(!SINDISCO23.has(op))disco("datos","put",k,o);
    return o.data;
   }catch{if(ver!==generacion)return null;estadoPitch="Sin conexión con PitchAPI. Últimos datos disponibles.";esperas.set(k,now+MIN);return x?.data||null}
  })();
@@ -3835,7 +3838,7 @@ function mostrarArchivo46(m,r,s,keep,soloLocal){
  const tabla=card("Clasificación","Temporada actual, con los datos cargados.",`<table><thead><tr><th>Equipo</th><th>PJ</th><th>G-E-P</th><th>Goles</th><th>Pts</th></tr></thead><tbody>${C.L.map((t,i)=>`<tr class="${t.e===H||t.e===A?"me":""}"><td>${i+1}. ${esc(t.e)}</td><td>${t.pj}</td><td>${t.g}-${t.em}-${t.p}</td><td>${t.gf}:${t.gc}</td><td>${t.pt}</td></tr>`).join("")}</tbody></table>`);
   const cand=s?mercados46(s,r):[];
   if(s&&r)anota(s,cand,r);
-  const T={resumen:["Apuestas",s?resumenGuardado46(s,r,cand,H,A,C):""],resumenfinal:["Resumen",""],equipos:["Equipos",null],alineaciones:["Alineaciones",""],tendencias:["Tendencias",null]};
+  const T={resumen:["Apuestas",s?resumenGuardado46(s,r,cand,H,A,C):""],...(TOP23.has(m.code)?{directo:["En directo",""]}:{}),resumenfinal:["Resumen",""],equipos:["Equipos",null],alineaciones:["Alineaciones",""],tendencias:["Tendencias",null]};
   // Únicamente líneas archivadas. No inventar probabilidades ausentes de versiones antiguas.
   const grupos=new Map();
   for(const [t,p,cat,o] of cand){
@@ -3850,7 +3853,7 @@ function mostrarArchivo46(m,r,s,keep,soloLocal){
   ULT={archivo46:s,cuotaRev:revisionMotor41(m)?.at,T,eq,H,A,P,sa:sAct,cand39:cand.map(x=>x.slice(0,5)),q39:quote34?.prices,real39:r};
   titulo25(H+" vs "+A,m.code);
   const xg=Number.isFinite(s?.lh)&&Number.isFinite(s?.la)?s.lh.toFixed(1)+" – "+s.la.toFixed(1):"–";
-  res.innerHTML=`<div class="tabs" role="tablist">${Object.entries(T).map(([k,[n]])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${n}</button>`).join("")}</div><div id="vivo22"></div>
+  res.innerHTML=`<div class="tabs" role="tablist">${Object.entries(T).map(([k,[n]])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}"${k==="directo"&&!enDirecto23(m)?" hidden":""}>${n}</button>`).join("")}</div><div id="vivo22"></div>
   <div class="vs"><div><b>${eH}</b><small>${pos(H)} · local</small></div><div class="xg">${xg}</div><div><b>${eA}</b><small>${pos(A)} · visitante</small></div></div>
   ${s?`<p class="mute">${esc(s.motor)} · Goles previstos antes del inicio</p>`:""}<div id="panel"></div>`+(r?`<div class="mute">${dstr(new Date(m.t))} · ${mk(true)} acierto · ${mk(false)} fallo · Sin marca si faltan datos.</div>`:"");
   pinta(soloLocal);centrar25();
@@ -3986,7 +3989,7 @@ async function balance22(){
 }
 
 const etiquetas22={
- expected_goals:"xG de los remates",expected_goals_on_target:"xG a puerta (xGOT)",total_shots:"Remates",ShotsOnTarget:"A puerta",shots_inside_box:"Dentro del área",big_chance:"Grandes ocasiones",big_chance_missed_title:"Grandes ocasiones falladas",BallPossesion:"Posesión (%)",corners:"Córners",fouls:"Faltas cometidas",yellow_cards:"Amarillas",red_cards:"Rojas",expected_goals_open_play:"xG en juego",expected_goals_set_play:"xG a balón parado",Offsides:"Fueras de juego",ppda:"PPDA",tilt:"Dominio territorial (%)",xt:"Amenaza (xT)",vaep:"VAEP"};
+ expected_goals:"xG de los remates",expected_goals_on_target:"xG a puerta (xGOT)",total_shots:"Remates",ShotsOnTarget:"A puerta",shots_inside_box:"Dentro del área",big_chance:"Grandes ocasiones",big_chance_missed_title:"Grandes ocasiones falladas",BallPossesion:"Posesión (%)",corners:"Córners",fouls:"Faltas cometidas",yellow_cards:"Amarillas",red_cards:"Rojas",expected_goals_open_play:"xG en juego",expected_goals_set_play:"xG a balón parado",ShotsOffTarget:"Fuera de puerta",blocked_shots:"Remates bloqueados",shots_outside_box:"Fuera del área",passes:"Pases",accurate_passes:"Pases precisos",touches_opp_box:"Toques en el área rival",interceptions:"Intercepciones",clearances:"Despejes",keeper_saves:"Paradas del portero",duel_won:"Duelos ganados",aerials_won:"Duelos aéreos ganados",dribbles_succeeded:"Regates completados",Offsides:"Fueras de juego",ppda:"PPDA",tilt:"Dominio territorial (%)",xt:"Amenaza (xT)",vaep:"VAEP"};
 const muestra=n=>Number.isFinite(n)?Number(n.toFixed(2)).toLocaleString("es-ES"):"–";
 function paresHTML(r){
  const x={};for(const [k,h,a] of [["expected_goals","hx","ax"],["total_shots","th","ta"],["ShotsOnTarget","ph","pa"],["corners","hc","ac"],["yellow_cards","hy","ay"],["red_cards","hr","ar"],["fouls","hf","af"]])x[k]=[r?.[h],r?.[a]];
@@ -4038,12 +4041,51 @@ function evento23(x){
 }
 /* R37 · Estadísticas del partido con barras (todo el partido / 1.ª parte / 2.ª parte) */
 let EST_P23="All";
-function barras23(m,all,stats,r){
+/* R41 · pestaña En directo (1.ª y 2.ª de las 5 grandes ligas) y gráfico de impulso */
+const TOP23=new Set(["SP1","SP2","E0","E1","I1","I2","D1","D2","F1","F2"]);
+const BALLD23="M12,2C6.48,2,2,6.48,2,12c0,5.52,4.48,10,10,10s10-4.48,10-10C22,6.48,17.52,2,12,2z M13,5.3l1.35-0.95 c1.82,0.56,3.37,1.76,4.38,3.34l-0.39,1.34l-1.35,0.46L13,6.7V5.3z M9.65,4.35L11,5.3v1.4L7.01,9.49L5.66,9.03L5.27,7.69 C6.28,6.12,7.83,4.92,9.65,4.35z M7.08,17.11l-1.14,0.1C4.73,15.81,4,13.99,4,12c0-0.12,0.01-0.23,0.02-0.35l1-0.73L6.4,11.4 l1.46,4.34L7.08,17.11z M14.5,19.59C13.71,19.85,12.87,20,12,20s-1.71-0.15-2.5-0.41l-0.69-1.49L9.45,17h5.11l0.64,1.11 L14.5,19.59z M14.27,15H9.73l-1.35-4.02L12,8.44l3.63,2.54L14.27,15z M18.06,17.21l-1.14-0.1l-0.79-1.37l1.46-4.34l1.39-0.47 l1,0.73C19.99,11.77,20,11.88,20,12C20,13.99,19.27,15.81,18.06,17.21z";
+function enDirecto23(m){const v=m?.pid&&moviles.get(m.pid);return !!(v&&v.live===true&&!fin(v)&&!fin(fuente.get(m.pid)))}
+const mom23=new Map();
+async function momento23(m){
+ if(!m?.pid||!TOP23.has(m.code)||String(m.pid).startsWith("ss_"))return;
+ const vivo=enDirecto23(m),acabado=!vivo&&(fin(m)||fin(fuente.get(m.pid))||!!real22(m));
+ if(!vivo&&!acabado)return;
+ const t=Date.now(),prev=mom23.get(m.pid)||0;
+ if(vivo?t-prev<45000:(detalle.get(m.pid)?.momentum?.length||t-prev<10*MIN))return;
+ mom23.set(m.pid,t);
+ const x=await api22(vivo?"momentumlive":"momentum",m.pid,vivo?45000:365*DAY);
+ if(Array.isArray(x)&&x.length&&seleccion?.pid===m.pid){detalle.set(m.pid,{...detalle.get(m.pid),momentum:x});pintaDirecto()}
+}
+function grafMom23(m,d,vivo){
+ const P=d?.momentum;
+ if(!Array.isArray(P)||P.length<3)return vivo?'<div class="mom23"><h4>Impulso del partido<small>en directo</small></h4><p class="nota">PitchAPI publica el impulso minuto a minuto cuando termina el partido. Aparecerá aquí y en Resumen.</p></div>':"";
+ const g=new Map();for(const [t,v] of P){const k=Math.floor(t),a=g.get(k)||[0,0];a[0]+=v;a[1]++;g.set(k,a)}
+ const B=[...g].map(([k,[sm,n]])=>[k,sm/n]).sort((a,b)=>a[0]-b[0]);
+ const W=340,mid=50,xmax=Math.max(90,B[B.length-1][0]+1),vmax=Math.max(30,...B.map(b=>Math.abs(b[1]))),bw=W/xmax;
+ const X=t=>+(t*bw).toFixed(1);
+ const barras=B.map(([k,v])=>{const h=Math.min(46,Math.abs(v)/vmax*46);if(h<.4)return"";
+  return '<rect x="'+(X(k)+.4)+'" y="'+(v>=0?mid-h:mid)+'" width="'+Math.max(1,bw-.8).toFixed(2)+'" height="'+h.toFixed(1)+'" style="fill:var('+(v>=0?"--hc":"--ac")+')"/>'}).join("");
+ const FRAME='<g transform="translate(-8,0) scale(.67)" fill="none" stroke="#e03131" stroke-width="2.2" stroke-linecap="round"><path d="M3 20V4h18v16"/><path d="M9 9l6 6M15 9l-6 6"/></g>';
+ const iconos=(d.events||[]).map(e=>{
+  const t=String(e.type||"").toLowerCase().replace(/[^a-z]/g,""),min=+e.min;if(!Number.isFinite(min))return"";
+  const x=X(min+(+e.add||0)*0),local=e.team!==m.aid;
+  if(/pen/.test(t)&&/(miss|save|fail|wide|post)/.test(t))return '<g transform="translate('+x+',106)">'+FRAME+'</g>';
+  if(/^(goal|owngoal|penalty)$/.test(t))return '<g transform="translate('+(x-8)+',106) scale(.67)" style="fill:var('+(local?"--hc":"--ac")+')"><path d="'+BALLD23+'"/></g>';
+  return"";}).join("");
+ const cl=moviles.get(m.pid)?.clock,ahora=vivo?(Number.isFinite(cl?.elapsed_seconds)?cl.elapsed_seconds/60:Number.isFinite(cl?.minute)?cl.minute+(cl.added||0):B[B.length-1][0]):null;
+ return '<div class="mom23"><h4>Impulso del partido<small>'+(vivo?"en directo":"minuto a minuto")+'</small></h4>'+
+  '<svg viewBox="0 0 '+W+' 128" role="img" aria-label="Impulso del partido">'+
+  '<rect x="0" y="0" width="'+W+'" height="'+mid+'" style="fill:var(--hc);fill-opacity:.16"/><rect x="0" y="'+mid+'" width="'+W+'" height="'+(100-mid)+'" style="fill:var(--ac);fill-opacity:.16"/>'+
+  barras+(xmax>45?'<line x1="'+X(45)+'" x2="'+X(45)+'" y1="0" y2="100" stroke-width="1.6" style="stroke:var(--card)"/>':"")+iconos+
+  (ahora!=null?'<line x1="'+X(ahora)+'" x2="'+X(ahora)+'" y1="0" y2="100" stroke="#e03131" stroke-width="1.6"/><circle cx="'+X(ahora)+'" cy="3" r="3" fill="#e03131"/>':"")+
+  '</svg><div class="lg23"><span>'+esc(m.h)+'</span><span>'+esc(m.a)+'</span></div></div>';
+}
+function barras23(m,all,stats,r,vivo){
  const per={All:all,FirstHalf:stats?.FirstHalf,SecondHalf:stats?.SecondHalf};
  const tiene=k=>Object.entries(etiquetas22).some(([e])=>per[k]?.[e]?.some(Number.isFinite));
  if(!tiene(EST_P23))EST_P23="All";
  const p=per[EST_P23],hay=tiene("All")||tiene("FirstHalf")||tiene("SecondHalf");
- if(!hay)return '<p class="mute vacio23">'+(r?"Sin estadísticas guardadas de este partido.":"Las estadísticas aparecerán cuando empiece el partido.")+'</p>';
+ if(!hay)return '<p class="mute vacio23">'+(vivo?"No hay estadísticas en directo para este partido.":r?"Sin estadísticas guardadas de este partido.":"Las estadísticas aparecerán cuando empiece el partido.")+'</p>';
  const num=n=>Number.isFinite(n)?n:null;
  const pos=p?.BallPossesion,rows=Object.entries(etiquetas22).filter(([k])=>k!=="BallPossesion"&&p?.[k]?.some(Number.isFinite));
  const bajoEsMejor=new Set(); // como en la referencia: a todo color el que tiene más
@@ -4082,11 +4124,15 @@ function pintaDirecto(){
   const per=String(x.period||""),ht=perAnt==="FirstHalf"&&/second/i.test(per)?'<li class="ht"><span>Descanso</span></li>':"";perAnt=per||perAnt;
   return ht+'<li class="'+(local?"l":"v")+'"><span class="mi">'+min+'</span><span class="ic" title="'+esc(ev.txt)+'">'+ev.ico+'</span><span class="tx">'+quien+(esCambio?"":' <small>'+esc(ev.txt)+'</small>')+'</span></li>'}).join("");
  const alineaciones=(d.lineups||[]).map((x,i)=>x?.names?.length?'<p><b>'+esc(i?m.a:m.h)+'</b> · '+(x.confirmed?"Confirmada"+(x.source?" · "+x.source+(x.sourceAt?" "+new Date(x.sourceAt).toLocaleTimeString("es-ES",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit"}):""):""):"Provisional")+' '+esc(x.formation||"")+'<br>'+x.names.map(esc).join(" · ")+'</p>':"").join("");
+ const vivo23=enDirecto23(m);
+ for(const b of document.querySelectorAll('.tabs button[data-t=directo]'))b.hidden=!vivo23;
+ if(TAB==="directo"&&!vivo23){TAB="resumenfinal";pinta()}
+ momento23(m);
  const html='<section class="card info22"><h3>'+tit+'</h3><div id="sello" class="mute">'+estado+'</div>'+
  (stamp?'<div class="mute">PitchAPI'+stamp+'</div>':'')+marcado+
  (r?.discrepa?'<p class="mute">Marcadores distintos entre fuentes. Se muestra el final de PitchAPI.</p>':'')+
  (estadoPitch?'<p class="mute">'+esc(estadoPitch)+'</p>':'')+
- '<div class="datos23">'+barras23(m,all,d.stats,r)+abre('events','Goles, tarjetas y cambios',eventos?'<ul class="ev23">'+eventos+'</ul>':"")+abre('xi','Alineaciones',alineaciones)+acumulado(m)+'</div></section>';
+ '<div class="datos23">'+grafMom23(m,d,vivo23)+barras23(m,all,d.stats,r,vivo23)+abre('events','Goles, tarjetas y cambios',eventos?'<ul class="ev23">'+eventos+'</ul>':"")+'<div class="solo-res">'+abre('xi','Alineaciones',alineaciones)+acumulado(m)+'</div></div></section>';
  if(area._last===html)return;
  restaurarInfo29("partido");
  const opened=[...area.querySelectorAll("details[open]")].map(e=>e.dataset.sec);

@@ -43,13 +43,18 @@ function ruta(op,id){
  if(op==="league"&&leagues.has(id))return ['leagues/'+id+'/matches?status=all',1800];
  if(!/^m_[a-zA-Z0-9]{3,24}$/.test(id))return;
  const limits={live:20,stats:900,events:900,lineups:600,advanced:3600};
+ if(op==="momentum")return ['matches/'+id+'/momentum',300];
+ if(op==="momentumlive")return ['matches/'+id+'/momentum',45];
  if(Object.hasOwn(limits,op))return ['matches/'+id+'/'+op,limits[op]];
 }
 const team=t=>({id:t?.id,name:t?.name});
 const row=x=>({id:x.id,l:String((x.league||x.competition||x.tournament)?.id??x.league_id??x.competition_id??"")||undefined,season:x.league?.season??x.season,h:team(x.home_team),a:team(x.away_team),utc:x.time_utc,status:x.status,hg:x.score_home,ag:x.score_away});
 const coordenada=v=>typeof v==="number"&&Number.isFinite(v)?v:null;
 const line=t=>{if(!t)return null;const st=(t.starters||[]).filter(x=>x&&x.name);return {formation:t.formation,confirmed:t.confirmed===true,names:st.map(x=>x.name),xy:st.map(x=>[coordenada(x.pitch_x),coordenada(x.pitch_y)])}};
-const events=l=>(l||[]).map(x=>({type:x.event_type||x.type,min:x.minute,add:x.minute_added??x.added,period:x.period,team:x.team_id,name:x.player?.name||x.player_in?.name,out:x.player_out?.name,inn:x.sub_in_player?.name,detail:x.detail,own:x.is_own_goal,pen:x.is_penalty}));
+const events=l=>(l||[]).map(x=>{const t=x.event_type||x.type,sub=/sub/i.test(String(t||""));
+ return {type:t,min:x.minute,add:x.minute_added??x.added,period:x.period,team:x.team_id,
+  name:sub?(x.player?.name||x.player_out?.name):(x.player?.name||x.player_in?.name),out:x.player_out?.name,inn:x.sub_in_player?.name||x.player_in?.name,
+  detail:x.detail,own:x.is_own_goal,pen:x.is_penalty}});
 function stats(items){
  const out=Object.create(null);
  for(const {key,home,away} of items||[]){
@@ -66,6 +71,7 @@ function compact(op,d){
  if(op==="events")return events(d.events);
  if(op==="lineups")return [line(d.home),line(d.away)];
  if(op==="advanced")return d.teams.map(x=>({id:x.team.id,ppda:x.defending?.ppda,tilt:x.territory?.field_tilt,xt:x.possession_value?.xt_total,vaep:x.possession_value?.vaep_total}));
+ if(op==="momentum"||op==="momentumlive")return (d.points||[]).filter(x=>Number.isFinite(x.minute)&&Number.isFinite(x.value)).map(x=>[x.minute,x.value]);
  if(op==="live")return {...row(d),id:d.match_id,live:d.live,clock:d.clock,stamp:d.fetched_at,stale:d.stale,age:d.age_seconds,
  stats:{All:stats(d.stats),FirstHalf:stats(d.stats_halves?.first),SecondHalf:stats(d.stats_halves?.second)},
  events:events(d.events),lineups:[line(d.lineups?.home),line(d.lineups?.away)]};
