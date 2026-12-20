@@ -4062,7 +4062,8 @@ async function momento23(m){
 }
 /* R47 · PitchAPI a veces deja el mismo evento dos veces (lo del directo y lo corregido al final, con 1 min de diferencia). Se queda el posterior. */
 function limpiaEv23(l){if(!Array.isArray(l))return l;const t=x=>(+x.min||0)+(+x.add||0),k=x=>[String(x.type||"").toLowerCase().replace(/[^a-z]/g,""),x.name||"",x.inn||"",x.team??""].join("|");
- const out=[];for(const x of l){const i=out.findIndex(y=>k(y)===k(x)&&Math.abs(t(y)-t(x))<=1);if(i<0)out.push(x);else if(t(x)>=t(out[i]))out[i]=x}return out}
+ const nx=x=>{if(String(x.type||"").toLowerCase()!=="goal")return x;const d=String(x.detail||"").toLowerCase();return {...x,pen:x.pen||/penalt/.test(d),own:x.own||/own/.test(d)}}; // R57: en directo PitchAPI marca el penalti en detail:"penalty", no en is_penalty
+ const out=[];for(const x0 of l){const x=nx(x0);const i=out.findIndex(y=>k(y)===k(x)&&Math.abs(t(y)-t(x))<=1);if(i<0)out.push(x);else if(t(x)>=t(out[i]))out[i]=x}return out}
 /* R48 · PitchAPI no da impulso en directo: se estima con las estadisticas en directo (guardadas minuto a minuto mientras la app esta abierta) */
 const KEYS23={total_shots:1},HIST23=new Map(); // R50: solo remates. En 45 partidos terminados, los remates con su minuto y una memoria de ~3 min dieron r=0,57 de media con el impulso oficial; ninguna otra combinación probada lo mejoró
 function histVivo23(id){let h=HIST23.get(id);if(!h){h=new Map();try{for(const [k,v] of JSON.parse(localStorage.getItem("viv23|"+id)||"[]"))h.set(k,v)}catch{}HIST23.set(id,h)}return h}

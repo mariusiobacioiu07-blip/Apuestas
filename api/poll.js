@@ -30,8 +30,11 @@ module.exports=async(req,res)=>{
     const l=await pitch("matches/"+id+"/live",key),cl=l?.clock||{};
     if(!l?.live||/^(HT|half.?time|break)$/i.test(String(cl.period||"")))continue;
     const mi=Number.isFinite(cl.elapsed_seconds)?Math.floor(cl.elapsed_seconds/60):Number.isFinite(cl.minute)?cl.minute:null;
-    const it=(Array.isArray(l.stats)?l.stats:[]).find(x=>x?.key==="total_shots");if(mi==null||!it)continue;const t=[it.home,it.away];
-    const k="h23:"+id;orden.push(["HSET",k,String(mi),JSON.stringify([num(t[0]),num(t[1])])],["EXPIRE",k,"259200"]);n++;
+    const st=Array.isArray(l.stats)?l.stats:[],g=q=>{const x=st.find(y=>y?.key===q);return x?[num(x.home),num(x.away)]:null};
+    const it=g("total_shots");if(mi==null||!it)continue;
+    // h23: solo remates (lo que lee la app). s23: mas estadisticas acumuladas, para calibrar una estimacion mejor (R56)
+    const k="h23:"+id,k2="s23:"+id,rica={sh:it,op:g("opposition_half_passes"),tb:g("touches_opp_box"),co:g("corners"),xg:g("expected_goals"),bc:g("big_chance"),po:g("BallPossesion"),sot:g("ShotsOnTarget"),ib:g("shots_inside_box")};
+    orden.push(["HSET",k,String(mi),JSON.stringify(it)],["EXPIRE",k,"259200"],["HSET",k2,String(mi),JSON.stringify(rica)],["EXPIRE",k2,"1209600"]);n++;
    }catch{}
   }
   if(orden.length)await cmds(r,orden);
