@@ -3159,7 +3159,7 @@ async function api22(op,id,ttl){
   if(!x&&!SINDISCO23.has(op))x=await disco("datos","get",k);
   if(x)cacheAPI.set(k,x);
   const now=Date.now();
-  if(x&&now-x.at<ttl&&(op!=="events"||x.ev===2))return x.data; // R40: eventos guardados antes de leer al jugador que entra se piden de nuevo
+  if(x&&now-x.at<(op==="momentum"&&Array.isArray(x.data)&&!x.data.length?Math.min(ttl,4*MIN):ttl)&&(op!=="events"||x.ev===2))return x.data; // R62: un impulso VACIO (PitchAPI aun no lo publica) se guardaba un año; ahora caduca a los 4 min // R40: eventos guardados antes de leer al jugador que entra se piden de nuevo
   if(ver!==generacion||verifica||document.hidden||bloqueo>now||(esperas.get(k)||0)>now||!cupo(op==="live"))return x?.data||null;
   try{
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
@@ -4066,7 +4066,7 @@ async function momento23(m){
  if(!vivo&&!acabado)return;
  if(acabado)traeHist23(m,true); // R61: historia del servidor para comparar la estimacion con el dato oficial
  const t=Date.now(),prev=mom23.get(m.pid)||0;
- if(vivo?t-prev<45000:(detalle.get(m.pid)?.momentum?.length||t-prev<10*MIN))return;
+ if(vivo?t-prev<45000:(detalle.get(m.pid)?.momentum?.length||t-prev<4*MIN))return;
  mom23.set(m.pid,t);
  if(vivo)traeHist23(m); // R51: historia minuto a minuto guardada por el servidor (api/poll.js)
  const x=await api22(vivo?"momentumlive":"momentum",m.pid,vivo?45000:365*DAY);
