@@ -54,7 +54,7 @@ const line=t=>{if(!t)return null;const st=(t.starters||[]).filter(x=>x&&x.name);
 const events=l=>(l||[]).map(x=>{const t=x.event_type||x.type,sub=/sub/i.test(String(t||""));
  return {type:t,min:x.minute,add:x.minute_added??x.added,period:x.period,team:x.team_id,
   name:sub?(x.player?.name||x.player_out?.name):(x.player?.name||x.player_in?.name),out:x.player_out?.name,inn:x.sub_in_player?.name||x.player_in?.name,
-  detail:x.detail,own:x.is_own_goal,pen:x.is_penalty}});
+  detail:x.detail,own:x.is_own_goal,pen:x.is_penalty,ast:(()=>{const a=x.assist,n=typeof a==='string'?a:a?.name;return n?String(n).replace(/^assist by\s+/i,'').slice(0,60):undefined})()}});
 function stats(items){
  const out=Object.create(null);
  for(const {key,home,away} of items||[]){

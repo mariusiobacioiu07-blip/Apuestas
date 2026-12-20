@@ -35,6 +35,9 @@ module.exports=async(req,res)=>{
     // h23: solo remates (lo que lee la app). s23: mas estadisticas acumuladas, para calibrar una estimacion mejor (R56)
     const k="h23:"+id,k2="s23:"+id,rica={sh:it,op:g("opposition_half_passes"),tb:g("touches_opp_box"),co:g("corners"),xg:g("expected_goals"),bc:g("big_chance"),po:g("BallPossesion"),sot:g("ShotsOnTarget"),ib:g("shots_inside_box")};
     orden.push(["HSET",k,String(mi),JSON.stringify(it)],["EXPIRE",k,"259200"],["HSET",k2,String(mi),JSON.stringify(rica)],["EXPIRE",k2,"1209600"]);n++;
+    // R59: PitchAPI da el asistente solo en directo (los partidos terminados no lo traen): se guarda aqui 30 dias
+    let hayGol=false;for(const e of Array.isArray(l.events)?l.events:[]){const an=e?.assist?.name;if(e?.type==="goal"&&an&&e.player?.name){const a=String(an).replace(/^assist by\s+/i,"").slice(0,60);orden.push(["HSET","g23:"+id,[e.minute,e.added||0,e.team_id,e.player.name].join("|").slice(0,120),JSON.stringify({m:+e.minute||0,d:+e.added||0,t:e.team_id,p:String(e.player.name).slice(0,60),a})]);hayGol=true}}
+    if(hayGol)orden.push(["EXPIRE","g23:"+id,"2592000"]);
    }catch{}
   }
   if(orden.length)await cmds(r,orden);

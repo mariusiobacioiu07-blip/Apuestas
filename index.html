@@ -111,7 +111,7 @@ ol.help{margin:8px 0 0;padding-left:20px;font-size:15px}
 </style>
 <section class="card" id="hoyCard">
 
-<div id="franja24"><button id="antes24" aria-label="Mostrar fechas anteriores">‹</button><div id="dias" role="group" aria-label="Fechas de partidos"></div><button id="despues24" aria-label="Mostrar fechas posteriores">›</button></div><details id="filtros"><summary><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.4"/><circle cx="15.5" cy="12" r="2.4"/><circle cx="9.5" cy="18" r="2.4"/></svg> Vista y orden <b id="elegido"></b></summary>
+<div id="franja24"><button id="antes24" aria-label="Mostrar fechas anteriores">‹</button><div id="dias" role="group" aria-label="Fechas de partidos"></div><button id="despues24" aria-label="Mostrar fechas posteriores">›</button></div><div id="vivoBar"><button id="vivoBtn" type="button" aria-pressed="false"><span class="vpto" aria-hidden="true"></span>En vivo</button></div><details id="filtros"><summary><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.4"/><circle cx="15.5" cy="12" r="2.4"/><circle cx="9.5" cy="18" r="2.4"/></svg> Vista y orden <b id="elegido"></b></summary>
 <div class="two"><div><label class="l" for="dato">Dato en cada partido</label><select id="dato"></select></div>
 <div><label class="l" for="forma">Forma (puntos/partido)</label><select id="forma"><option value="sede">Local en casa · visitante fuera</option><option value="general">General</option><option value="u5">Últimos 5</option><option value="u10">Últimos 10</option></select></div></div>
 <label class="l" for="orden" style="margin-top:8px">Ordenar</label><select id="orden"><option value="liga">Por liga</option><option value="prob">Predicciones: de más a menos probable</option></select>
@@ -327,7 +327,7 @@ body:has(#detalle:not([hidden])) header{display:none}
 nav.bn{grid-template-columns:1fr 1.25fr 1fr;padding:4px max(calc((100vw - 800px)/2),8px) calc(4px + env(safe-area-inset-bottom));background:#101a2d}
 nav.bn button{display:grid;place-items:center;align-content:center;gap:4px;font-size:11px;min-height:47px}nav.bn button[aria-current=page]{background:none;color:var(--accent)}
 #hoyCard{padding:0;border:none;background:none}.hoyh{margin:0 0 9px}#hoyAct{min-height:34px;padding:0 12px;color:var(--accent);font-size:13px}#hoyAct:before{content:"↻ ";font-size:16px}
-#dias{margin-bottom:7px}#dias button{font-size:13px;min-height:37px;border-radius:30px;padding:0 15px}
+#vivoBar{margin:8px 0 0}#vivoBtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 16px;border-radius:30px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 13px Barlow,system-ui,sans-serif;cursor:pointer}#vivoBtn .vpto{width:9px;height:9px;border-radius:50%;background:#e03131;box-shadow:0 0 0 0 rgba(224,49,49,.5);animation:vpul 1.6s infinite}#vivoBtn[aria-pressed=true]{background:#e03131;border-color:#e03131;color:#fff}#vivoBtn[aria-pressed=true] .vpto{background:#fff;box-shadow:none;animation:none}@keyframes vpul{70%{box-shadow:0 0 0 7px rgba(224,49,49,0)}100%{box-shadow:0 0 0 0 rgba(224,49,49,0)}}#dias{margin-bottom:7px}#dias button{font-size:13px;min-height:37px;border-radius:30px;padding:0 15px}
 #dias button[aria-pressed=true],.seg button[aria-pressed=true],.fgs button[aria-pressed=true],.btn.main,#guardar23{background:var(--accent);color:#08241f;border-color:transparent;font-weight:700}
 summary{gap:6px;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px auto;flex:none;opacity:.7}
 details[open]>summary:after{transform:rotate(225deg);margin-bottom:-2px}
@@ -2414,6 +2414,15 @@ $("antes24").onclick=()=>mover24(-1);
 $("despues24").onclick=()=>mover24(1);
 // R24 4132 · fluidez: si llega un repintado mientras se hace scroll en la principal, se aplaza hasta que el scroll se detiene
 let scroll24=0,pend24=null;addEventListener("scroll",()=>{scroll24=Date.now()},{passive:true});addEventListener("touchmove",()=>{scroll24=Date.now()},{passive:true});
+/* R58 · Boton «En vivo»: solo partidos en juego (de cualquier fecha). Si aun no se ha consultado su estado, se consideran en juego los iniciados hace menos de 2 h 15 min y se comprueban al verse */
+let SOLOVIVO=false;try{SOLOVIVO=localStorage.getItem("fut_vivo")==="1"}catch{}
+function esVivo58(m){
+ if(!m||m.status==="postponed"||String(m.pid||"").startsWith("ss_"))return false;
+ const v=moviles.get(m.pid);if(v)return !!v.live&&!fin(v);
+ const d=Date.now()-instante(m);if(!(d>=0&&d<135*MIN))return false;
+ const e=enriquece(m.code,m);return !e.ok&&!fin(e);
+}
+function botonVivo58(){const b=$("vivoBtn");if(b)b.setAttribute("aria-pressed",SOLOVIVO?"true":"false")}
 function pintaHoy(){const espera=450-(Date.now()-scroll24);clearTimeout(pend24);pend24=null;
  if(VISTA==="inicio"&&espera>0){pend24=setTimeout(pintaHoy,espera);return}
  const y=window.scrollY;pintaHoyAhora();if(VISTA==="inicio"&&Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)}
@@ -2422,9 +2431,9 @@ function pintaHoyAhora(){ $("elegido").textContent=$("dato").selectedOptions[0]?
  if(!dias.includes(DIA))DIA=H0;
  fechas24(dias,H0);fechaTitulo25(DIA);
  // Solo la fecha elegida necesita filas, cálculos e índices de navegación.
- LISTA=TODOS.filter(m=>m.t===DIA);
+ LISTA=SOLOVIVO?TODOS.filter(esVivo58):TODOS.filter(m=>m.t===DIA);botonVivo58();
  const ya=new Set(LISTA.map(m=>firma(m.code,m)));
- if(DIA<=H0)for(const c in CACHE)for(const r of CACHE[c]||[]){
+ if(DIA<=H0&&!SOLOVIVO)for(const c in CACHE)for(const r of CACHE[c]||[]){
   if(r.t!==DIA)continue;
   const k=firma(c,r);if(ya.has(k))continue;
   ya.add(k);LISTA.push({code:c,t:r.t,tm:r.tm||"",h:r.h,a:r.a,od:{},ok:true,hg:r.hg,ag:r.ag});
@@ -2434,7 +2443,7 @@ function pintaHoyAhora(){ $("elegido").textContent=$("dato").selectedOptions[0]?
  const aviso31=pendientes31.has(DIA)?"Consultando los partidos de esta fecha…":fallos31.has(DIA)?"No se pudo completar la consulta. "+(estadoPitch||"Toca Actualizar para reintentar."):"";
  if(!LISTA.length){
   $("hoyList").innerHTML="";
-  $("hoyNota").textContent=aviso31||("Sin partidos disponibles para esta fecha. "+estadoPitch);
+  $("hoyNota").textContent=SOLOVIVO?"Ahora mismo no hay partidos en vivo. Se actualiza solo.":aviso31||("Sin partidos disponibles para esta fecha. "+estadoPitch);
   return
  }
  const fila=(c,m,s,lig)=>`<button class="pt" data-k="${LISTA.indexOf(m)}"><span class="ph">${logo29(m.h,c)}${esc(m.h)}</span>${pp(fpp(c,m.h,"h",m.t))}<span class="pc">${s&&s.real?'<span class="marcador381">'+s.real+'</span>':textoVivo(m)}</span>${pp(fpp(c,m.a,"a",m.t))}<span class="pa">${esc(m.a)}${logo29(m.a,c,true)}</span><span class="pd">${lig?`<span class="dim">${soloNuevo29(pais25(c))}${esc(NOMBRE[c])}</span> · `:""}${dato(s,m)}</span></button>`;
@@ -2445,8 +2454,9 @@ function pintaHoyAhora(){ $("elegido").textContent=$("dato").selectedOptions[0]?
  if(ORD==="prob"){const L=ms.map(m=>({m,s:calcPartido(m.code,m)})).map(x=>({...x,v:valOrden(x.s,x.m)})).sort((a,b)=>b.v-a.v);
   $("hoyList").innerHTML=`<div class="lg"><div class="lgh"><span>Todas las ligas · de más a menos</span><span class="lgn">${L.length}</span></div>${L.map(({m,s})=>fila(m.code,m,s,true)).join("")}</div>`}
  copasInicio29();
- $("hoyNota").textContent=aviso31||"Los números de colores son los puntos por partido (forma) según lo que elijas arriba. Toca un partido para ver el análisis completo, con la apuesta rey y el Top 5. Previa automática en este dispositivo al abrir la ficha antes del inicio. "+(estadoPitch||"El directo puede llegar con retraso.")+""}
-$("dias").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){elegir31(+b.dataset.d);const x=b.offsetLeft-cinta.scrollLeft;if(x<0||x+b.offsetWidth>cinta.clientWidth)cinta.scrollLeft+=x<0?x:x+b.offsetWidth-cinta.clientWidth}});
+ $("hoyNota").textContent=SOLOVIVO?"Solo partidos en vivo, de todas las fechas. Se actualiza solo; pulsa «En vivo» otra vez para volver a la lista por fechas.":aviso31||"Los números de colores son los puntos por partido (forma) según lo que elijas arriba. Toca un partido para ver el análisis completo, con la apuesta rey y el Top 5. Previa automática en este dispositivo al abrir la ficha antes del inicio. "+(estadoPitch||"El directo puede llegar con retraso.")+""}
+$("vivoBtn").onclick=()=>{SOLOVIVO=!SOLOVIVO;try{localStorage.setItem("fut_vivo",SOLOVIVO?"1":"0")}catch{}botonVivo58();pintaHoy()};
+$("dias").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){if(SOLOVIVO){SOLOVIVO=false;try{localStorage.setItem("fut_vivo","0")}catch{}botonVivo58()}elegir31(+b.dataset.d);const x=b.offsetLeft-cinta.scrollLeft;if(x<0||x+b.offsetWidth>cinta.clientWidth)cinta.scrollLeft+=x<0?x:x+b.offsetWidth-cinta.clientWidth}});
 $("dato").onchange=()=>{DATO=$("dato").value;try{localStorage.setItem("fut_dato",DATO)}catch(e){}pintaHoy()};
 $("forma").value=FORMA;$("orden").value=ORD;
 $("forma").onchange=()=>{FORMA=$("forma").value;try{localStorage.setItem("fut_forma",FORMA)}catch(e){}pintaHoy()};
@@ -3562,9 +3572,9 @@ async function directo(m){
   if(!x||x.id!==id||x.stale&&prev&&!prev.stale||Date.parse(x.stamp)<Date.parse(prev?.stamp))return;
   if(x.h?.id&&x.h.id!==m.hid||x.a?.id&&x.a.id!==m.aid)return;
   if(fin(fuente.get(id))&&!fin(x))return;
-  moviles.set(id,x);registraVivo23(id,x);
+  moviles.set(id,x);registraVivo23(id,x);guardaAst58(id,x.events);
   const old=detalle.get(id)||{};
-  const data={...old,...x,stats:juntas(old.stats,x.stats),at:Date.now()};
+  const data={...old,...x,stats:juntas(old.stats,x.stats),events:mezclaAst58(x.events,old.events),at:Date.now()};
   detalle.set(id,data);
   if(fin(x)){
    const cur={...m,hg:x.hg,ag:x.ag,status:"finished"};
@@ -3574,7 +3584,7 @@ async function directo(m){
    fuente.set(id,{...fuente.get(id),enVivo:true});
    const l=porLiga[m.code];if(l?.partidos.get(m.key))l.partidos.get(m.key).enVivo=true;
    if(VISTA==="inicio")pintaHoy();if(VISTA==="liga")pintaJornadas(false);
-  }
+  }else if(SOLOVIVO&&VISTA==="inicio")pintaHoy(); // R58: ya no esta en juego (o no habia empezado): sale de «En vivo»
   if(seleccion?.pid===id)pintaDirecto();
  }finally{consultas.delete(id)}
 }
@@ -3582,7 +3592,8 @@ async function completar(m,rich=false){
  if(String(m.pid||"").startsWith("ss_"))return;
  const id=m.pid;if(!id||!m.ok&&!fin(m))return;
  const old=detalle.get(id)||{},desde=Date.now()-instante(m),ttl=desde<5*3600e3?15*MIN:Math.max(MIN,Math.min(365*DAY,desde-3*3600e3)); // R47: lo bajado antes de inicio+3 h se renueva
- const [stats,events]=await Promise.all([api22("stats",id,ttl),api22("events",id,ttl)]);
+ const [stats,events0]=await Promise.all([api22("stats",id,ttl),api22("events",id,ttl)]);
+ const events=events0?await traeAst58(id,mezclaAst58(events0,(detalle.get(id)||old).events)):events0; // R59: asistencias guardadas en directo
  if(stats||events){
   const d={...old,...detalle.get(id),stats:juntas(detalle.get(id)?.stats,stats),events:events||old.events,at:Date.now(),completo:!!(stats&&events)};
   detalle.set(id,d);
@@ -3601,7 +3612,7 @@ function pulso(){
  const now=Date.now(),arr=[];
  if(VISTA==="partido"&&seleccion)arr.push(seleccion);
  if(VISTA==="inicio")for(const b of document.querySelectorAll("#hoyList .pt")){
-  const r=b.getBoundingClientRect();if(r.bottom>0&&r.top<window.innerHeight)arr.push(LISTA[+b.dataset.k]);
+  const r=b.getBoundingClientRect();if(SOLOVIVO||r.bottom>0&&r.top<window.innerHeight)arr.push(LISTA[+b.dataset.k]); // R58: en «En vivo» se comprueban todos, no solo los visibles
  }
  if(VISTA==="liga")for(const x of JOR[JI]?.ms||[])arr.push({...x,code:$("liga").value});
  for(const item of arr.filter(Boolean)){
@@ -4061,6 +4072,29 @@ async function momento23(m){
  if(Array.isArray(x)&&x.length&&seleccion?.pid===m.pid){detalle.set(m.pid,{...detalle.get(m.pid),momentum:x});pintaDirecto()}
 }
 /* R47 · PitchAPI a veces deja el mismo evento dos veces (lo del directo y lo corregido al final, con 1 min de diferencia). Se queda el posterior. */
+/* R59 · Asistencias. PitchAPI solo las da en directo (los partidos terminados no las traen): se guardan al verlas (movil y servidor) y se mezclan con los eventos finales */
+const norm58=s=>String(s||"").toLowerCase().replace(/ø/g,"o").replace(/æ/g,"ae").replace(/œ/g,"oe").replace(/ß/g,"ss").replace(/[łŁ]/g,"l").replace(/đ/g,"d").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z ]/g,"").trim();
+const mismo58=(a,b)=>{a=norm58(a);b=norm58(b);if(!a||!b)return false;if(a===b)return true;const x=a.split(" ").pop(),y=b.split(" ").pop();return x.length>2&&x===y};
+function aplicaAst58(evs,g){if(!Array.isArray(evs)||!g?.length)return evs;
+ return evs.map(e=>{if(e.ast||String(e.type||"").toLowerCase()!=="goal"||e.own)return e;
+  const mm=(+e.min||0)+(+e.add||0),c=g.find(x=>x.t===e.team&&Math.abs(x.m-mm)<=1&&mismo58(x.p,e.name));return c?{...e,ast:c.a}:e})}
+function mezclaAst58(nuevos,viejos){
+ if(!Array.isArray(nuevos)||!nuevos.length)return Array.isArray(viejos)?viejos:nuevos;
+ const g=(Array.isArray(viejos)?viejos:[]).filter(e=>e.ast).map(e=>({t:e.team,m:(+e.min||0)+(+e.add||0),p:e.name,a:e.ast}));
+ return g.length?aplicaAst58(nuevos,g):nuevos}
+function guardaAst58(id,evs){
+ const g=(evs||[]).filter(e=>e.ast).map(e=>({t:e.team,m:(+e.min||0)+(+e.add||0),p:e.name,a:e.ast}));if(!g.length)return;
+ try{const k="ast58|"+id,v=JSON.stringify({at:Date.now(),g});if(localStorage.getItem(k)===v)return;localStorage.setItem(k,v);
+  const ks=Object.keys(localStorage).filter(x=>x.startsWith("ast58|"));
+  if(ks.length>120){const o=ks.map(x=>{try{return [x,JSON.parse(localStorage.getItem(x)).at||0]}catch{return [x,0]}}).sort((a,b)=>a[1]-b[1]);for(const [x] of o.slice(0,40))localStorage.removeItem(x)}}catch{}}
+function leeAst58(id){try{return JSON.parse(localStorage.getItem("ast58|"+id)||"null")?.g||[]}catch{return[]}}
+async function traeAst58(id,evs){
+ const falta=x=>Array.isArray(x)&&x.some(e=>String(e.type||"").toLowerCase()==="goal"&&!e.ast&&!e.own&&!e.pen);
+ if(!falta(evs))return evs;
+ evs=aplicaAst58(evs,leeAst58(id));if(!falta(evs))return evs;
+ const k="ast58|"+id;if((esperas.get(k)||0)>Date.now())return evs;esperas.set(k,Date.now()+30*MIN);
+ try{const r=await fetch("api/hist?id="+encodeURIComponent(id)+"&ast=1",{cache:"no-store"});if(!r.ok)return evs;const j=await r.json();
+  return aplicaAst58(evs,(j?.data||[]).filter(x=>x&&x.a&&x.p).map(x=>({t:x.t,m:(+x.m||0)+(+x.d||0),p:x.p,a:x.a})))}catch{return evs}}
 function limpiaEv23(l){if(!Array.isArray(l))return l;const t=x=>(+x.min||0)+(+x.add||0),k=x=>[String(x.type||"").toLowerCase().replace(/[^a-z]/g,""),x.name||"",x.inn||"",x.team??""].join("|");
  const nx=x=>{if(String(x.type||"").toLowerCase()!=="goal")return x;const d=String(x.detail||"").toLowerCase();return {...x,pen:x.pen||/penalt/.test(d),own:x.own||/own/.test(d)}}; // R57: en directo PitchAPI marca el penalti en detail:"penalty", no en is_penalty
  const out=[];for(const x0 of l){const x=nx(x0);const i=out.findIndex(y=>k(y)===k(x)&&Math.abs(t(y)-t(x))<=1);if(i<0)out.push(x);else if(t(x)>=t(out[i]))out[i]=x}return out}
@@ -4180,7 +4214,7 @@ function pintaDirecto(){
  const eventos=(d.events||[]).map((x,i)=>[x,i]).sort((p,q)=>((+p[0].min||0)+(+p[0].add||0)/100)-((+q[0].min||0)+(+q[0].add||0)/100)||p[1]-q[1]).map(p=>p[0]).map(x=>{const ev=evento23(x);if(!ev)return"";
   const eq=x.team===m.hid?m.h:x.team===m.aid?m.a:"",local=x.team!==m.aid,min=esc((x.min??"–")+(x.add?"+"+x.add:"")+"′");
   const esCambio=/^sub/.test(String(x.type||"").toLowerCase().replace(/[^a-z]/g,""));
-  const quien=esCambio?(x.inn?'<b>'+esc(x.inn)+'</b> <span class="sale23">'+esc(x.name||x.out||"")+'</span>':'<span class="sale23">Sale '+esc(x.name||x.out||"")+'</span>'):'<b>'+esc(x.name||"")+'</b>';
+  const quien=esCambio?(x.inn?'<b>'+esc(x.inn)+'</b> <span class="sale23">'+esc(x.name||x.out||"")+'</span>':'<span class="sale23">Sale '+esc(x.name||x.out||"")+'</span>'):'<b>'+esc(x.name||"")+'</b>'+(x.ast?' <span class="sale23" title="Asistencia">'+esc(x.ast)+'</span>':'');
   const per=String(x.period||""),ht=perAnt==="FirstHalf"&&/second/i.test(per)?'<li class="ht"><span>Descanso</span></li>':"";perAnt=per||perAnt;
   return ht+'<li class="'+(local?"l":"v")+'"><span class="mi">'+min+'</span><span class="ic" title="'+esc(ev.txt)+'">'+ev.ico+'</span><span class="tx">'+quien+(esCambio?"":' <small>'+esc(ev.txt)+'</small>')+'</span></li>'}).join("");
  const alineaciones=(d.lineups||[]).map((x,i)=>x?.names?.length?'<p><b>'+esc(i?m.a:m.h)+'</b> · '+(x.confirmed?"Confirmada"+(x.source?" · "+x.source+(x.sourceAt?" "+new Date(x.sourceAt).toLocaleTimeString("es-ES",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit"}):""):""):"Provisional")+' '+esc(x.formation||"")+'<br>'+x.names.map(esc).join(" · ")+'</p>':"").join("");
