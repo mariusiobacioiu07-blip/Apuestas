@@ -90,6 +90,12 @@ function bestQuote(m,all,at,old,final,requireNew=false){const g={},prices={...(o
  if(!fresh&&(requireNew||!Object.keys(g).some(k=>origen[k]?.at===at)))return null;
  return {key:m.key,kick:m.kick,at,fdAt:old?.fdAt,source:"Multiproveedor · previa",prices,origen,references:[...new Map([...(old?.references||[]),...references].map(r=>[[r.p,r.book,r.market,r.player,r.selection,r.line,r.period].join("|"),r])).values()].slice(-500),final:!!final};
 }
+// Comparar solo mercados equivalentes y precios reales, nunca fechas ni metadatos.
+function mismosPrecios(a,b){
+ const entradas=o=>Object.entries(o?.prices||{}).filter(([,v])=>valid(v));
+ const x=entradas(a),y=entradas(b);
+ return x.length===y.length&&x.every(([k,v])=>v===b.prices[k]);
+}
 class Manager{
  constructor(ctx){this.ctx=ctx;CTX41=ctx;this.busy=false;this.cfg=ls.get("cuotas41.cfg",{});this.keys=ls.get("cuotas41.keys",null);if(!this.keys){const d=ls.get("cuotasdiag.keys.v2",{});this.keys={};for(const p of Object.keys(names))if(p!=="af"&&typeof d[p]==="string")this.keys[p]=d[p];ls.put("cuotas41.keys",this.keys)}this.state=ls.get("cuotas41.state",{ledger:{},coverage:{},matches:{},events:{}});this.state.ledger||={};this.state.coverage||={};this.state.matches||={};this.state.events||={};this.state.af||={};this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};this.meta=SEED.papi||{};this.afKey="";this.dirty=false;}
  enabled(p){return !!this.cfg[p]&&!!(p==="af"?this.afKey:this.keys[p])}
@@ -106,7 +112,8 @@ class Manager{
   if(Number.isFinite(l.left)&&l.left-c<(p==="odds"?50:p==="sgo"?250:p==="papi"?25:p==="soc"?10:0))return false;
   // Pace the monthly budgets against forecast days; allow spare capacity to carry forward.
   if(["odds","sgo","papi"].includes(p)){const day=new Date(t).getUTCDate(),days=new Date(Date.UTC(new Date(t).getUTCFullYear(),new Date(t).getUTCMonth()+1,0)).getUTCDate();
-   const allowance=Math.ceil(max.month*Math.min(1,(day+Math.max(1,Math.min(3,forecast/50)))/days));if(l.m+c>allowance)return false;}
+   // R32: ritmo mensual + adelanto de hasta el 10 % del mes para los días con muchos partidos (fines de semana); los suelos de saldo (50/250/25) protegen el final de mes
+   const allowance=Math.ceil(max.month*Math.min(1,(day+Math.max(1,Math.min(3,forecast/50)))/days))+Math.ceil(max.month*.10);if(l.m+c>allowance)return false;}
   return true;}
  async call(p,path,c,t,{status=false,forecast=1}={}){
   if(!this.enabled(p)||(!status&&!this.allowed(p,c,t,forecast)))return null;const l=this.ledger(p,t);if(status&&l.block>t)return null;
@@ -132,7 +139,7 @@ class Manager{
  async run(fixtures,{manualKey=null}={}){if(this.busy)return {status:"busy",updated:[]};if(!fixtures.length)return {status:"no_fixture",updated:[]};
  const token=String(Math.random())+":"+this.ctx.now(),lock=ls.get("cuotas41.lock",null);if(lock&&lock.until>this.ctx.now())return {status:"busy",updated:[]};
  if(!ls.put("cuotas41.lock",{token,until:this.ctx.now()+10*MIN})||ls.get("cuotas41.lock",{}).token!==token)return {status:"busy",updated:[]};
- this.busy=true;const latest=ls.get("cuotas41.state",null);if(latest){this.state=latest;this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};}const t=this.ctx.now(),all=fixtures.filter(m=>m.ok&&m.kick>t&&madrid(m.kick).date>=madrid(t).date&&this.ctx.live(m));for(const m of all){const q=this.ctx.getQuote(m.key),st=this.state.matches[m.key]||(this.state.matches[m.key]={});st.kick=m.kick;if(q&&q.at<m.kick&&Object.keys(q.prices||{}).length){if(q.final)st.final=q.at;else if(!st.first)st.first=q.at;}}const due=manualKey?all.filter(m=>m.key===manualKey):this.due(all,t),want=new Map(),got=new Map(),attempted=new Set(),done=new Set(),updated=[];let calls=0,blocked=false;
+ this.busy=true;const latest=ls.get("cuotas41.state",null);if(latest){this.state=latest;this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};}const t=this.ctx.now(),all=fixtures.filter(m=>m.ok&&m.kick>t&&madrid(m.kick).date>=madrid(t).date&&this.ctx.live(m));for(const m of all){const q=this.ctx.getQuote(m.key),st=this.state.matches[m.key]||(this.state.matches[m.key]={});st.kick=m.kick;if(q&&q.at<m.kick&&Object.keys(q.prices||{}).length){if(q.final)st.final=q.at;else if(!st.first)st.first=q.at;}}const due=manualKey?all.filter(m=>m.key===manualKey):this.due(all,t),want=new Map(),got=new Map(),attempted=new Set(),done=new Set(),updated=[];let calls=0,blocked=false,igual=false;
  try{
   if(!due.length)return {status:manualKey?"no_fixture":"not_due",updated};
   if(manualKey){const st=this.state.matches[manualKey];if(st.manualAt&&t-st.manualAt<MIN)return {status:"cooldown",updated};st.manualAt=t;if(!this.save())return {status:"sync_failed",updated};}
@@ -166,8 +173,8 @@ class Manager{
    const s=new Set([...Object.keys(learned),...Object.keys(seed).map(k=>map[k]).filter(Boolean)]);if(!s.size){if(p==="odds")return ["1X2","Goles"];if(p==="af")return family.filter(k=>k!=="Tarjetas");if(p==="sgo")return ["1X2","Goles","Ambos marcan","Goles local","Goles visitante","Tiros","Tiros a puerta","Jugadores"];if(p==="papi"||p==="soc"||p==="rund")return ["1X2","Goles","Córners"];return ["1X2","Goles","Doble oportunidad","Ambos marcan","Córners"]}return [...s]};
   const keysCovered=m=>new Set((got.get(m.key)||[]).map(keyFor).filter(Boolean));const covered=m=>new Set([...keysCovered(m)].map(k=>k.split("|")[0].replace(/ \d+,5$/,"")));
   const standard=(f)=>f==="1X2"?["1X2|1","1X2|X","1X2|2"]:f==="Doble oportunidad"?["Doble oportunidad|1X","Doble oportunidad|X2","Doble oportunidad|12"]:f==="Ambos marcan"?["Ambos marcan|Sí","Ambos marcan|No"]:["Goles","Goles local","Goles visitante","Córners","Tiros","Tiros a puerta","Faltas"].includes(f)?(f==="Goles"?[.5,1.5,2.5,3.5,4.5]:f.startsWith("Goles")?[.5,1.5,2.5]:f==="Córners"?[7.5,8.5,9.5,10.5,11.5]:f==="Tiros a puerta"?[5.5,7.5,9.5]:[15.5,19.5,23.5]).flatMap(l=>["Más","Menos"].map(s=>f+" "+lineStr(l)+"|"+s)):[];
-  const score=x=>{let gain=0;for(const m of x.ms){const c=keysCovered(m),y=this.state.yield[x.p+"|"+m.code],f=x.kind==="odds"?["1X2","Goles"]:x.kind==="oddsExtra"?["Ambos marcan","Doble oportunidad","Córners","Goles","Goles local","Goles visitante"]:expected(x.p,m);
-   const target=new Set([...f.flatMap(standard),...Object.keys(y?.h||{}).filter(k=>f.some(fam=>k.startsWith(fam)))]);for(const k of target)if(!c.has(k))gain+=(/Córners|Tiros|Faltas/.test(k)?2:1)*(y?((y.h[k]||0)+1)/(y.n+2):.5);
+  const score=x=>{let gain=0;for(const m of x.ms){const c=new Set([...keysCovered(m),...Object.keys(this.ctx.publicQuote?.(m)?.prices||{})]),y=this.state.yield[x.p+"|"+m.code],f=x.kind==="odds"?["1X2"]:x.kind==="oddsExtra"?["Ambos marcan","Doble oportunidad","Córners","Goles","Goles local","Goles visitante"]:expected(x.p,m);
+   const target=new Set([...f.flatMap(standard),...(x.kind==="odds"?["Goles 2,5|Más","Goles 2,5|Menos"]:[]),...Object.keys(y?.h||{}).filter(k=>f.some(fam=>k.startsWith(fam)))]);for(const k of target)if(!c.has(k))gain+=(/Córners|Tiros|Faltas/.test(k)?2:1)*(y?((y.h[k]||0)+1)/(y.n+2):.5);
    if(x.kind==="af"&&!c.size)gain+=1;
   }
    const l=this.ledger(x.p,t),v=limits[x.p];return gain/(Math.max(1,x.c)*(1+l.m/Math.max(1,v.month))* (["rund","soc"].includes(x.p)?8:1));};
@@ -202,15 +209,20 @@ class Manager{
    const fd=this.ctx.publicQuote?.(m,stage);const old=this.ctx.getQuote(m.key),at=this.ctx.now(),isFinal=stage===2||!!st.final||!!old?.final;
    let q=bestQuote(m,got.get(m.key)||[],at,old,isFinal,!!manualKey);
    if(!manualKey&&fd&&(!old||stage===2&&(!old.fdAt||fd.at>old.fdAt))){q=q||{key:m.key,kick:m.kick,at,source:"Multiproveedor · previa",prices:{...old?.prices},origen:{...old?.origen},references:old?.references||[],final:isFinal};q.fdAt=fd.at;for(const [k,v] of Object.entries(fd.prices)){if(valid(v)&&(!q.prices[k]||q.origen[k]?.p==="fd"&&fd.at>(q.origen[k].at||0))){q.prices[k]=v;q.origen[k]=fd.origen?.[k]||{at:fd.at,updated:null,source:fd.source,p:"fd",book:"Bet365",q:v}}}}
+   if(q&&old&&mismosPrecios(old,q)){
+    igual=true;
+    if(stage===2)st.final=at;
+    continue;
+   }
    if(q&&(Object.keys(q.prices).length||q.references?.length)){q.final=isFinal;q.manual=!!manualKey;q.round=stage;batch.push({m,q,stage,at});}
    else if(!manualKey&&attempted.has(m.key)){st["n"+stage]=(st["day"+stage]===madrid(at).date?st["n"+stage]||0:0)+1;st["day"+stage]=madrid(at).date;st["try"+stage]=at}
   }
   let saved=new Set();if(batch.length){if(this.ctx.putQuotes){const heartbeat=setInterval(()=>{if(ls.get("cuotas41.lock",{}).token===token)ls.put("cuotas41.lock",{token,until:this.ctx.now()+10*MIN})},30000);try{saved=new Set(await this.ctx.putQuotes(batch))}finally{clearInterval(heartbeat)}}else for(const x of batch)if(this.ctx.live(x.m)&&await this.ctx.putQuote(x.m,x.q))saved.add(x.m.key);}
   for(const {m,q,stage,at} of batch){const st=this.state.matches[m.key];if(!saved.has(m.key)){if(!manualKey){st["n"+stage]=(st["day"+stage]===madrid(at).date?st["n"+stage]||0:0)+1;st["day"+stage]=madrid(at).date;st["try"+stage]=at}continue;}if(stage===1)st.first=at;else if(stage===2)st.final=at;updated.push(m.key);this.dirty=true;}
-  return {status:updated.length?"updated":batch.length?"sync_failed":blocked&&!calls?"budget":calls?"no_quote":"unavailable",updated,calls};
+  return {status:updated.length?"updated":batch.length?"sync_failed":igual?"unchanged":blocked&&!calls?"budget":calls?"no_quote":"unavailable",updated,calls};
  }finally{for(const [k,s] of Object.entries(this.state.matches))if(s.kick<t-DAY)delete this.state.matches[k];for(const [k,s] of Object.entries(this.state.events)){if(k.startsWith("af|")&&k.slice(3)<utc(t-DAY))delete this.state.events[k]}this.save();if(ls.get("cuotas41.lock",{}).token===token)ls.put("cuotas41.lock",null);this.busy=false;this.ctx.changed?.(this.dirty,updated);this.dirty=false;}
  }
 }
-root.Cuotas41={Manager,names,limits,keyFor,marketKey,bestQuote,stage,earlyFinal,madrid,ls,valid,representative,observeAF:h=>root.cuotas41Manager?.observeAF(h),debitAF:()=>root.cuotas41Manager?.debitAF(Date.now(),true)};
+root.Cuotas41={Manager,mismosPrecios,names,limits,keyFor,marketKey,bestQuote,stage,earlyFinal,madrid,ls,valid,representative,observeAF:h=>root.cuotas41Manager?.observeAF(h),debitAF:()=>root.cuotas41Manager?.debitAF(Date.now(),true)};
 if(typeof module!=="undefined")module.exports=root.Cuotas41;
 })(typeof self!=="undefined"?self:globalThis);
