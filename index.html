@@ -4056,6 +4056,7 @@ async function momento23(m){
  const t=Date.now(),prev=mom23.get(m.pid)||0;
  if(vivo?t-prev<45000:(detalle.get(m.pid)?.momentum?.length||t-prev<10*MIN))return;
  mom23.set(m.pid,t);
+ if(vivo)traeHist23(m); // R51: historia minuto a minuto guardada por el servidor (api/poll.js)
  const x=await api22(vivo?"momentumlive":"momentum",m.pid,vivo?45000:365*DAY);
  if(Array.isArray(x)&&x.length&&seleccion?.pid===m.pid){detalle.set(m.pid,{...detalle.get(m.pid),momentum:x});pintaDirecto()}
 }
@@ -4070,6 +4071,13 @@ function registraVivo23(id,x){
  const mi=Number.isFinite(cl.elapsed_seconds)?Math.floor(cl.elapsed_seconds/60):Number.isFinite(cl.minute)?cl.minute:null;if(mi==null)return;
  const A=x.stats.All,snap=[0,1].map(i=>Object.fromEntries(Object.keys(KEYS23).map(k=>[k,parseFloat(A[k]?.[i])||0])));
  const h=histVivo23(id);h.set(mi,snap);try{localStorage.setItem("viv23|"+id,JSON.stringify([...h]))}catch{}
+}
+const histPed23=new Map();
+async function traeHist23(m){
+ const id=m.pid,t=Date.now();if(t-(histPed23.get(id)||0)<60000)return;histPed23.set(id,t);
+ try{const r=await fetch("api/hist?id="+encodeURIComponent(id));if(!r.ok)return;const j=await r.json(),h=histVivo23(id);let n=0;
+  for(const [k,a,b] of j.data||[])if(Number.isFinite(k)&&!h.has(k)){h.set(k,[{total_shots:a},{total_shots:b}]);n++}
+  if(n){try{localStorage.setItem("viv23|"+id,JSON.stringify([...h]))}catch{}if(seleccion?.pid===id)pintaDirecto()}}catch{}
 }
 function estimado23(id){
  const h=histVivo23(id),ks=[...h.keys()].sort((a,b)=>a-b);if(!ks.length)return null;

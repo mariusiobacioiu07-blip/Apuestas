@@ -1,0 +1,15 @@
+// R51 · Devuelve la historia minuto a minuto de remates de un partido (la que guarda api/poll.js).
+const redis=()=>{const url=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN;return url&&token?{url:url.replace(/\/$/,""),token}:null};
+module.exports=async(req,res)=>{
+ const id=String(req.query?.id||"");
+ if(!/^m_[a-zA-Z0-9]{3,24}$/.test(id)){res.status(400).json({data:[]});return}
+ const r=redis();if(!r){res.setHeader("Cache-Control","no-store");res.status(200).json({data:[]});return}
+ try{
+  const x=await fetch(r.url+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+r.token,"Content-Type":"application/json"},body:JSON.stringify([["HGETALL","h23:"+id]]),signal:AbortSignal.timeout(8000)});
+  const j=await x.json(),f=j?.[0]?.result||[],out=[];
+  for(let i=0;i+1<f.length;i+=2){try{const v=JSON.parse(f[i+1]);if(Array.isArray(v))out.push([+f[i],+v[0]||0,+v[1]||0])}catch{}}
+  out.sort((a,b)=>a[0]-b[0]);
+  res.setHeader("Cache-Control","public, s-maxage=20, stale-while-revalidate=40");
+  res.status(200).json({data:out});
+ }catch{res.setHeader("Cache-Control","no-store");res.status(200).json({data:[]})}
+};

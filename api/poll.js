@@ -1,0 +1,33 @@
+// R51 · Sondeo del impulso en directo. Lo llama un cron externo (cron-job.org) cada minuto.
+// Guarda, por partido y minuto, los remates acumulados de cada equipo en Upstash Redis (REST).
+// Solo 1.ª y 2.ª de las 5 grandes ligas. Protegido con POLL_KEY. No devuelve datos de PitchAPI ni claves.
+const LIGAS=new Set(["l_0ErfuF","l_3kyHLd","l_4WFCIZ","l_4DWyTT","l_0ALvwF","l_0jy5yE","l_1Isor4","l_3hvsne","l_3FJFUl","l_0275VP"]);
+const redis=()=>{const url=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN;return url&&token?{url:url.replace(/\/$/,""),token}:null};
+async function cmds(r,list){const x=await fetch(r.url+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+r.token,"Content-Type":"application/json"},body:JSON.stringify(list),signal:AbortSignal.timeout(8000)});if(!x.ok)throw Error("redis "+x.status);return x.json()}
+async function pitch(path,key){const x=await fetch("https://api.pitchapi.dev/v1/"+path,{headers:{"X-API-KEY":key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(9000)});if(!x.ok)throw Error("pitch "+x.status);return (await x.json()).data}
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:0};
+module.exports=async(req,res)=>{
+ res.setHeader("Cache-Control","no-store");
+ const clave=process.env.POLL_KEY;
+ if(!clave||String(req.query?.k||"")!==clave){res.status(401).json({ok:false});return}
+ const key=process.env.PITCHAPI_API_KEY?.trim(),r=redis();
+ if(!key||!r){res.status(500).json({ok:false,error:"config"});return}
+ try{
+  const hoy=new Date(),dias=[hoy.toISOString().slice(0,10)];
+  if(hoy.getUTCHours()<3)dias.push(new Date(hoy-864e5).toISOString().slice(0,10)); // partidos que cruzan la medianoche
+  const vivos=[];
+  for(const d of dias){const j=await pitch("date/"+d+"?status=all",key);for(const m of j?.matches||[])if(LIGAS.has(m.league?.id)&&m.status==="started")vivos.push(m.id)}
+  const orden=[];let n=0;
+  for(const id of vivos.slice(0,14)){
+   try{
+    const l=await pitch("matches/"+id+"/live",key),cl=l?.clock||{};
+    if(!l?.live||/^(HT|half.?time|break)$/i.test(String(cl.period||"")))continue;
+    const mi=Number.isFinite(cl.elapsed_seconds)?Math.floor(cl.elapsed_seconds/60):Number.isFinite(cl.minute)?cl.minute:null;
+    const it=(Array.isArray(l.stats)?l.stats:[]).find(x=>x?.key==="total_shots");if(mi==null||!it)continue;const t=[it.home,it.away];
+    const k="h23:"+id;orden.push(["HSET",k,String(mi),JSON.stringify([num(t[0]),num(t[1])])],["EXPIRE",k,"259200"]);n++;
+   }catch{}
+  }
+  if(orden.length)await cmds(r,orden);
+  res.status(200).json({ok:true,vivos:vivos.length,guardados:n});
+ }catch(e){res.status(200).json({ok:false,error:String(e.message||e).slice(0,60)})}
+};
