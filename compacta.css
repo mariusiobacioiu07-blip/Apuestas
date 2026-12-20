@@ -37,7 +37,7 @@ nav.bn svg{width:17px;height:17px}
 .barra1x2,.ley1x2{display:flex;justify-content:space-between}
 .barra1x2{gap:2px;height:6px;border-radius:8px;overflow:hidden;margin:6px 0 4px}
 .barra1x2 i{background:#0957fa}.barra1x2 i+i{background:#7d8aa2}.barra1x2 i:last-child{background:#ffb000}
-#res:has(.tabs [aria-selected=true]:not([data-t=resumen])) #vivo22{display:none}
+#res:has(.tabs [aria-selected=true]:not([data-t=resumen]):not([data-t=resumenfinal])) #vivo22{display:none}
 .vs{padding:6px 11px;margin:7px 0}
 .vs .xg{color:var(--azul);font:800 22px system-ui}
 .vs .xg:after{content:"Goles esperados";display:block;font:11px system-ui;color:var(--mute)}
