@@ -478,6 +478,7 @@ nav.bn{padding-top:4px;border:0}nav.bn button{color:#bfc0c2;gap:4px;font-size:11
 #res:has(.tabs [aria-selected=true]:not([data-t=resumen]))>.vs,#res:has(.tabs [aria-selected=true]:not([data-t=resumen]))>.vs+p{display:none}#res:has(.tabs [aria-selected=true]:not([data-t=resumenfinal]):not([data-t=directo])) .datos23{display:none}.tabs button[hidden]{display:none!important}#res:has(.tabs [aria-selected=true][data-t=directo]) .solo-res{display:none}#res:has(.tabs [aria-selected=true][data-t=resumenfinal])>.mute,#res:has(.tabs [aria-selected=true][data-t=resumenfinal])+p.mute,#res:has(.tabs [aria-selected=true][data-t=directo])>.mute,#res:has(.tabs [aria-selected=true][data-t=directo])+p.mute{display:none}
 /* R37 · Resumen: estadísticas con barras (local verde, visitante azul; el que más tiene, a todo color) */
 .ev23{list-style:none;margin:4px 0 8px;padding:0}.ev23 li{display:grid;grid-template-columns:50px 28px 1fr;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.25}.ev23 li:first-child{border-top:0}.ev23 li.v{grid-template-columns:1fr 28px 50px;text-align:right}.ev23 li.v .mi{order:3;text-align:right}.ev23 li.v .ic{order:2}.ev23 li.v .tx{order:1}.ev23 .mi{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute)}.ev23 .ic{display:flex;align-items:center;justify-content:center;position:relative;color:var(--ink)}.ev23 .tx small{display:block;color:var(--mute);font-size:12px}.ev23 .sale23{color:var(--mute)}.ev23 li.ht{display:block;text-align:center;border-top:0;padding:6px 0}.ev23 li.ht span{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 14px}.ev23 .ev-fallo{position:relative;display:inline-flex}.ev23 .ev-fallo .x{position:absolute;right:-5px;bottom:-4px;display:inline-flex}.ev23 .ev-propia{color:#e03131}.ev23 .ev-dos{display:inline-flex}.ev23 .ev-dos svg+svg{margin-left:-6px}.ev23 .ev-var{font-size:10px;font-weight:800;border:1px solid var(--mute);border-radius:4px;padding:1px 3px;color:var(--mute)}
+.info22>.cab23{grid-column:1/-1}.info22 #sello{grid-column:1/-1;text-align:center;font-size:12px;margin-top:-4px}.mom23 .ch23{display:grid;grid-template-columns:24px 1fr;gap:6px}.mom23 .cr23{display:flex;flex-direction:column;justify-content:space-around;padding:12.6% 0 13.3%}.mom23 .cr23 .escudo29{--lado:22px;margin:0}.cab23{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:6px;margin:2px 0 12px;text-align:center}.cab23 .ce23{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:750;font-size:16px;line-height:1.15}.cab23 .ce23 .escudo29{--lado:64px;margin:0}.cab23 .mid{min-width:96px}.cab23 .sc{font-size:50px;font-weight:800;letter-spacing:1px;line-height:1.05;margin-top:6px;white-space:nowrap}.cab23 .st{margin-top:2px;font-size:19px;font-weight:700;color:var(--mut,#667)}.cab23.vv .sc,.cab23.vv .st{color:#e03131}.cab23.vv .st:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e03131;margin-right:6px;animation:pulso23 1.2s infinite}@keyframes pulso23{50%{opacity:.25}}
 .mom23{margin:2px 0 14px}.mom23 h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;align-items:baseline}.mom23 h4 small{font-size:12px;font-weight:600;color:var(--mute)}.mom23 svg{width:100%;height:auto;display:block;border-radius:10px;overflow:visible}.mom23 .lg23{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-top:5px}.mom23 .lg23 span:first-child{color:var(--hc)}.mom23 .lg23 span:last-child{color:var(--ac)}.mom23 .nota{font-size:12px;color:var(--mute);margin:4px 0 0}
 .est23,.mom23{--hc:light-dark(#2f9e44,#5fd35f);--ac:light-dark(#3b5bdb,#7c8cff)}
 .est23{--hc:light-dark(#2f9e44,#5fd35f);--ac:light-dark(#3b5bdb,#7c8cff);margin:6px 0 10px}
@@ -1330,7 +1331,7 @@ function agruparInfo29(grupo){
   caja.origenes.set(nodo,{marca,grupo});
  }
  if(grupo==="partido"){
-  $("vivo22")?.querySelectorAll(".info22 > :not(h3):not(#sello):not(.datos23)").forEach(mover);
+  $("vivo22")?.querySelectorAll(".info22 > :not(h3):not(#sello):not(.datos23):not(.cab23)").forEach(mover);
  }else if(grupo==="cuotas"){
   const panel=$("afPanel");
   if(!panel?.querySelector("#actualizaCuotas41"))mover(panel);
@@ -3561,7 +3562,7 @@ async function directo(m){
   if(!x||x.id!==id||x.stale&&prev&&!prev.stale||Date.parse(x.stamp)<Date.parse(prev?.stamp))return;
   if(x.h?.id&&x.h.id!==m.hid||x.a?.id&&x.a.id!==m.aid)return;
   if(fin(fuente.get(id))&&!fin(x))return;
-  moviles.set(id,x);
+  moviles.set(id,x);registraVivo23(id,x);
   const old=detalle.get(id)||{};
   const data={...old,...x,stats:juntas(old.stats,x.stats),at:Date.now()};
   detalle.set(id,data);
@@ -4061,9 +4062,25 @@ async function momento23(m){
 /* R47 · PitchAPI a veces deja el mismo evento dos veces (lo del directo y lo corregido al final, con 1 min de diferencia). Se queda el posterior. */
 function limpiaEv23(l){if(!Array.isArray(l))return l;const t=x=>(+x.min||0)+(+x.add||0),k=x=>[String(x.type||"").toLowerCase().replace(/[^a-z]/g,""),x.name||"",x.inn||"",x.team??""].join("|");
  const out=[];for(const x of l){const i=out.findIndex(y=>k(y)===k(x)&&Math.abs(t(y)-t(x))<=1);if(i<0)out.push(x);else if(t(x)>=t(out[i]))out[i]=x}return out}
+/* R48 · PitchAPI no da impulso en directo: se estima con las estadisticas en directo (guardadas minuto a minuto mientras la app esta abierta) */
+const KEYS23={touches_opp_box:1,opposition_half_passes:.15,expected_goals:35,total_shots:2.5,corners:2,big_chance:5},HIST23=new Map();
+function histVivo23(id){let h=HIST23.get(id);if(!h){h=new Map();try{for(const [k,v] of JSON.parse(localStorage.getItem("viv23|"+id)||"[]"))h.set(k,v)}catch{}HIST23.set(id,h)}return h}
+function registraVivo23(id,x){
+ if(!x?.live||!x.stats?.All)return;const cl=x.clock||{};if(/^(HT|half.?time|break)$/i.test(String(cl.period||"")))return;
+ const mi=Number.isFinite(cl.elapsed_seconds)?Math.floor(cl.elapsed_seconds/60):Number.isFinite(cl.minute)?cl.minute:null;if(mi==null)return;
+ const A=x.stats.All,snap=[0,1].map(i=>Object.fromEntries(Object.keys(KEYS23).map(k=>[k,parseFloat(A[k]?.[i])||0])));
+ const h=histVivo23(id);h.set(mi,snap);try{localStorage.setItem("viv23|"+id,JSON.stringify([...h]))}catch{}
+}
+function estimado23(id){
+ const h=histVivo23(id),ks=[...h.keys()].sort((a,b)=>a-b);if(ks.length<2)return null;
+ const raw=[];let prev=null;
+ for(const k of ks){const sn=h.get(k);if(prev){const gap=k-prev.k;for(let j=1;j<=gap;j++){const p=[0,1].map(i=>Object.keys(KEYS23).reduce((a,key)=>a+Math.max(0,sn[i][key]-prev.s[i][key])*KEYS23[key]/gap,0));raw.push([prev.k+j,p[0]-p[1]])}}prev={k,s:sn}}
+ if(!raw.length)return null;const mx=Math.max(5,...raw.map(r=>Math.abs(r[1])));return raw.map(([t,v])=>[t,Math.round(v/mx*100)]);
+}
 function grafMom23(m,d,vivo){
- const P=d?.momentum;
- if(!Array.isArray(P)||P.length<3)return vivo?'<div class="mom23"><h4>Impulso del partido<small>en directo</small></h4><p class="nota">PitchAPI publica el impulso minuto a minuto cuando termina el partido. Aparecerá aquí y en Resumen.</p></div>':"";
+ let P=d?.momentum,est=false;
+ if(vivo&&(!Array.isArray(P)||P.length<3)){const e=estimado23(m.pid);if(e&&e.length>=2){P=e;est=true}}
+ if(!Array.isArray(P)||P.length<3)return vivo?'<div class="mom23"><h4>Impulso del partido<small>en directo</small></h4><p class="nota">PitchAPI no da el impulso mientras se juega. Aquí se irá dibujando una estimación con las estadísticas en directo (necesita unos minutos con la app abierta); al terminar se sustituye por el dato oficial.</p></div>':"";
  const g=new Map();for(const [t,v] of P){const k=Math.floor(t),a=g.get(k)||[0,0];a[0]+=v;a[1]++;g.set(k,a)}
  const B0=[...g].map(([k,[sm,n]])=>[k,sm/n]).sort((a,b)=>a[0]-b[0]);
  /* R44 · el eje se alarga con el descuento: a1 casillas tras el 45 y a2 tras el 90 (salen de los eventos; PitchAPI no da impulso en esos minutos) */
@@ -4099,12 +4116,12 @@ function grafMom23(m,d,vivo){
  const sinDatos=!vivo&&(a1>0||a2>0);
  const zona=(k0,n)=>n>0?'<rect x="'+X(k0)+'" y="0" width="'+(X(k0+n)-X(k0)).toFixed(1)+'" height="100" fill="url(#rayas23)"/><text x="'+((X(k0)+X(k0+n))/2).toFixed(1)+'" y="54" text-anchor="middle" font-size="9" font-weight="700" style="fill:var(--mut,#667)">+'+n+'</text>':"";
  const zonaDesc=(a1||a2?'<defs><pattern id="rayas23" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#8892a6" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="4" stroke="#8892a6" stroke-opacity=".35" stroke-width="1.2"/></pattern></defs>':"")+zona(46,a1)+zona(91+a1,a2);
- return '<div class="mom23"><h4>Impulso del partido<small>'+(vivo?"en directo":"minuto a minuto")+'</small></h4>'+
-  '<svg viewBox="0 0 '+W+' '+(OY+100+18)+'" role="img" aria-label="Impulso del partido">'+iconos+'<g transform="translate(0,'+OY+')">'+
+ return '<div class="mom23"><h4>Impulso del partido<small>'+(est?"estimado · en directo":vivo?"en directo":"minuto a minuto")+'</small></h4>'+
+  '<div class="ch23"><div class="cr23"><span>'+logo29(m.h,m.code)+'</span><span>'+logo29(m.a,m.code,true)+'</span></div><svg viewBox="0 0 '+W+' '+(OY+100+18)+'" role="img" aria-label="Impulso del partido">'+iconos+'<g transform="translate(0,'+OY+')">'+
   '<rect x="0" y="0" width="'+W+'" height="'+mid+'" style="fill:var(--hc);fill-opacity:.16"/><rect x="0" y="'+mid+'" width="'+W+'" height="'+(100-mid)+'" style="fill:var(--ac);fill-opacity:.16"/>'+
   zonaDesc+barras+(xmax>45?'<line x1="'+X(46+a1)+'" x2="'+X(46+a1)+'" y1="0" y2="100" stroke-width="1.6" style="stroke:var(--card)"/>':"")+
   (ahora!=null?'<line x1="'+X(pos(ahora))+'" x2="'+X(pos(ahora))+'" y1="0" y2="100" stroke="#e03131" stroke-width="1.6"/><circle cx="'+X(pos(ahora))+'" cy="3" r="3" fill="#e03131"/>':"")+
-  '</g></svg><div class="lg23"><span>'+esc(m.h)+'</span><span>'+esc(m.a)+'</span></div>'+(sinDatos?'<p class="mute nota23" style="font-size:12px;margin:6px 0 0;text-align:left;display:block">Zona rayada: tiempo añadido. PitchAPI no publica impulso de esos minutos; solo se marcan goles y rojas.</p>':"")+'</div>';
+  '</g></svg></div>'+(est?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center">Estimado con las estadísticas en directo, desde que abriste el partido. No es dato de PitchAPI.</p>':"")+(sinDatos?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center;text-align:left;display:block">Zona rayada: tiempo añadido. PitchAPI no publica impulso de esos minutos; solo se marcan goles y rojas.</p>':"")+'</div>';
 }
 function barras23(m,all,stats,r,vivo){
  const per={All:all,FirstHalf:stats?.FirstHalf,SecondHalf:stats?.SecondHalf};
@@ -4154,7 +4171,9 @@ function pintaDirecto(){
  for(const b of document.querySelectorAll('.tabs button[data-t=directo]'))b.hidden=!vivo23;
  if(TAB==="directo"&&!vivo23){TAB="resumenfinal";pinta()}
  momento23(m);
- const html='<section class="card info22"><h3>'+tit+'</h3><div id="sello" class="mute">'+estado+'</div>'+
+  const vv=!!v?.live&&!r,per=String(v?.clock?.period||""),reloj=/^(HT|half.?time|break)$/i.test(per)?"Descanso":(v?.clock?.display||"").replace(/^(\d+)$/,"$1′");
+ const cab=(r||v?.live)?'<div class="cab23'+(vv?" vv":"")+'"><div class="ce23"><span>'+logo29(m.h,m.code)+'</span>'+esc(m.h)+'</div><div class="mid"><div class="sc">'+(r?r.hg+" – "+r.ag:(v.hg??"–")+" – "+(v.ag??"–"))+'</div><div class="st">'+(r?"Finalizado":esc(reloj||"En directo"))+'</div></div><div class="ce23"><span>'+logo29(m.a,m.code)+'</span>'+esc(m.a)+'</div></div>':'<h3>'+tit+'</h3>';
+ const html='<section class="card info22">'+cab+'<div id="sello" class="mute">'+estado+'</div>'+
  (stamp?'<div class="mute">PitchAPI'+stamp+'</div>':'')+marcado+
  (r?.discrepa?'<p class="mute">Marcadores distintos entre fuentes. Se muestra el final de PitchAPI.</p>':'')+
  (estadoPitch?'<p class="mute">'+esc(estadoPitch)+'</p>':'')+
