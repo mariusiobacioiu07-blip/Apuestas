@@ -4063,7 +4063,7 @@ async function momento23(m){
 function limpiaEv23(l){if(!Array.isArray(l))return l;const t=x=>(+x.min||0)+(+x.add||0),k=x=>[String(x.type||"").toLowerCase().replace(/[^a-z]/g,""),x.name||"",x.inn||"",x.team??""].join("|");
  const out=[];for(const x of l){const i=out.findIndex(y=>k(y)===k(x)&&Math.abs(t(y)-t(x))<=1);if(i<0)out.push(x);else if(t(x)>=t(out[i]))out[i]=x}return out}
 /* R48 · PitchAPI no da impulso en directo: se estima con las estadisticas en directo (guardadas minuto a minuto mientras la app esta abierta) */
-const KEYS23={touches_opp_box:1,opposition_half_passes:.15,expected_goals:35,total_shots:2.5,corners:2,big_chance:5},HIST23=new Map();
+const KEYS23={total_shots:1},HIST23=new Map(); // R50: solo remates. En 45 partidos terminados, los remates con su minuto y una memoria de ~3 min dieron r=0,57 de media con el impulso oficial; ninguna otra combinación probada lo mejoró
 function histVivo23(id){let h=HIST23.get(id);if(!h){h=new Map();try{for(const [k,v] of JSON.parse(localStorage.getItem("viv23|"+id)||"[]"))h.set(k,v)}catch{}HIST23.set(id,h)}return h}
 function registraVivo23(id,x){
  if(!x?.live||!x.stats?.All)return;const cl=x.clock||{};if(/^(HT|half.?time|break)$/i.test(String(cl.period||"")))return;
@@ -4072,25 +4072,32 @@ function registraVivo23(id,x){
  const h=histVivo23(id);h.set(mi,snap);try{localStorage.setItem("viv23|"+id,JSON.stringify([...h]))}catch{}
 }
 function estimado23(id){
- const h=histVivo23(id),ks=[...h.keys()].sort((a,b)=>a-b);if(ks.length<2)return null;
- const raw=[];let prev=null;
- for(const k of ks){const sn=h.get(k);if(prev){const gap=k-prev.k;for(let j=1;j<=gap;j++){const p=[0,1].map(i=>Object.keys(KEYS23).reduce((a,key)=>a+Math.max(0,sn[i][key]-prev.s[i][key])*KEYS23[key]/gap,0));raw.push([prev.k+j,p[0]-p[1]])}}prev={k,s:sn}}
- if(!raw.length)return null;const mx=Math.max(5,...raw.map(r=>Math.abs(r[1])));return raw.map(([t,v])=>[t,Math.round(v/mx*100)]);
+ const h=histVivo23(id),ks=[...h.keys()].sort((a,b)=>a-b);if(!ks.length)return null;
+ const raw=[];let prev={k:0,s:[0,1].map(()=>Object.fromEntries(Object.keys(KEYS23).map(k=>[k,0])))};
+ for(const k of ks){if(k<=prev.k)continue;const sn=h.get(k),gap=k-prev.k;
+  for(let j=1;j<=gap;j++){const p=[0,1].map(i=>Object.keys(KEYS23).reduce((a,key)=>a+Math.max(0,sn[i][key]-prev.s[i][key])*KEYS23[key]/gap,0));raw.push([prev.k+j,p[0]-p[1],gap>1?1:0])}
+  prev={k,s:sn}}
+ if(!raw.length)return null;
+ const sm=raw.map(([t,,f],i)=>{let v=0;for(let j=0;j<=i&&j<20;j++)v+=raw[i-j][1]*Math.exp(-j/3);return [t,v,f]});
+ const mx=Math.max(3,...sm.map(r=>Math.abs(r[1])));return sm.map(([t,v,f])=>[t,Math.round(v/mx*100),f]);
 }
+function corr23(a,b){const n=a.length;if(n<15)return null;const ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let sa=0,sb=0,sab=0;for(let i=0;i<n;i++){sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2;sab+=(a[i]-ma)*(b[i]-mb)}return sa&&sb?sab/Math.sqrt(sa*sb):null}
 function grafMom23(m,d,vivo){
  let P=d?.momentum,est=false;
- if(vivo&&(!Array.isArray(P)||P.length<3)){const e=estimado23(m.pid);if(e&&e.length>=2){P=e;est=true}}
+ if(vivo&&(!Array.isArray(P)||P.length<3)){const e=estimado23(m.pid);if(e&&e.length>=1){P=e;est=true}}
+ let rEst=null;
+ if(!vivo&&Array.isArray(P)&&P.length>=3&&HIST23.get(m.pid)?.size>=8||(!vivo&&Array.isArray(P)&&P.length>=3&&localStorage.getItem("viv23|"+m.pid))){const e=estimado23(m.pid);if(e){const real=new Map();for(const [t,v] of P)real.set(Math.floor(t),v);const a=[],b=[];for(const [t,v,f] of e)if(!f&&real.has(t)){a.push(v);b.push(real.get(t))}rEst=corr23(a,b)}}
  if(!Array.isArray(P)||P.length<3)return vivo?'<div class="mom23"><h4>Impulso del partido<small>en directo</small></h4><p class="nota">PitchAPI no da el impulso mientras se juega. Aquí se irá dibujando una estimación con las estadísticas en directo (necesita unos minutos con la app abierta); al terminar se sustituye por el dato oficial.</p></div>':"";
- const g=new Map();for(const [t,v] of P){const k=Math.floor(t),a=g.get(k)||[0,0];a[0]+=v;a[1]++;g.set(k,a)}
- const B0=[...g].map(([k,[sm,n]])=>[k,sm/n]).sort((a,b)=>a[0]-b[0]);
+ const g=new Map();for(const [t,v,f] of P){const k=Math.floor(t),a=g.get(k)||[0,0,0];a[0]+=v;a[1]++;a[2]=a[2]||(f?1:0);g.set(k,a)}
+ const B0=[...g].map(([k,[sm,n,f]])=>[k,sm/n,f]).sort((a,b)=>a[0]-b[0]);
  /* R44 · el eje se alarga con el descuento: a1 casillas tras el 45 y a2 tras el 90 (salen de los eventos; PitchAPI no da impulso en esos minutos) */
  let a1=0,a2=0;for(const e of (d.events||[])){const mn=Math.floor(+e.min),ad=Math.max(0,Math.min(15,+e.add||0));if(mn===45)a1=Math.max(a1,ad);else if(mn===90)a2=Math.max(a2,ad)}
  const pos=t=>t<46?t:t+a1; // casilla del minuto t (los de la 2.ª parte se desplazan por el descuento de la 1.ª)
- const B=B0.map(([k,v])=>[pos(k),v]);
+ const B=B0.map(([k,v,f])=>[pos(k),v,f]);
  const W=340,mid=50,xmax=Math.max(91+a1+a2,B[B.length-1][0]+1),vmax=Math.max(30,...B.map(b=>Math.abs(b[1]))),bw=W/xmax;
  const X=t=>+(t*bw).toFixed(1);
- const barras=B.map(([k,v])=>{const h=Math.min(46,Math.abs(v)/vmax*46);if(h<.4)return"";
-  return '<rect x="'+(X(k)+.4)+'" y="'+(v>=0?mid-h:mid)+'" width="'+Math.max(1,bw-.8).toFixed(2)+'" height="'+h.toFixed(1)+'" style="fill:var('+(v>=0?"--hc":"--ac")+')"/>'}).join("");
+ const barras=B.map(([k,v,f])=>{const h=Math.min(46,Math.abs(v)/vmax*46);if(h<.4)return"";
+  return '<rect x="'+(X(k)+.4)+'" y="'+(v>=0?mid-h:mid)+'" width="'+Math.max(1,bw-.8).toFixed(2)+'" height="'+h.toFixed(1)+'" style="fill:var('+(v>=0?"--hc":"--ac")+');'+'"/>'}).join("");
  const FRAME='<g transform="translate(-8,0) scale(.67)" fill="none" stroke="#e03131" stroke-width="2.2" stroke-linecap="round"><path d="M3 20V4h18v16"/><path d="M9 9l6 6M15 9l-6 6"/></g>';
  const OY=17,cx=k=>+((k+.5)*bw).toFixed(1); // centro de la barra del minuto k
  const marc=[];
@@ -4114,14 +4121,15 @@ function grafMom23(m,d,vivo){
   }).join("")}).join("");
  const cl=moviles.get(m.pid)?.clock,ahora=vivo?(Number.isFinite(cl?.elapsed_seconds)?cl.elapsed_seconds/60:Number.isFinite(cl?.minute)?cl.minute+(cl.added||0):B0[B0.length-1][0]):null;
  const sinDatos=!vivo&&(a1>0||a2>0);
+ const xAhora=ahora==null?null:Math.max(pos(ahora),B[B.length-1][0]+1);
  const zona=(k0,n)=>n>0?'<rect x="'+X(k0)+'" y="0" width="'+(X(k0+n)-X(k0)).toFixed(1)+'" height="100" fill="url(#rayas23)"/><text x="'+((X(k0)+X(k0+n))/2).toFixed(1)+'" y="54" text-anchor="middle" font-size="9" font-weight="700" style="fill:var(--mut,#667)">+'+n+'</text>':"";
  const zonaDesc=(a1||a2?'<defs><pattern id="rayas23" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#8892a6" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="4" stroke="#8892a6" stroke-opacity=".35" stroke-width="1.2"/></pattern></defs>':"")+zona(46,a1)+zona(91+a1,a2);
  return '<div class="mom23"><h4>Impulso del partido<small>'+(est?"estimado · en directo":vivo?"en directo":"minuto a minuto")+'</small></h4>'+
   '<div class="ch23"><div class="cr23"><span>'+logo29(m.h,m.code)+'</span><span>'+logo29(m.a,m.code,true)+'</span></div><svg viewBox="0 0 '+W+' '+(OY+100+18)+'" role="img" aria-label="Impulso del partido">'+iconos+'<g transform="translate(0,'+OY+')">'+
   '<rect x="0" y="0" width="'+W+'" height="'+mid+'" style="fill:var(--hc);fill-opacity:.16"/><rect x="0" y="'+mid+'" width="'+W+'" height="'+(100-mid)+'" style="fill:var(--ac);fill-opacity:.16"/>'+
   zonaDesc+barras+(xmax>45?'<line x1="'+X(46+a1)+'" x2="'+X(46+a1)+'" y1="0" y2="100" stroke-width="1.6" style="stroke:var(--card)"/>':"")+
-  (ahora!=null?'<line x1="'+X(pos(ahora))+'" x2="'+X(pos(ahora))+'" y1="0" y2="100" stroke="#e03131" stroke-width="1.6"/><circle cx="'+X(pos(ahora))+'" cy="3" r="3" fill="#e03131"/>':"")+
-  '</g></svg></div>'+(est?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center">Estimado con las estadísticas en directo, desde que abriste el partido. No es dato de PitchAPI.</p>':"")+(sinDatos?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center;text-align:left;display:block">Zona rayada: tiempo añadido. PitchAPI no publica impulso de esos minutos; solo se marcan goles y rojas.</p>':"")+'</div>';
+  (ahora!=null?'<line x1="'+X(xAhora)+'" x2="'+X(xAhora)+'" y1="0" y2="100" stroke="#e03131" stroke-width="1.6"/><circle cx="'+X(xAhora)+'" cy="3" r="3" fill="#e03131"/>':"")+
+  '</g></svg></div>'+(rEst!=null?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center">Tu estimación en directo se parecía al dato oficial (r = '+rEst.toFixed(2).replace(".",",")+').</p>':"")+(est?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center">Estimado con los remates en directo. Lo anterior a abrir el partido se reparte por igual entre esos minutos (PitchAPI no da el detalle). No es dato de PitchAPI.</p>':"")+(sinDatos?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center;text-align:left;display:block">Zona rayada: tiempo añadido. PitchAPI no publica impulso de esos minutos; solo se marcan goles y rojas.</p>':"")+'</div>';
 }
 function barras23(m,all,stats,r,vivo){
  const per={All:all,FirstHalf:stats?.FirstHalf,SecondHalf:stats?.SecondHalf};
