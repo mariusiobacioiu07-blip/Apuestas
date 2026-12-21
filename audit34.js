@@ -55,7 +55,7 @@ function forecast35(code,t,s,H,A,base){
  return pred;
 }
 const version34=()=>motor35>=2?V35.names[motor35]:ref33?"v33-sin-filtro":opt34?"optimizado-34.2":"original-34.2";
-const min342=1.18;let backtestCuotas41=false;
+const min342=1.12;let backtestCuotas41=false;
 // R21 · MÓDULO CIEGO DE ELEGIBILIDAD: única pieza que lee el precio real. A los selectores solo les devuelve
 // "SI" (cuota real ≥ mínimo), "NO_MIN" (cuota real por debajo) o "NO_HAY" (sin cuota real). El precio se muestra después de seleccionar.
 function estadoCuota41(v,min=min342){return !(Number.isFinite(v)&&v>0)?"NO_HAY":v>=min-1e-9?"SI":"NO_MIN"}
@@ -465,7 +465,7 @@ function record(m,info,prior){
   const [t,p,cat]=c;if(seen.has(t))continue;seen.add(t);
   const pos=pos34.filter((_,i)=>t===chosen[i]?.[0]);if(!pos.length&&!job.full)continue;
   const orig=lookup.get(t),sel=prior?[t,p,cat,orig?.[3]??null,c[3]||orig?.[4]]:c;
-  let why=pos.length?"seleccionado":prior?"candidato archivado":!permit34(c,m.h,m.a)?(price34(c,m.h,m.a)?"cuota real inferior a 1,18":"sin cuota real acreditada"):p<.55||p>.9?"fuera de rango":info.pen(cat)>=1?"fiabilidad insuficiente":Object.values(info.fams).some(x=>x.c===c)?"fuera del corte":"otra línea de su familia";
+  let why=pos.length?"seleccionado":prior?"candidato archivado":!permit34(c,m.h,m.a)?(price34(c,m.h,m.a)?"cuota real inferior a 1,12":"sin cuota real acreditada"):p<.55||p>.9?"fuera de rango":info.pen(cat)>=1?"fiabilidad insuficiente":Object.values(info.fams).some(x=>x.c===c)?"fuera del corte":"otra línea de su familia";
   const item=details(sel,m,q,opt34,pos,why,!ref33&&(!prior||prior.motor===version34()));
   if(!prior&&self.V41&&V41.on){const a=V41.ajusteDe(t);if(a){item.pOriginalV38=a.p0;item.ajusteV41=a.aplicado?"aplicado":"respaldo V38: "+a.motivo}}
   if(!prior){

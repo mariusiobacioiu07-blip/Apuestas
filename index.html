@@ -256,7 +256,7 @@ tr.me td{background:var(--bar);font-weight:600}
 <div id="detalle" hidden>
 <div class="atras"><button class="volver" id="volver" aria-label="Volver"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button><div class="titulos25"><b id="tit25"></b><span id="liga23"></span></div><button id="captura23" aria-label="Vista compacta" title="Vista compacta" aria-pressed="false"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 10h8m-8 4h8"/></svg></button></div>
 <div id="res"></div>
-<p class="mute" style="margin:20px 0 40px">En la Rey y el Top 5, cada selección debe alcanzar 1,18 con una cuota real previa. La justa se muestra como información. Superar el mínimo no garantiza rentabilidad.</p>
+<p class="mute" style="margin:20px 0 40px">En la Rey y el Top 5, cada selección debe alcanzar 1,12 con una cuota real previa. La justa se muestra como información. Superar el mínimo no garantiza rentabilidad.</p>
 </div>
 </main>
 <style>
@@ -282,7 +282,7 @@ nav.bn button[aria-current=page]{color:#fff;background:var(--g)}
 <label>Modalidad<select id="modo34"><option value="app">Lo que muestra la app (reconstrucción)</option><option value="registrados">Pronósticos guardados antes del partido</option></select></label>
 <label>Formato<select id="fmt34"><option>JSON</option><option>CSV</option></select></label>
 <label><input type="checkbox" id="full34" checked> Incluir todos los candidatos</label>
-<p class="mute">Selecciones actuales: mínimo real de 1,18. Rentabilidad solo con cuotas reales previas. Solo datos locales. Espera a que se carguen las ligas. Para historiales grandes exporta por liga y mantén la app abierta.</p>
+<p class="mute">Selecciones actuales: mínimo real de 1,12. Rentabilidad solo con cuotas reales previas. Solo datos locales. Espera a que se carguen las ligas. Para historiales grandes exporta por liga y mantén la app abierta.</p>
 <button id="go34" class="abrir29">Exportar auditoría</button><button id="stop34" hidden>Cancelar</button>
 <p class="mute" id="auto37"></p><progress id="bar34" hidden></progress><div role="status" id="msg34"></div><div id="files34"></div>
 </details></section>
@@ -739,13 +739,13 @@ document.addEventListener("click",event=>{
 <script src="arbitros21.js?v=4135"></script>
 <script src="motores35.js?v=4134"></script>
 <script src="motor38.js?v=4145"></script>
-<script src="nucleo37.js?v=4135"></script>
+<script src="nucleo37.js?v=4171"></script>
 <script src="pako_deflate.min.js"></script>
 <script src="zip36.js?v=363"></script>
 <script src="export36.js?v=4101"></script>
 <script src="v39_modulos.js?v=4102"></script>
-<script src="copas15.js?v=1531"></script>
-<script src="v39app.js?v=4145"></script>
+<script src="copas15.js?v=1532"></script>
+<script src="v39app.js?v=4171"></script>
 <script src="v39historico.js?v=3940"></script>
 <script>
 {
@@ -823,7 +823,7 @@ function comp36(tr){
 const version34=()=>motor35>=2?V35.names[motor35]:ref33?"v33-sin-filtro":opt34?"optimizado-34.2":"original-34.2";
 // R33 · SELLO DE LÓGICA: se calcula solo con las versiones (?v=) de los archivos que afectan a los pronósticos. Si cambia, las previas guardadas de partidos pendientes se recalculan solas.
 const STAMP41=[...document.scripts].map(x=>(/(?:^|\/)(nucleo37|motores35|motor38|v41|v39app|v39_modulos|arbitros21|copas15)\.js\?v=(\d+)/.exec(x.getAttribute("src")||"")||[]).slice(1,3).join("")).filter(Boolean).sort().join("-");
-const min342=1.18;let backtestCuotas41=false;
+const min342=1.12;let backtestCuotas41=false;
 // R21 · MÓDULO CIEGO DE ELEGIBILIDAD: única pieza que lee el precio real. A los selectores solo les devuelve
 // "SI" (cuota real ≥ mínimo), "NO_MIN" (cuota real por debajo) o "NO_HAY" (sin cuota real). El precio se muestra después de seleccionar.
 function estadoCuota41(v,min=min342){return !(Number.isFinite(v)&&v>0)?"NO_HAY":v>=min-1e-9?"SI":"NO_MIN"}
@@ -1718,7 +1718,7 @@ function previaColectiva393(m,motor,rows){
  pool[m.code]=rows;
  const key=m.key,h=m.h,a=m.a,code=m.code,t=m.t,kick=instante(m),s=inferredSeason35(code,t);
  return new Promise((resolve,reject)=>{
-  const w=new Worker("audit34.js?v=4149");
+  const w=new Worker("audit34.js?v=4171");
   const termina=(fn,x)=>{clearTimeout(timer);w.terminate();fn(x)};
   const timer=setTimeout(()=>termina(reject,Error("Tiempo agotado")),180e3);
   w.onmessage=({data})=>{if(data.previa)termina(resolve,data.previa[0]?.s||null);else if(data.fatal)termina(reject,Error(data.fatal))};
@@ -2331,7 +2331,7 @@ function dato(s,m){const od=m.od||{},n2=x=>x?x.toFixed(2):"–";
  if(s?.real&&((DATO==="prob"&&![s.p1,s.px,s.p2].every(Number.isFinite))||(["o15","o25","btts"].includes(DATO)&&!Number.isFinite(s[DATO]))))return "–";
  if((DATO==="tar"&&!MERCADOS_ES.tarjetas.has(m.code))||(DATO==="cor"&&!MERCADOS_ES.corners.has(m.code)))return "Mercado fuera del filtro de esta liga";
  if(!s||s.lh==null)return CACHE[m.code]?"Sin datos suficientes de algún equipo":"Cargando datos…";
- const v=(p,q)=>q?` · mercado ${q.toFixed(2)}${valid34(p,q)?' <b class="ok">≥ 1,18</b>':""}`:"";
+ const v=(p,q)=>q?` · mercado ${q.toFixed(2)}${valid34(p,q)?' <b class="ok">≥ 1,12</b>':""}`:"";
  if(DATO==="prob")return probabilidades29(s.p1,s.px,s.p2);
  if(DATO==="o15")return`Más de 1,5 goles: <b>${pct(s.o15)}</b> · cuota justa ${cuota(s.o15)}`;
  if(DATO==="o25")return`Más de 2,5 goles: <b>${pct(s.o25)}</b> · cuota justa ${cuota(s.o25)}${v(s.o25,od.O25)}`;
@@ -2483,7 +2483,7 @@ function hoy381(){
  return out}
 function trabajo381(msg){
  return new Promise((resolve,reject)=>{
-  try{if(!w381)w381=new Worker("audit34.js?v=4149")}catch(e){return reject(e)}
+  try{if(!w381)w381=new Worker("audit34.js?v=4171")}catch(e){return reject(e)}
   const id=++pide381,t=setTimeout(()=>{w381.terminate();w381=null;reject(new Error("tiempo agotado"))},300e3);
   w381.onmessage=({data})=>{if((data.previa||data.pred381)&&data.id===id){clearTimeout(t);resolve(data.previa||data.pred381)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   w381.onerror=e=>{clearTimeout(t);w381=null;reject(new Error(e.message||"worker"))};
@@ -2610,7 +2610,7 @@ function vivo382(d,sec=SEC){
    su acierto. Un pronóstico por partido en la vista general y en cada mercado (el de más confianza). */
 const CATS385=[["general","Vista general"],["resultado","Resultado"],["goles","Goles totales"],["btts","Ambos marcan"],["equipo","Goles por equipo"],["mitades","Goles por mitades"],["corners","Córners"],["tarjetas","Tarjetas"],["remates","Remates"],["puerta","Tiros a puerta"],["otros","Otros mercados"]];
 const CFG385=(()=>{const b={q:1.60,p:.55};try{const x=JSON.parse(localStorage.getItem("alt385cfg")||"{}");if(x.q>=1.6&&x.q<=10)b.q=+x.q;if(x.p>=.01&&x.p<.99)b.p=+x.p}catch(e){}return b})();
-const Q385_MIN=1.01; // R30: en Cuotas altas no hay suelo propio (solo una cuota válida, >1). El mínimo 1,18 es de Predicciones y no se toca
+const Q385_MIN=1.01; // R30: en Cuotas altas no hay suelo propio (solo una cuota válida, >1). El mínimo 1,12 es de Predicciones y no se toca
 const cfgIgual385=x=>!x.cfg||(Math.abs(x.cfg.q-CFG385.q)<1e-9&&Math.abs(x.cfg.p-CFG385.p)<1e-9); // R30: un pronóstico registrado con otros mínimos no se muestra con estos
 let REF382=null,REF382T=0; // R30: refresco manual en curso / hora del último
 const mercado385=cat=>cat.startsWith("Resultado")?"resultado":({"Goles totales":"goles","Ambos marcan":"btts","Goles de cada equipo":"equipo","Goles por partes":"mitades","Córners":"corners","Tarjetas":"tarjetas","Tiros totales":"remates","Tiros a puerta":"puerta"}[cat]||"otros");
@@ -2799,8 +2799,8 @@ function porque382(x,cat,sec=SEC){
  const nc=CATS381.find(y=>y[0]===x.cp)?.[1]||x.catM,u=UMBRAL382[x.cp];
  const a=`${esc(x.motor)} da un ${pct(x.p)} a «${esc(x.sel)}»${x.qReal?`, con cuota real previa ${x.q.toFixed(2)}`:`, cuota justa ${x.q.toFixed(2)}`}.`;
  const b=cat==="mejores"
-  ?`Es el pronóstico de más confianza de este partido entre ${x.nVal===1?"su única selección válida":`sus ${x.nVal} selecciones válidas`} de todos los mercados (cada una supera el mínimo de su categoría y la cuota real de 1,18). Pertenece a «${esc(nc)}», donde se exige al menos un ${pct(u)}.`
-  :`En «${esc(nc)}» se exige al menos un ${pct(u)} y cuota real de 1,18: la supera${x.nVal>1?` y es la de más confianza de las ${x.nVal} selecciones válidas del partido en esta categoría`:""}.`;
+  ?`Es el pronóstico de más confianza de este partido entre ${x.nVal===1?"su única selección válida":`sus ${x.nVal} selecciones válidas`} de todos los mercados (cada una supera el mínimo de su categoría y la cuota real de 1,12). Pertenece a «${esc(nc)}», donde se exige al menos un ${pct(u)}.`
+  :`En «${esc(nc)}» se exige al menos un ${pct(u)} y cuota real de 1,12: la supera${x.nVal>1?` y es la de más confianza de las ${x.nVal} selecciones válidas del partido en esta categoría`:""}.`;
  const f=x.fi,fi=f&&f.n>=15?`En «${esc(x.catM)}», esta temporada en la liga el motor acertó un ${pct(f.ok/f.n)} cuando decía un ${pct(f.sp/f.n)} (${f.n} casos)${x.pen>0?`; la confianza resta ${x.pen.toFixed(2)} por fiabilidad`:""}.`
   :`En «${esc(x.catM)}» hay menos de 15 casos en la liga esta temporada: la confianza resta 0,05.`;
  const g=Number.isFinite(x.lh)?` Goles esperados: ${x.lh.toFixed(1)} – ${x.la.toFixed(1)}.`:"";
@@ -2845,7 +2845,7 @@ async function pintaPred381(){
  const abierto=$("acum382").querySelector("details")?.open;
  $("acum382").innerHTML=filas?`<details${abierto?" open":""}><summary>Rendimiento por categoría · ${esc(etP)} · ${etO}</summary><table><thead><tr><th>Categoría</th><th>Total</th><th>Aciertos</th><th>Fallos</th><th>Pend.</th><th>% acierto</th></tr></thead><tbody>${filas}</tbody></table><p class="mute">El % se calcula solo sobre los resueltos: los pendientes no cuentan como fallos.</p></details>`:"";
  const n=[...PRED381.datos.values()],sin=n.filter(d=>!d.pend&&!d.s).length;
- $("predNota").textContent=`${V35.names[motor35]}${H382.vista==="hoy"?` · ${PRED381.total} partidos hoy${PRED381.corriendo?` · analizando ${Math.min(PRED381.hechos,PRED381.total)} de ${PRED381.total}`:""}${sin?` · ${sin} sin cálculo`:""}`:""}. Se analizan todos los candidatos del motor, sin depender de la Rey ni del Top 5. Mínimos: ambos marcan (sí) ${pct(UMBRAL382.btts)}, más de 2,5 ${pct(UMBRAL382.o25)}, más de 1,5 ${pct(UMBRAL382.o15)}, victoria ${pct(UMBRAL382.victoria)}, resto ${pct(UMBRAL382.doble)}; cuota mínima real 1,18; se excluyen los mercados que la fiabilidad marca como «no fiarse». Un pronóstico por partido y categoría; en «Mejores», uno por partido. Los registrados se conservan; una ronda de cuotas autorizada puede añadir una revisión previa sin borrar la anterior. «Solo reconstruidos» muestra solo lo no registrado en esta pestaña. En días anteriores, «Todos» añade los partidos sin registro: su previa guardada antes del partido o, si no existe, una reconstrucción con solo los datos anteriores a su inicio; el resultado solo se usa para marcar acierto o fallo.${PRED381.error?" "+PRED381.error:""}`}
+ $("predNota").textContent=`${V35.names[motor35]}${H382.vista==="hoy"?` · ${PRED381.total} partidos hoy${PRED381.corriendo?` · analizando ${Math.min(PRED381.hechos,PRED381.total)} de ${PRED381.total}`:""}${sin?` · ${sin} sin cálculo`:""}`:""}. Se analizan todos los candidatos del motor, sin depender de la Rey ni del Top 5. Mínimos: ambos marcan (sí) ${pct(UMBRAL382.btts)}, más de 2,5 ${pct(UMBRAL382.o25)}, más de 1,5 ${pct(UMBRAL382.o15)}, victoria ${pct(UMBRAL382.victoria)}, resto ${pct(UMBRAL382.doble)}; cuota mínima real 1,12; se excluyen los mercados que la fiabilidad marca como «no fiarse». Un pronóstico por partido y categoría; en «Mejores», uno por partido. Los registrados se conservan; una ronda de cuotas autorizada puede añadir una revisión previa sin borrar la anterior. «Solo reconstruidos» muestra solo lo no registrado en esta pestaña. En días anteriores, «Todos» añade los partidos sin registro: su previa guardada antes del partido o, si no existe, una reconstrucción con solo los datos anteriores a su inicio; el resultado solo se usa para marcar acierto o fallo.${PRED381.error?" "+PRED381.error:""}`}
  if(SEC.id==="alt")$("predNota").textContent=`${V35.names[motor35]} · Cuotas altas. Se analizan todos los candidatos del motor, sin depender de Predicciones, la Rey ni el Top 5. Probabilidad mínima ${pct(CFG385.p)} y cuota mínima ${CFG385.q.toFixed(2)} (configurables; se aplican al pulsar «Actualizar»; por debajo de 1,60 solo si lo pides tú y sin guardarse en el historial; mínimo ${Q385_MIN.toFixed(2)}). Solo se seleccionan cuotas reales previas que alcancen el mínimo; la justa es informativa. Se excluyen los mercados que la fiabilidad marca como «no fiarse»; ningún mercado ni liga se excluye por su acierto pasado. Un pronóstico por partido en la vista general y en cada mercado. El % de acierto mide precisión; la rentabilidad solo se calcula con cuotas reales registradas antes del partido.${PRED381.error?" "+PRED381.error:""}`;
 $("cats381").addEventListener("click",e=>{const b=e.target.closest("button[data-c381]");if(b){SEC.cat=b.dataset.c381;pintaPred381()}});
 $("sec385").addEventListener("click",e=>{const b=e.target.closest("button[data-s385]");if(b){SEC=SEC382[b.dataset.s385];pintaPred381()}});
@@ -3788,7 +3788,7 @@ async function mostrarCopa13(m,keep){
  const mk=x=>{if(!r90)return"";const v=V39APP.resuelveUEFA(x.k,r90);return v==null?"":v?' <span class="ok382"><b>✓</b></span>':' <span class="ko382"><b>✗</b></span>'};
  const realQ=x=>{const v=cuotaDe41(revision41(m)?.quote,x.t,x.k,m);return v?" · real "+v.toFixed(2):""};
  const reyH=S.rey?`<div class="rey"><div class="rk">La apuesta rey</div><div class="rt">${esc(S.rey.t)}${mk(S.rey)}</div><p class="rp">${pct(S.rey.p)} · cuota justa ${cuota(S.rey.p)}${realQ(S.rey)} · copa, 90 minutos</p></div>`
-  :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado llega al 66 % con cuota de al menos 1,18 (real o, si falta, teórica).</p></div>`;
+  :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado llega al 66 % con cuota de al menos 1,12 (real o, si falta, teórica).</p></div>`;
  const topH=`<div class="rotulo">Top 5 <small>Copa · 90 minutos</small></div>${S.top.length?`<ol class="t5">${S.top.map(x=>`<li><div class="t5h"><b>${esc(x.t)}</b>${mk(x)}</div><span class="precio">Justa ${cuota(x.p)}${realQ(x)}</span><strong>${pct(x.p)}</strong></li>`).join("")}</ol>`:'<p class="mute">Ningún mercado entre 62 % y 93 %.</p>'}`;
  const names=[m.h,"Empate",m.a],r3=[P("1"),P("X"),P("2")],best=r3.indexOf(Math.max(...r3));
  const row=(name,prob)=>`<div class="row"><div class="t"><i style="width:${(100*prob).toFixed(1)}%"></i><span>${esc(name)}</span></div><div class="p">${pct(prob)}</div><div class="c">${(1/prob).toFixed(2)}</div></div>`;
@@ -3907,7 +3907,7 @@ function resumenGuardado46(s,RR,cand,H,A,C){
    <div class="t5d">Probabilidad ${pct(p)} · cuota justa <b>${lo.toFixed(2)}</b> · mínima <b>${alza(hi)}</b></div>${contra(evf,p)?`<div class="t5d"><span class="ko"><b>⚠ Los datos de los equipos no lo respaldan</b></span> (se cumplió bastante menos de lo que dice el modelo).</div>`:""}${eqHist(evf)}${mqTxt(id,p)}
    ${evHtml34(mo,p)}
    ${pasado?"":`<div class="t5c"><label>Simular cuota <input class="cq" data-p="${p}" inputmode="decimal" placeholder="ej. ${(min+.1).toFixed(2)}"></label><span class="vd"></span></div>`}</details></li>`}).join("")}</ol>
-  <p class="sub" style="margin:8px 0 0">Corte de 1,18 por selección: cuota real previa o, si no hay, la teórica (justa). El VE es informativo.</p>`):reyHTML;
+  <p class="sub" style="margin:8px 0 0">Corte de 1,12 por selección: cuota real previa o, si no hay, la teórica (justa). El VE es informativo.</p>`):reyHTML;
  const resumen=top5+(av?`<div class="ojo"><ul>${av}</ul></div>`:"")+`<div class="ver"><h3>Lo que dicen los datos</h3><p style="margin:0 0 8px;font-size:16px"><b>${esc(frase)}</b>${s.marcador?` Marcador más probable: ${esc(s.marcador[1])} (${pct(s.marcador[0])}).`:""}</p>
   ${evs.length?`<p style="margin:0 0 8px;font-size:18px"><b>Resumen general · ${ac} de ${evs.length} aciertos</b></p>`:""}${top.length?`<ul>${top.map(([t,p,c,o])=>`<li>${esc(t)}: <b>${pct(p)}</b> <span style="opacity:.75">(cuota justa ${cuota(p)})</span> ${et(c)}${mk(o)}</li>`).join("")}</ul>`:"<p>Ningún mercado pasa del 62 %: partido difícil de predecir.</p>"}
   <p>Los mercados más probables de todas las pestañas (entre 62 % y 93 %; límite estadístico del resumen). ${""?"":BT&&BT.nP?`Todas las probabilidades salen del mismo cálculo, así que son coherentes entre sí (el 1X2 suma 100 %).`:""}</p></div>`
@@ -4491,7 +4491,7 @@ function revisionMotor41(m){const r=revision41(m);return r&&(r.motor===version34
 function cuotaDe41(q,t,id,m){return q?.prices?.[mercado33(t,id,m.h,m.a)]||null}
 async function leeApiLocal41(op,id){const k=op+"/"+id,x=cacheAPI.get(k)||await disco("datos","get",k);return x?.data||null}
 async function workerSync41(code,L,engine,on41){
- const w=new Worker("audit34.js?v=4149"),rows=CACHE[code]||[];
+ const w=new Worker("audit34.js?v=4171"),rows=CACHE[code]||[];
  return new Promise((resolve,reject)=>{
   const finish=(fn,v)=>{clearTimeout(timer);w.terminate();fn(v)};
   const timer=setTimeout(()=>finish(reject,Error("Tiempo de cálculo")),180000);
@@ -4730,11 +4730,11 @@ function reyTop21(S,H,A,mk,ambito){
  const src=x=>{const c=cap(),o=c?.origen?.[k(x)];return o?.source||c?.source||"Previa"};
  const ev=x=>{const v=q(x);return '<div class="t5d">'+(v?esc(src(x))+" · "+v.toFixed(2)+" · VE "+(100*(v*x.p-1)).toFixed(2)+" %":"Cuota teórica · real no disponible · "+(1/x.p).toFixed(2))+'</div>'};
  const rey=S?.rey?'<div class="rey"><details><summary><div class="rk">♛　APUESTA REY</div><div class="rt">'+esc(S.rey.t)+mk(S.rey)+'</div><strong>'+pct(S.rey.p)+'</strong><div class="precio">Justa '+(1/S.rey.p).toFixed(2)+'　 Mínima '+alza(min342)+etiqueta33(S.rey.t,S.rey.k,H,A)+(S.rey.real===false||!q(S.rey)?'<br><small>Cuota teórica'+(q(S.rey)?' · selección por modelo':' · real no disponible')+'</small>':'')+'</div></summary><div class="rd">'+ev(S.rey)+'</div><p class="rp">'+(q(S.rey)?"Cumple el mínimo con la cuota previa.":"Cuota teórica · real no disponible.")+" "+esc(ambito)+'</p></details></div>'
-  :'<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado llega al 66 % con cuota de al menos 1,18 (real o, si falta, teórica).</p></div>';
+  :'<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado llega al 66 % con cuota de al menos 1,12 (real o, si falta, teórica).</p></div>';
  const L=S?.top||[];
  const top=L.length?'<div class="rotulo">Top 5 <small>Toca una selección para ver más</small></div><ol class="t5">'+L.map(x=>'<li><details><summary><div class="t5h"><b>'+esc(x.t)+'</b>'+mk(x)+'</div><span class="precio">Justa '+(1/x.p).toFixed(2)+'　Mínima '+alza(min342)+' '+etiqueta33(x.t,x.k,H,A)+(x.real===false||!q(x)?'<br><small>Cuota teórica'+(q(x)?' · selección por modelo':' · real no disponible')+'</small>':'')+'</span><strong>'+pct(x.p)+'</strong></summary><div class="t5d">Probabilidad '+pct(x.p)+' · cuota justa <b>'+(1/x.p).toFixed(2)+'</b> · mínima <b>'+alza(min342)+'</b></div>'+ev(x)+'</details></li>').join("")+'</ol>'
-  :'<div class="rotulo">Top 5</div><p class="mute">Ningún mercado entre 62 % y 93 % con cuota de al menos 1,18 (real o, si falta, teórica).</p>';
- return rey+top+'<p class="sub" style="margin:8px 0 0">Corte de 1,18 por selección: cuota real previa o, si no hay, la teórica. '+esc(ambito)+'</p>';
+  :'<div class="rotulo">Top 5</div><p class="mute">Ningún mercado entre 62 % y 93 % con cuota de al menos 1,12 (real o, si falta, teórica).</p>';
+ return rey+top+'<p class="sub" style="margin:8px 0 0">Corte de 1,12 por selección: cuota real previa o, si no hay, la teórica. '+esc(ambito)+'</p>';
 }
 function optimHtml34(r,H,A,hist,eq){
  const [t,p,cat,o,id,ev]=r.c;
@@ -4748,7 +4748,7 @@ function motorText34(){
  $("motor34").value=V41.on&&motor35===7?"9":V39ON&&motor35===7?"8":String(motor35);
  if(V41.on&&motor35===7){$("explain34").textContent="V41 TEST (experimental). Exactamente V39/V38 más cinco mejoras validadas y congeladas en el laboratorio: faltas tácticas C2 (R16), remates y tiros a puerta de equipo con VAEP/xT y tiros a puerta y asistencias individuales con estadísticas avanzadas (R18). Solo en Premier, LaLiga, Serie A, Bundesliga y Ligue 1; si faltan datos se usa el cálculo anterior y queda indicado. Los resultados históricos no garantizan el rendimiento futuro. "+estadoV41();return}
  if(V39ON&&motor35===7){$("explain34").textContent="V39. Ligas nacionales: exactamente el cálculo de V38 (mismos pronósticos y registros) más jugadores, alineaciones, bajas y el recálculo manual con alineaciones oficiales (ajuste de remates validado). Competiciones UEFA: modelo europeo V39 actualizado tras cada partido; solo los mercados validados se usan como pronóstico.";return}
- $("explain34").textContent=(V35.names[motor35]+". ")+(motor35===5?"Experimental: goles con Integral, recuentos con IntegralFD y K12 como respaldo en cada familia sin datos suficientes. K12 sigue siendo el motor estable. ":motor35===6?"Igual que V36 Híbrido, pero si no hay remates para los goles usa Dixon-Coles (y K12 solo si Dixon-Coles tampoco se puede calcular). ":motor35===7?"V37 Híbrido DC con nivel goleador adaptativo (local y visitante), goles por partes de la liga coherentes con el resultado final, nivel adaptativo de remates, tiros a puerta y faltas, faltas dinámicas y líneas simétricas. La apuesta rey ya no exige fiabilidad mínima del mercado. "+estado38():"")+"Rey y Top 5 desde 1,18 real previa. La justa es solamente informativa. El VE no afecta al orden.";
+ $("explain34").textContent=(V35.names[motor35]+". ")+(motor35===5?"Experimental: goles con Integral, recuentos con IntegralFD y K12 como respaldo en cada familia sin datos suficientes. K12 sigue siendo el motor estable. ":motor35===6?"Igual que V36 Híbrido, pero si no hay remates para los goles usa Dixon-Coles (y K12 solo si Dixon-Coles tampoco se puede calcular). ":motor35===7?"V37 Híbrido DC con nivel goleador adaptativo (local y visitante), goles por partes de la liga coherentes con el resultado final, nivel adaptativo de remates, tiros a puerta y faltas, faltas dinámicas y líneas simétricas. La apuesta rey ya no exige fiabilidad mínima del mercado. "+estado38():"")+"Rey y Top 5 desde 1,12 real previa. La justa es solamente informativa. El VE no afecta al orden.";
 }
 motorText34();
 $("motor34").onchange=()=>{
@@ -4844,7 +4844,7 @@ $("go34").onclick=async()=>{
   let crear41=null;if(v38e&&codes.some(c=>V41.CINCO.has(c))){$("msg34").textContent="Cargando el historial de jugadores…";await V41listo();const hh=await V41hist();if(hh)crear41={hist:hh,pos:V41._H.pos,jug:V41._S.jug,cfg:V39APP.cfgCrear()}}
   const nombres34=[0,1,2,3,4,5,6,7].map(i=>i===7?"V38 Híbrido adaptativo":V35.names[i]).concat(["V41 TEST"]);
   const r=await Export36.run({jobId,job:{codes,missing,total,since,fmt,full,engines,modo,hist38:v38e?V38.historial():null,crear41,nombres:Object.fromEntries(LIGAS)},pool:CACHE,queue,names:nombres34,
-   newWorker:()=>new Worker("audit34.js?v=4149"),hidden:()=>document.hidden,
+   newWorker:()=>new Worker("audit34.js?v=4171"),hidden:()=>document.hidden,
    store:store36(),partMB:400,
    onProgress:(text,n)=>{if(run34!==token)return;$("bar34").value=n;$("msg34").textContent=text}});
   if(run34!==token)return;
@@ -4886,7 +4886,7 @@ const difiere38=(a,b)=>{const n=x=>x==null?[]:Array.isArray(x)?x:[x];
 let w38=null,pide38=0;
 function trabajo38(code,rows,ids){
  return new Promise((resolve,reject)=>{
-  try{if(!w38)w38=new Worker("audit34.js?v=4149")}catch(e){return reject(e)}
+  try{if(!w38)w38=new Worker("audit34.js?v=4171")}catch(e){return reject(e)}
   const id=++pide38;
   const base=H38.hechos;
   w38.onmessage=({data})=>{if(data.base38progreso){H38.hechos=base+data.hechos;return}if(data.base38&&data.id===id){H38.hechos=base+ids.length;resolve(data.base38)}else if(data.fatal)reject(new Error(data.fatal))};
@@ -5028,7 +5028,7 @@ function calculaPrevia37(m,on41=V41.on){
 let worker37=null,pide37=0;
 function previasWorker37(code,fixtures,on41=V41.on){
  return new Promise((resolve,reject)=>{
-  try{if(!worker37)worker37=new Worker("audit34.js?v=4149")}catch(e){return reject(e)}
+  try{if(!worker37)worker37=new Worker("audit34.js?v=4171")}catch(e){return reject(e)}
   const id=++pide37,rows=CACHE[code]||[],t=setTimeout(()=>{worker37.terminate();worker37=null;reject(new Error("tiempo agotado"))},180e3);
   worker37.onmessage=({data})=>{if(data.previa&&data.id===id){clearTimeout(t);resolve(data.previa)}else if(data.fatal){clearTimeout(t);reject(new Error(data.fatal))}};
   worker37.onerror=e=>{clearTimeout(t);worker37=null;reject(new Error(e.message||"worker"))};

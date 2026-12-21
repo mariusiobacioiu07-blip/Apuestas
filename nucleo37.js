@@ -131,7 +131,7 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
  const av=avisos(H,A);
  // TOP 5: de más a menos fiable, una por familia de mercado, sin las que pagan casi nada
  const pen=c=>{const f=FI[c];if(!f||f.n<15)return .05;return f.et[0]==="modelo: no fiarse"?1:f.et[0]==="modelo algo optimista"?.03:0};
- // R21 (16/12/2026, decisión del usuario): cuota real con p ≥ 70 % y sin tope superior; si no hay, cuota teórica (1/p ≥ 1,18) con p ≥ 70 %
+ // R21 (16/12/2026, decisión del usuario): cuota real con p ≥ 70 % y sin tope superior; si no hay, cuota teórica (1/p ≥ 1,12) con p ≥ 70 %
  // (y hasta 90 %); Top 5: puestos 1–3 con cuota real (completados con teórica si faltan) y puestos 4–5 siempre con cuota teórica.
  const famK=c=>c[2]+"|"+c[0].replace(/\d+,\d/,"#"),real21={},teor21={};
  for(const c of CAND){const[t,p,cat]=c;if(c[4]==="12"||t==="Gana cualquiera (12)"||pen(cat)>=1||!(p>=.70))continue;const k=famK(c),sc=p-pen(cat),e=eleg41(c,H,A); // ciego: solo SI / NO_MIN / NO_HAY
@@ -177,8 +177,8 @@ function analizaCore(H,A,pasado){PAS=!!pasado;
    <div class="t5d">Probabilidad ${pct(p)} · cuota justa <b>${lo.toFixed(2)}</b> · mínima <b>${alza(hi)}</b></div>${contra(evf,p)?`<div class="t5d"><span class="ko"><b>⚠ Los datos de los equipos no lo respaldan</b></span> (se cumplió bastante menos de lo que dice el modelo).</div>`:""}${eqHist(evf)}${mqTxt(id,p)}
    ${evHtml34(mo,p)}
    ${pasado?"":`<div class="t5c"><label>Simular cuota <input class="cq" data-p="${p}" inputmode="decimal" placeholder="ej. ${(min+.1).toFixed(2)}"></label><span class="vd"></span></div>`}</details></li>`}).join("")}</ol>
-  <p class="sub" style="margin:8px 0 0">Corte de 1,18 por selección: cuota real previa o, si no hay, la teórica (justa). El VE es informativo.</p>`):reyHTML;
- const resumen=(statsOnly34?`<p class="mute">Reconstrucción · Mínimo real 1,18</p>`:"")+top5+(av?`<div class="ojo"><ul>${av}</ul></div>`:"")+`<div class="ver"><h3>Lo que dicen los datos</h3><p style="margin:0 0 8px;font-size:16px"><b>${esc(frase)}</b> Marcador más probable: ${sc[0][1]} (${pct(sc[0][0])}).</p>
+  <p class="sub" style="margin:8px 0 0">Corte de 1,12 por selección: cuota real previa o, si no hay, la teórica (justa). El VE es informativo.</p>`):reyHTML;
+ const resumen=(statsOnly34?`<p class="mute">Reconstrucción · Mínimo real 1,12</p>`:"")+top5+(av?`<div class="ojo"><ul>${av}</ul></div>`:"")+`<div class="ver"><h3>Lo que dicen los datos</h3><p style="margin:0 0 8px;font-size:16px"><b>${esc(frase)}</b> Marcador más probable: ${sc[0][1]} (${pct(sc[0][0])}).</p>
   ${evs.length?`<p style="margin:0 0 8px;font-size:18px"><b>Resumen general · ${ac} de ${evs.length} aciertos</b></p>`:""}${top.length?`<ul>${top.map(([t,p,c,o])=>`<li>${esc(t)}: <b>${pct(p)}</b> <span style="opacity:.75">(cuota justa ${cuota(p)})</span> ${et(c)}${mk(o)}</li>`).join("")}</ul>`:"<p>Ningún mercado pasa del 62 %: partido difícil de predecir.</p>"}
   <p>Los mercados más probables de todas las pestañas (entre 62 % y 93 %; límite estadístico del resumen). ${""?"":BT&&BT.nP?`Todas las probabilidades salen del mismo cálculo, así que son coherentes entre sí (el 1X2 suma 100 %).`:""}</p></div>`
   +(Object.keys(FI).length&&!pasado?card("Fiabilidad en esta liga","Mide al modelo, no a los equipos: lo que acertó esta temporada en cada tipo de mercado, en todos los partidos de la liga, cuando daba entre 62 % y 93 %.",`<ul class="lst">${Object.entries(FI).sort((a,b)=>b[1].dif-a[1].dif).map(([c,v])=>`<li><span>${et(c)}</span><span>${esc(c)}</span><span class="dim" style="text-align:right">decía ${pct(v.sp/v.n)} · acertó ${pct(v.ok/v.n)}<br>${v.n} casos</span></li>`).join("")}</ul>`):"")

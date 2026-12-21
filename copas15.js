@@ -83,12 +83,12 @@ function lista(p,H,A){const r=p['1X2'];
   ["Local +0.5",p.local_marca],["Local +1.5",p.local_2],["Visitante +0.5",p.visitante_marca],["Visitante +1.5",p.visitante_2]].map(([k,v])=>({k,t:nombre(k,H,A),p:v,fam:'goles',estado:'copa'}))}
 // Mismos umbrales que la Rey y el Top 5 europeos: Top 5 entre 62 % y 93 % con justa ≥ 1,20 (un mercado por familia y raíz); Rey ≥ 66 %.
 function seleccion(L,precio){
- // R21 (16/12/2026, decisión del usuario): cuota real con p ≥ 70 % y sin tope superior; si no hay, cuota teórica (1/p ≥ 1,18) con p ≥ 70 %.
+ // R21 (16/12/2026, decisión del usuario): cuota real con p ≥ 70 % y sin tope superior; si no hay, cuota teórica (1/p ≥ 1,12) con p ≥ 70 %.
  // Top 5: puestos 1–3 con cuota real (completados con teórica si faltan); puestos 4–5 siempre con cuota teórica. «Gana cualquiera» excluido.
  const E=typeof precio==="function"?precio:()=>"NO_HAY",ok=x=>x.k!=="12",por=(a,b)=>b.p-a.p;
  const fk=x=>/^(1|X|2|1X|X2|12)$/.test(x.k)?x.fam+"|"+x.k:x.fam+String(x.k)[0];
  const real=L.filter(x=>ok(x)&&x.p>=0.70&&E(x)==="SI").map(x=>({...x,real:true})).sort(por);
- const teor=L.filter(x=>ok(x)&&x.p>=0.70&&x.p<=0.93&&1/x.p>=1.18-1e-9&&E(x)!=="NO_MIN").map(x=>({...x,real:false})).sort(por);
+ const teor=L.filter(x=>ok(x)&&x.p>=0.70&&x.p<=0.93&&1/x.p>=1.12-1e-9&&E(x)!=="NO_MIN").map(x=>({...x,real:false})).sort(por);
  const vistas=new Set(),top=[],add=(x,n)=>{if(top.length>=n||vistas.has(fk(x)))return;vistas.add(fk(x));top.push(x)};
  const sinReal=teor.filter(x=>E(x)==="NO_HAY"); // en Rey y puestos 1–3 la teórica solo si no hay cuota real
  for(const x of real)add(x,3);for(const x of sinReal)add(x,3);for(const x of teor)add(x,5);

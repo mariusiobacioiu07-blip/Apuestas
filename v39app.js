@@ -130,12 +130,12 @@ async function previsionUEFAArchivo(H,A,code,dia){
 }
 // Selección con las mismas reglas que V38: Top 5 entre 62 % y 93 % con cuota justa ≥ 1,20; Rey ≥ 66 %. SOLO mercados validados.
 function seleccionUEFA(lista,precio){
- // R21 (16/12/2026, decisión del usuario): cuota real con p ≥ 70 % y sin tope superior; si no hay, cuota teórica (1/p ≥ 1,18) con p ≥ 70 %.
+ // R21 (16/12/2026, decisión del usuario): cuota real con p ≥ 70 % y sin tope superior; si no hay, cuota teórica (1/p ≥ 1,12) con p ≥ 70 %.
  // Top 5: puestos 1–3 con cuota real (completados con teórica si faltan); puestos 4–5 siempre con cuota teórica. «Gana cualquiera» excluido.
  const E=typeof precio==="function"?precio:()=>"NO_HAY",ok=x=>x.k!=="12"&&x.estado==="validado",por=(a,b)=>b.p-a.p;
  const fk=x=>/^(1|X|2|1X|X2|12)$/.test(x.k)?x.fam+"|"+x.k:x.fam+String(x.k)[0];
  const real=lista.filter(x=>ok(x)&&x.p>=0.70&&E(x)==="SI").map(x=>({...x,real:true})).sort(por);
- const teor=lista.filter(x=>ok(x)&&x.p>=0.70&&x.p<=0.93&&1/x.p>=1.18-1e-9&&E(x)!=="NO_MIN").map(x=>({...x,real:false})).sort(por);
+ const teor=lista.filter(x=>ok(x)&&x.p>=0.70&&x.p<=0.93&&1/x.p>=1.12-1e-9&&E(x)!=="NO_MIN").map(x=>({...x,real:false})).sort(por);
  const vistas=new Set(),top=[],add=(x,n)=>{if(top.length>=n||vistas.has(fk(x)))return;vistas.add(fk(x));top.push(x)};
  const sinReal=teor.filter(x=>E(x)==="NO_HAY"); // en Rey y puestos 1–3 la teórica solo si no hay cuota real
  const rey=real[0]||sinReal[0]||null;if(rey)vistas.add(fk(rey)); // R31: el Top 5 no repite la rey
@@ -168,7 +168,7 @@ function pestanasUEFA(v,H,A,real,card,estilo){
   return card(tit,"Probabilidades del modelo europeo V39. «Informativo» = mejora frente a la media, pero su calibración se desvía más de 5 puntos: no se usa en la Rey ni en el Top 5.",`<ul class="lst">${ls.map(fila).join("")}</ul>`)};
  const {rey,top}=v.sel||seleccionUEFA(L);
  const reyH=rey?`<div class="rey"><div class="rk">La apuesta rey</div><div class="rt">${esc(rey.t)}${res(rey)}</div><p class="rp">${pct(rey.p)} · cuota justa ${cuota(rey.p)}${realQ(rey)} · solo mercados validados en Europa</p></div>`
-  :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado validado llega al 66 % con cuota de al menos 1,18 (real o, si falta, teórica).</p></div>`;
+  :`<div class="rey no"><div class="rk">La apuesta rey</div><div class="rt">Hoy no hay</div><p class="rp">Ningún mercado validado llega al 66 % con cuota de al menos 1,12 (real o, si falta, teórica).</p></div>`;
  const topH=`<div class="rotulo">Top 5 <small>Solo mercados validados en Europa</small></div>${top.length?`<ol class="t5">${top.map(x=>`<li><div class="t5h"><b>${esc(x.t)}</b>${res(x)}</div><span class="precio">Justa ${cuota(x.p)}${realQ(x)}</span><strong>${pct(x.p)}</strong></li>`).join("")}</ol>`:'<p class="mute">Ningún mercado validado entre 62 % y 93 %.</p>'}`;
  const desc=ESTADO().descartado.map(esc).join(", ");
  const resumen=card("Pronósticos V39 · Europa",`Calculado ${fmtF(v.at)} · ${esc(v.motor)} · alineación: ${esc(v.fuente)}${v.version==="recalculado"?" · <b>versión recalculada</b>":" · <b>versión original</b>"}`,(typeof estilo==="function"?estilo({rey,top},res):reyH+topH))
