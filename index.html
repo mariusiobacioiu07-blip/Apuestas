@@ -3149,7 +3149,7 @@ function cupo(live){
  q.n++;q.ls.push(t);escribe('uso22',q);return true;
 }
 const SINDISCO23=new Set(["live","momentumlive"]);
-const OPS39=new Set(["uefa","temporada","jugadores","jugvivo","alineacion","nuevas","liga","dia"]);
+const OPS39=new Set(["uefa","temporada","jugadores","jugvivo","jugmit","tiros","mapas","alineacion","nuevas","liga","dia"]);
 async function api22(op,id,ttl){
  if(!id)return null;await claveLista;const ver=generacion;
  const k=op+"/"+id;
@@ -4206,8 +4206,25 @@ function trae65(m){
   JUG65.set(k,{pend:false,at:Date.now(),ok:Array.isArray(a),lista:Array.isArray(a)?a.filter(x=>x?.stats?.length).map(x=>({n:x.player?.name||"",t:x.team_id,s:aplana65(x)})):(c?.lista||[])})}).catch(()=>JUG65.set(k,{...n,pend:false,at:Date.now(),ok:false}))
   .finally(()=>{if(seleccion?.pid===k&&VISTA==="partido"){const a=$("vivo22");if(a){a._last=null;pintaDirecto()}}});
  return n}
+let JUG_P65="All",TIR_P65="All",TIR_SEL65=-1,JUGM65=new Map(),TIR65=new Map();
+function desenvuelve65(d,clave){let a=d;for(let i=0;i<3&&a&&!Array.isArray(a)&&typeof a==="object"&&!(clave&&a[clave]);i++)a=a.data;return a}
+function refresca65(k){if(seleccion?.pid===k&&VISTA==="partido"){const a=$("vivo22");if(a){a._last=null;pintaDirecto()}}}
+function traeMit65(m){
+ const k=m.pid,c=JUGM65.get(k),ahora=Date.now(),vivo=!!moviles.get(k)?.live,ttl=vivo?30e3:5*MIN;
+ if(c&&(c.pend||ahora-c.at<ttl))return c;
+ JUGM65.set(k,{...(c||{}),pend:true,at:c?.at||0});
+ api22("jugmit",k,ttl).then(d=>{const a=desenvuelve65(d,"players"),r={FirstHalf:[],SecondHalf:[]};
+  const L=a&&Array.isArray(a.players)?a.players:Array.isArray(a)?a:null;
+  if(L)for(const x of L)for(const p of x.periods||[])if(r[p.period]&&p.stats?.length)r[p.period].push({n:x.player?.name||"",t:x.team_id,s:aplana65(p)});
+  JUGM65.set(k,{pend:false,at:Date.now(),ok:!!L,lista:L?r:(c?.lista||null)})}).catch(()=>JUGM65.set(k,{...(c||{}),pend:false,at:Date.now(),ok:false})).finally(()=>refresca65(k));
+ return JUGM65.get(k)}
 function jugadores65(m){
- const c=trae65(m);
+ const chips='<div class="per23 sub65" role="group" aria-label="Parte del partido">'+[["All","Partido"],["FirstHalf","1.ª parte"],["SecondHalf","2.ª parte"]].map(([k,n])=>'<button type="button" data-jp65="'+k+'" aria-pressed="'+(k===JUG_P65)+'">'+n+'</button>').join("")+'</div>';
+ if(JUG_P65==="All")return chips+jugadores65b(m,trae65(m));
+ const mit=traeMit65(m),L=mit.lista?.[JUG_P65];
+ if(!L)return chips+(mit.pend||!mit.at?'<p class="mute vacio23">Cargando estadísticas de jugadores…</p>':'<p class="mute vacio23">PitchAPI no ofrece estadísticas por parte de este partido.</p>');
+ return chips+jugadores65b(m,{lista:L})+'<p class="mute nota23" style="font-size:11.5px;margin:4px 0 0">Por partes PitchAPI da menos datos: lo que falta aparece como «–».</p>'}
+function jugadores65b(m,c){
  if(!c.lista)return c.pend||!c.at?'<p class="mute vacio23">Cargando estadísticas de jugadores…</p>':'<p class="mute vacio23">No se han podido cargar las estadísticas de jugadores.</p>';
  if(!c.lista.length)return '<p class="mute vacio23">PitchAPI aún no ha publicado estadísticas de jugadores de este partido.</p>';
  const V=COLS65[JUG_V65]||COLS65.atq;
@@ -4219,6 +4236,55 @@ function jugadores65(m){
  const celda=(x,[,k,dec],i)=>{const v=x.s[k];if(v==null||Number.isNaN(v))return'<td class="n">–</td>';const t=Array.isArray(v)?(Number.isFinite(v[1])?v[0]+"/"+v[1]:String(v[0])):dec?v.toFixed(dec).replace(".",","):String(v);const top=k!=="minutes_played"&&max[i]>0&&val(x.s,k)===max[i];return '<td class="n'+(top?" top":"")+'">'+t+'</td>'};
  const tabla=(lista,nombre)=>lista.length?'<table class="jug65"><thead><tr><th>'+esc(nombre)+'</th>'+V.c.map(([n])=>'<th class="n">'+n+'</th>').join("")+'</tr></thead><tbody>'+lista.slice().sort((a,b)=>(val(b.s,"minutes_played")||0)-(val(a.s,"minutes_played")||0)).map(x=>'<tr><td>'+esc(x.n)+'</td>'+V.c.map((q,i)=>celda(x,q,i)).join("")+'</tr>').join("")+'</tbody></table>':"";
  return '<div class="per23 sub65" role="group" aria-label="Tipo de estadística">'+bot+'</div>'+tabla(eqs[0],m.h)+tabla(eqs[1],m.a)+'<p class="mute nota23" style="font-size:11.5px;margin:8px 0 0">'+V.l+'. En negrita, el mejor del partido en cada columna. Datos del partido completo (PitchAPI no los da por partes).</p>'}
+/* R67 · mapa de tiros: posición real de cada remate y su xG (PitchAPI /shots) */
+const PITCH65='<rect x="0" y="0" width="105" height="68" rx="1.5" class="cp"/><g class="ln"><rect x="0.3" y="0.3" width="104.4" height="67.4"/><line x1="52.5" y1="0.3" x2="52.5" y2="67.7"/><circle cx="52.5" cy="34" r="9.15"/><rect x="0.3" y="13.84" width="16.5" height="40.32"/><rect x="88.2" y="13.84" width="16.5" height="40.32"/><rect x="0.3" y="24.84" width="5.5" height="18.32"/><rect x="99.2" y="24.84" width="5.5" height="18.32"/><rect x="-1.2" y="30.34" width="1.5" height="7.32"/><rect x="104.7" y="30.34" width="1.5" height="7.32"/></g>';
+const EV65={Goal:"Gol",AttemptSaved:"Parado",Miss:"Fuera",Post:"Poste"},SIT65={RegularPlay:"juego",FromCorner:"córner",SetPiece:"balón parado",FastBreak:"contraataque",FreeKick:"falta",ThrowInSetPiece:"saque de banda",Penalty:"penalti",IndividualPlay:"acción individual"},PIE65={RightFoot:"pie derecho",LeftFoot:"pie izquierdo",Header:"cabeza",OtherBodyParts:"otra parte"};
+function traeTiros65(m){
+ const k=m.pid,c=TIR65.get(k),ahora=Date.now(),vivo=!!moviles.get(k)?.live,ttl=vivo?30e3:5*MIN;
+ if(c&&(c.pend||ahora-c.at<ttl))return c;
+ TIR65.set(k,{...(c||{}),pend:true,at:c?.at||0});
+ api22("tiros",k,ttl).then(d=>{const a=desenvuelve65(d,"periods"),P=a&&Array.isArray(a.periods)?a.periods:null;
+  TIR65.set(k,{pend:false,at:Date.now(),ok:!!P,lista:P?P.flatMap((p,i)=>(p.shots||[]).map(x=>({t:x.team_id,x:+x.x,y:+x.y,xg:+x.expected_goals||0,on:!!x.is_on_target,ev:x.event_type,sit:x.situation,ty:x.shot_type,min:x.minute,add:x.minute_added,n:x.player?.name||"",blq:!!x.is_blocked,pr:p.period==="SecondHalf"?2:1,og:!!x.is_own_goal}))).filter(x=>Number.isFinite(x.x)&&Number.isFinite(x.y)):(c?.lista||null)})}).catch(()=>TIR65.set(k,{...(c||{}),pend:false,at:Date.now(),ok:false})).finally(()=>refresca65(k));
+ return TIR65.get(k)}
+function tiros65(m){
+ if(!/^m_/.test(String(m.pid||"")))return "";
+ const c=traeTiros65(m);
+ if(!c.lista)return c.pend||!c.at?'<p class="mute vacio23">Cargando mapa de tiros…</p>':'<p class="mute vacio23">No se ha podido cargar el mapa de tiros.</p>';
+ if(!c.lista.length)return '<p class="mute vacio23">PitchAPI aún no ha publicado tiros de este partido.</p>';
+ const f=c.lista.filter(x=>TIR_P65==="All"||x.pr===(TIR_P65==="FirstHalf"?1:2));
+ let loc=m.hid;if(!c.lista.some(x=>x.t===loc)){loc=c.lista[0].t}
+ const esL=x=>x.t===loc;
+ const gx=x=>esL(x)?x.x:105-x.x,gy=x=>esL(x)?x.y:68-x.y; // cada equipo ataca la portería de su lado del dibujo (el local a la derecha)
+ const puntos=f.map((x,i)=>{const r=(1.6+Math.sqrt(x.xg)*5.2).toFixed(2),g=x.ev==="Goal"&&!x.og,cl=(esL(x)?"h":"a")+(g?" g":x.on?" t":" f")+(i===TIR_SEL65?" sel":"");
+  return '<circle class="p65 '+cl+'" data-tiro65="'+i+'" cx="'+gx(x).toFixed(1)+'" cy="'+gy(x).toFixed(1)+'" r="'+r+'"/>'+(g?'<circle class="gc65" cx="'+gx(x).toFixed(1)+'" cy="'+gy(x).toFixed(1)+'" r="'+(r*.42).toFixed(2)+'"/>':"")}).join("");
+ const res=l=>({n:l.length,pta:l.filter(x=>x.on).length,g:l.filter(x=>x.ev==="Goal").length,xg:l.reduce((a,x)=>a+x.xg,0)});
+ const H=res(f.filter(esL)),A=res(f.filter(x=>!esL(x))),fx=v=>v.toFixed(2).replace(".",",");
+ const col=(R,nom,cls)=>'<div class="'+cls+'"><b>'+esc(nom)+'</b><span>xG '+fx(R.xg)+'</span><span>'+R.n+' remates · '+R.pta+' a puerta · '+R.g+(R.g===1?' gol':' goles')+'</span></div>';
+ const sel=f[TIR_SEL65];
+ const info=sel?'<p class="info65"><b>'+esc(sel.n||"Jugador")+'</b> · '+sel.min+(sel.add?'+'+sel.add:'')+'′ · '+(EV65[sel.ev]||sel.ev||"")+(sel.blq?' (bloqueado)':'')+' · xG '+fx(sel.xg)+'<br>'+[SIT65[sel.sit]||sel.sit,PIE65[sel.ty]||sel.ty].filter(Boolean).join(" · ")+'</p>':'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center">Toca un remate para ver quién fue. Más grande = más xG. Con punto = gol, relleno = a puerta, hueco = fuera o bloqueado.</p>';
+ const chips='<div class="per23 sub65" role="group" aria-label="Parte del partido">'+[["All","Partido"],["FirstHalf","1.ª parte"],["SecondHalf","2.ª parte"]].map(([k,n])=>'<button type="button" data-tp65="'+k+'" aria-pressed="'+(k===TIR_P65)+'">'+n+'</button>').join("")+'</div>';
+ return '<div class="est23">'+chips+'<div class="res65">'+col(H,m.h,"h")+col(A,m.a,"a")+'</div><svg class="pitch65" viewBox="-2 -1 109 70" role="img" aria-label="Mapa de tiros">'+PITCH65+puntos+'</svg>'+info+'</div>'}
+/* R68 · mapa de calor por equipo y por jugador (PitchAPI /heatmaps, cuadrícula 16 x 12) */
+let HM_T65="home",HM_P65="",MAP65=new Map();
+function traeMapas65(m){
+ const k=m.pid,c=MAP65.get(k),ahora=Date.now(),vivo=!!moviles.get(k)?.live,ttl=vivo?60e3:10*MIN;
+ if(c&&(c.pend||ahora-c.at<ttl))return c;
+ MAP65.set(k,{...(c||{}),pend:true,at:c?.at||0});
+ api22("mapas",k,ttl).then(d=>{const a=desenvuelve65(d,"teams"),ok=a&&Array.isArray(a.teams)&&Array.isArray(a.players);
+  MAP65.set(k,{pend:false,at:Date.now(),ok,teams:ok?a.teams.map(t=>({side:t.side,id:t.team?.id,n:t.actions,c:t.cells||[]})):(c?.teams||null),
+   players:ok?a.players.map(p=>({id:p.player?.id,nom:p.player?.name||"",num:p.player?.shirt_number,side:p.side,n:p.actions,c:p.cells||[]})):(c?.players||[])})}).catch(()=>MAP65.set(k,{...(c||{}),pend:false,at:Date.now(),ok:false})).finally(()=>refresca65(k));
+ return MAP65.get(k)}
+function calor65(m){
+ const c=traeMapas65(m);
+ if(!c.teams)return c.pend||!c.at?'<p class="mute vacio23">Cargando mapa de calor…</p>':'<p class="mute vacio23">PitchAPI aún no ha publicado el mapa de calor de este partido.</p>';
+ const eq=c.teams.find(t=>t.side===HM_T65),jug=c.players.filter(p=>p.side===HM_T65&&p.n>0);
+ if(!eq)return '<p class="mute vacio23">Sin datos de mapa de calor.</p>';
+ const p=jug.find(x=>x.id===HM_P65),fuente=p||eq,cel=fuente.c.filter(x=>Array.isArray(x)&&x.length>=3);
+ const mx=Math.max(1,...cel.map(x=>x[2])),W=105/16,H=68/12;
+ const celdas=cel.map(([x,y,v])=>'<rect x="'+(x*W).toFixed(2)+'" y="'+(y*H).toFixed(2)+'" width="'+(W+.05).toFixed(2)+'" height="'+(H+.05).toFixed(2)+'" fill-opacity="'+(.06+.9*Math.pow(v/mx,.75)).toFixed(3)+'"><title>'+v+' acciones</title></rect>').join("");
+ const chips='<div class="per23 sub65" role="group" aria-label="Equipo">'+[["home",m.h],["away",m.a]].map(([k,n])=>'<button type="button" data-hmt65="'+k+'" aria-pressed="'+(k===HM_T65)+'">'+esc(n)+'</button>').join("")+'</div>';
+ const sel='<select class="sel65" data-hmp65 aria-label="Jugador"><option value="">Todo el equipo</option>'+jug.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===HM_P65?" selected":"")+'>'+(x.num?x.num+" · ":"")+esc(x.nom)+' ('+x.n+')</option>').join("")+'</select>';
+ return '<div class="est23">'+chips+sel+'<svg class="pitch65 hm65 '+(HM_T65==="home"?"h":"a")+'" viewBox="-2 -1 109 70" role="img" aria-label="Mapa de calor"><defs><filter id="hmb65" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.2"/></filter><clipPath id="hmc65"><rect x="0" y="0" width="105" height="68" rx="1.5"/></clipPath></defs>'+PITCH65+'<g clip-path="url(#hmc65)"><g class="cel65" filter="url(#hmb65)">'+celdas+'</g></g><path class="fl65" d="M44 66.2h14m-3-1.8 3 1.8-3 1.8"/></svg><p class="mute nota23" style="font-size:11.5px;margin:4px 0 0;text-align:center">'+esc(p?p.nom:HM_T65==="home"?m.h:m.a)+' ataca hacia la derecha. Más oscuro = más acciones con balón ('+fuente.n+' en total).</p></div>'}
 function barras23(m,all,stats,r,vivo){
  const per={All:all,FirstHalf:stats?.FirstHalf,SecondHalf:stats?.SecondHalf};
  const tiene=k=>Object.entries(etiquetas22).some(([e])=>per[k]?.[e]?.some(Number.isFinite));
@@ -4276,12 +4342,12 @@ function pintaDirecto(){
  (stamp?'<div class="mute">PitchAPI'+stamp+'</div>':'')+marcado+
  (r?.discrepa?'<p class="mute">Marcadores distintos entre fuentes. Se muestra el final de PitchAPI.</p>':'')+
  (estadoPitch?'<p class="mute">'+esc(estadoPitch)+'</p>':'')+
- '<div class="datos23">'+grafMom23(m,d,vivo23)+barras23(m,all,d.stats,r,vivo23)+abre('events','Goles, tarjetas y cambios',eventos?'<ul class="ev23">'+eventos+'</ul>':"")+'<div class="solo-res">'+abre('xi','Alineaciones',alineaciones)+acumulado(m)+'</div></div></section>';
+ '<div class="datos23">'+grafMom23(m,d,vivo23)+barras23(m,all,d.stats,r,vivo23)+abre('tiros','Mapa de tiros',(r||v?.live)&&/^m_/.test(String(m.pid||""))?tiros65(m):"")+abre('mapas','Mapa de calor',(r||v?.live)&&/^m_/.test(String(m.pid||""))?calor65(m):"")+abre('events','Goles, tarjetas y cambios',eventos?'<ul class="ev23">'+eventos+'</ul>':"")+'<div class="solo-res">'+abre('xi','Alineaciones',alineaciones)+acumulado(m)+'</div></div></section>';
  if(area._last===html)return;
  restaurarInfo29("partido");
  const opened=[...area.querySelectorAll("details[open]")].map(e=>e.dataset.sec);
  area._last=html;area.innerHTML=html;for(const e of area.querySelectorAll("details"))if(opened.includes(e.dataset.sec))e.open=true;
- area.onclick=e=>{const j=e.target.closest("[data-jug65]");if(j){JUG_V65=j.dataset.jug65;area._last=null;pintaDirecto();return}const b=e.target.closest("[data-est23]");if(b&&!b.disabled){EST_P23=b.dataset.est23;area._last=null;pintaDirecto()}};
+ area.onchange=e=>{const q=e.target.closest("[data-hmp65]");if(q){HM_P65=q.value;area._last=null;pintaDirecto()}};area.onclick=e=>{const ht=e.target.closest("[data-hmt65]");if(ht){HM_T65=ht.dataset.hmt65;HM_P65="";area._last=null;pintaDirecto();return}const jp=e.target.closest("[data-jp65]");if(jp){JUG_P65=jp.dataset.jp65;area._last=null;pintaDirecto();return}const tp=e.target.closest("[data-tp65]");if(tp){TIR_P65=tp.dataset.tp65;TIR_SEL65=-1;area._last=null;pintaDirecto();return}const ti=e.target.closest("[data-tiro65]");if(ti){TIR_SEL65=+ti.dataset.tiro65===TIR_SEL65?-1:+ti.dataset.tiro65;area._last=null;pintaDirecto();return}const j=e.target.closest("[data-jug65]");if(j){JUG_V65=j.dataset.jug65;area._last=null;pintaDirecto();return}const b=e.target.closest("[data-est23]");if(b&&!b.disabled){EST_P23=b.dataset.est23;area._last=null;pintaDirecto()}};
  agruparInfo29("partido");
 }
 async function historico22(m,version){
@@ -5171,6 +5237,13 @@ body.comp65 .atras,body.comp65 .tabs{background:transparent!important;box-shadow
 body.comp65 .tabs{border-radius:0 0 24px 24px}
 body.comp65 #detalle{background:linear-gradient(180deg,var(--tinte65) 0,transparent 520px)}
 .est23 .sub65{margin:0 0 10px}.est23 .sub65 button{min-height:30px;font-size:12px}
+.res65{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px;font-size:12px}.res65>div{display:flex;flex-direction:column;gap:1px}.res65 b{font-size:13px}.res65 .h b{color:light-dark(#2f9e44,#5fd35f)}.res65 .a{text-align:right}.res65 .a b{color:light-dark(#3b5bdb,#7c8cff)}.res65 span{color:var(--mute)}
+svg.pitch65{width:100%;height:auto;display:block;margin:4px 0;touch-action:manipulation}.pitch65 .cp{fill:light-dark(#d9efdc,#16301f)}.pitch65 .ln{fill:none;stroke:light-dark(#fff,#3e6a4a);stroke-width:.45}
+.pitch65 .p65{stroke-width:.5;cursor:pointer}.pitch65 .p65.h{--c:light-dark(#2f9e44,#5fd35f)}.pitch65 .p65.a{--c:light-dark(#3b5bdb,#7c8cff)}
+.pitch65 .p65.t,.pitch65 .p65.g{fill:var(--c);fill-opacity:.78;stroke:var(--c)}.pitch65 .p65.f{fill:var(--c);fill-opacity:.14;stroke:var(--c)}.pitch65 .p65.sel{stroke:var(--ink);stroke-width:1.1}.pitch65 .gc65{fill:#fff;pointer-events:none}
+.sel65{width:100%;min-height:34px;margin:0 0 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;padding:0 8px}
+.hm65 .cel65 rect{fill:light-dark(#2f9e44,#5fd35f)}.hm65.a .cel65 rect{fill:light-dark(#3b5bdb,#7c8cff)}.hm65 .fl65{fill:none;stroke:var(--mute);stroke-width:.6;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.info65{margin:6px 0 0;font-size:12.5px;text-align:center}.info65 b{font-size:13px}
 table.jug65{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0 12px;table-layout:fixed}
 table.jug65 th,table.jug65 td{padding:4px 2px;border-bottom:1px solid color-mix(in srgb,var(--mute) 18%,transparent);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.jug65 th:first-child,table.jug65 td:first-child{width:31%;font-weight:600}
