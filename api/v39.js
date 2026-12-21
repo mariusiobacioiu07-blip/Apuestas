@@ -81,6 +81,7 @@ async function carga(op,id,key,scope){
  if(op==="jugmit")return cacheado(scope+"jm"+id,25,async()=>recorta(await pide("matches/"+id+"/players/halves",key)));
  if(op==="tiros")return cacheado(scope+"ti"+id,25,async()=>recorta(await pide("matches/"+id+"/shots",key)));
  if(op==="mapas")return cacheado(scope+"mp"+id,60,async()=>recorta(await pide("matches/"+id+"/heatmaps",key)));
+ if(op==="red")return cacheado(scope+"rd"+id,60,async()=>recorta(await pide("matches/"+id+"/advanced/network",key)));
  if(op==="alineacion")return cacheado(scope+"a"+id,300,async()=>recorta(await pide("matches/"+id+"/lineups",key)));
  throw 400;
 }
@@ -92,7 +93,7 @@ module.exports=async(req,res)=>{
  const key=local?(typeof supplied==="string"&&/^pk_live_[A-Za-z0-9_-]{10,180}$/.test(supplied)?supplied:null):process.env.PITCHAPI_API_KEY?.trim();
  if(!key)return res.status(503).json({error:local?"MISSING_HEADER":"NO_KEY"});
  const op=String(req.query?.op||""),id=String(req.query?.id||"");
- const valido=op==="uefa"||op==="nuevas"||(op==="temporada"&&Object.hasOwn(UEFA,id))||(op==="liga"&&ID_COMP.test(id))||(op==="dia"&&/^\d{4}-\d\d-\d\d$/.test(id)&&Math.abs(Date.parse(id)-Date.now())<35*86400e3)||(["jugadores","jugvivo","jugmit","tiros","mapas","alineacion"].includes(op)&&/^m_[a-zA-Z0-9]{3,24}$/.test(id));
+ const valido=op==="uefa"||op==="nuevas"||(op==="temporada"&&Object.hasOwn(UEFA,id))||(op==="liga"&&ID_COMP.test(id))||(op==="dia"&&/^\d{4}-\d\d-\d\d$/.test(id)&&Math.abs(Date.parse(id)-Date.now())<35*86400e3)||(["jugadores","jugvivo","jugmit","tiros","mapas","red","alineacion"].includes(op)&&/^m_[a-zA-Z0-9]{3,24}$/.test(id));
  if(!valido)return res.status(400).json({error:"INVALID"});
  const scope=require("node:crypto").createHash("sha256").update(key).digest("hex")+":";
  try{

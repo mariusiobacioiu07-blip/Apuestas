@@ -3149,7 +3149,7 @@ function cupo(live){
  q.n++;q.ls.push(t);escribe('uso22',q);return true;
 }
 const SINDISCO23=new Set(["live","momentumlive"]);
-const OPS39=new Set(["uefa","temporada","jugadores","jugvivo","jugmit","tiros","mapas","alineacion","nuevas","liga","dia"]);
+const OPS39=new Set(["uefa","temporada","jugadores","jugvivo","jugmit","tiros","mapas","red","alineacion","nuevas","liga","dia"]);
 async function api22(op,id,ttl){
  if(!id)return null;await claveLista;const ver=generacion;
  const k=op+"/"+id;
@@ -4285,6 +4285,33 @@ function calor65(m){
  const chips='<div class="per23 sub65" role="group" aria-label="Equipo">'+[["home",m.h],["away",m.a]].map(([k,n])=>'<button type="button" data-hmt65="'+k+'" aria-pressed="'+(k===HM_T65)+'">'+esc(n)+'</button>').join("")+'</div>';
  const sel='<select class="sel65" data-hmp65 aria-label="Jugador"><option value="">Todo el equipo</option>'+jug.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===HM_P65?" selected":"")+'>'+(x.num?x.num+" · ":"")+esc(x.nom)+' ('+x.n+')</option>').join("")+'</select>';
  return '<div class="est23">'+chips+sel+'<svg class="pitch65 hm65 '+(HM_T65==="home"?"h":"a")+'" viewBox="-2 -1 109 70" role="img" aria-label="Mapa de calor"><defs><filter id="hmb65" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.2"/></filter><clipPath id="hmc65"><rect x="0" y="0" width="105" height="68" rx="1.5"/></clipPath></defs>'+PITCH65+'<g clip-path="url(#hmc65)"><g class="cel65" filter="url(#hmb65)">'+celdas+'</g></g><path class="fl65" d="M44 66.2h14m-3-1.8 3 1.8-3 1.8"/></svg><p class="mute nota23" style="font-size:11.5px;margin:4px 0 0;text-align:center">'+esc(p?p.nom:HM_T65==="home"?m.h:m.a)+' ataca hacia la derecha. Más oscuro = más acciones con balón ('+fuente.n+' en total).</p></div>'}
+/* R69 · red de pases del once inicial (PitchAPI /advanced/network): nodos = posición media al pasar, líneas = pases entre dos compañeros */
+let RED_T65="home",RED_SEL65="",RED65=new Map();
+function traeRed65(m){
+ const k=m.pid,c=RED65.get(k),ahora=Date.now(),vivo=!!moviles.get(k)?.live,ttl=vivo?60e3:10*MIN;
+ if(c&&(c.pend||ahora-c.at<ttl))return c;
+ RED65.set(k,{...(c||{}),pend:true,at:c?.at||0});
+ api22("red",k,ttl).then(d=>{const a=desenvuelve65(d,"networks"),N=a&&Array.isArray(a.networks)?a.networks:null;
+  RED65.set(k,{pend:false,at:Date.now(),ok:!!N,redes:N?N.map((x,i)=>({lado:i?"away":"home",hasta:x.window?.until_seconds,cent:x.centralization,
+   nodos:(x.nodes||[]).map(n=>({id:n.player?.id,nom:n.player?.name||"",num:n.player?.shirt_number,x:+n.avg_x,y:+n.avg_y,p:n.passes||0,r:n.passes_received||0})).filter(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)),
+   aristas:(x.edges||[]).map(e=>({a:e.from?.id,b:e.to?.id,n:e.passes||0}))})):(c?.redes||null)})}).catch(()=>RED65.set(k,{...(c||{}),pend:false,at:Date.now(),ok:false})).finally(()=>refresca65(k));
+ return RED65.get(k)}
+function red65(m){
+ const c=traeRed65(m);
+ if(!c.redes)return c.pend||!c.at?'<p class="mute vacio23">Cargando mapa de pases…</p>':'<p class="mute vacio23">PitchAPI aún no ha publicado el mapa de pases de este partido.</p>';
+ const R=c.redes.find(x=>x.lado===RED_T65)||c.redes[0];
+ if(!R||!R.nodos.length)return '<p class="mute vacio23">Sin datos de pases.</p>';
+ const par=new Map();for(const e of R.aristas){const k=e.a<e.b?e.a+"|"+e.b:e.b+"|"+e.a;par.set(k,(par.get(k)||0)+e.n)}
+ const mx=Math.max(1,...par.values()),umbral=Math.max(3,Math.round(mx*.3)),P=new Map(R.nodos.map(n=>[n.id,n]));
+ const lineas=[...par.entries()].filter(([,n])=>n>=umbral).sort((a,b)=>a[1]-b[1]).map(([k,n])=>{const[a,b]=k.split("|"),A=P.get(a),B=P.get(b);if(!A||!B)return"";
+  return '<line x1="'+A.x.toFixed(1)+'" y1="'+A.y.toFixed(1)+'" x2="'+B.x.toFixed(1)+'" y2="'+B.y.toFixed(1)+'" stroke-width="'+(.35+Math.min(n,mx)/mx*2.4).toFixed(2)+'" stroke-opacity="'+(.3+.5*n/mx).toFixed(2)+'"><title>'+n+' pases</title></line>'}).join("");
+ const mp=Math.max(1,...R.nodos.map(n=>n.p));
+ const nodos=R.nodos.map(n=>'<g class="nd65'+(n.id===RED_SEL65?" sel":"")+'" data-nodo65="'+esc(n.id)+'"><circle cx="'+n.x.toFixed(1)+'" cy="'+n.y.toFixed(1)+'" r="'+(2.4+n.p/mp*2.4).toFixed(2)+'"/><text x="'+n.x.toFixed(1)+'" y="'+(n.y+1).toFixed(1)+'">'+esc(n.num??"")+'</text></g>').join("");
+ const chips='<div class="per23 sub65" role="group" aria-label="Equipo">'+[["home",m.h],["away",m.a]].map(([k,n])=>'<button type="button" data-rt65="'+k+'" aria-pressed="'+(k===RED_T65)+'">'+esc(n)+'</button>').join("")+'</div>';
+ const sel=R.nodos.find(n=>n.id===RED_SEL65);
+ const info=sel?'<p class="info65"><b>'+esc((sel.num?sel.num+" · ":"")+sel.nom)+'</b><br>'+sel.p+' pases dados · '+sel.r+' recibidos</p>':'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center">Toca un jugador para ver sus pases.</p>';
+ const min=Number.isFinite(R.hasta)?Math.round(R.hasta/60):null;
+ return '<div class="est23">'+chips+'<svg class="pitch65 red65 '+(RED_T65==="home"?"h":"a")+'" viewBox="-2 -1 109 70" role="img" aria-label="Mapa de pases">'+PITCH65+'<g class="ar65">'+lineas+'</g>'+nodos+'<path class="fl65" d="M44 66.2h14m-3-1.8 3 1.8-3 1.8" style="fill:none;stroke:var(--mute);stroke-width:.6;opacity:.7"/></svg>'+info+'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center">'+esc(RED_T65==="home"?m.h:m.a)+' ataca hacia la derecha. Número = dorsal, tamaño = pases dados, posición = donde suele pasar. Líneas: pares con más pases entre sí (desde '+umbral+'). Solo el once inicial'+(min?', hasta el primer cambio (min. '+min+')':'')+'.</p></div>'}
 function barras23(m,all,stats,r,vivo){
  const per={All:all,FirstHalf:stats?.FirstHalf,SecondHalf:stats?.SecondHalf};
  const tiene=k=>Object.entries(etiquetas22).some(([e])=>per[k]?.[e]?.some(Number.isFinite));
@@ -4342,12 +4369,12 @@ function pintaDirecto(){
  (stamp?'<div class="mute">PitchAPI'+stamp+'</div>':'')+marcado+
  (r?.discrepa?'<p class="mute">Marcadores distintos entre fuentes. Se muestra el final de PitchAPI.</p>':'')+
  (estadoPitch?'<p class="mute">'+esc(estadoPitch)+'</p>':'')+
- '<div class="datos23">'+grafMom23(m,d,vivo23)+barras23(m,all,d.stats,r,vivo23)+abre('tiros','Mapa de tiros',(r||v?.live)&&/^m_/.test(String(m.pid||""))?tiros65(m):"")+abre('mapas','Mapa de calor',(r||v?.live)&&/^m_/.test(String(m.pid||""))?calor65(m):"")+abre('events','Goles, tarjetas y cambios',eventos?'<ul class="ev23">'+eventos+'</ul>':"")+'<div class="solo-res">'+abre('xi','Alineaciones',alineaciones)+acumulado(m)+'</div></div></section>';
+ '<div class="datos23">'+grafMom23(m,d,vivo23)+barras23(m,all,d.stats,r,vivo23)+abre('tiros','Mapa de tiros',(r||v?.live)&&/^m_/.test(String(m.pid||""))?tiros65(m):"")+abre('mapas','Mapa de calor',(r||v?.live)&&/^m_/.test(String(m.pid||""))?calor65(m):"")+abre('red','Mapa de pases',(r||v?.live)&&/^m_/.test(String(m.pid||""))?red65(m):"")+abre('events','Goles, tarjetas y cambios',eventos?'<ul class="ev23">'+eventos+'</ul>':"")+'<div class="solo-res">'+abre('xi','Alineaciones',alineaciones)+acumulado(m)+'</div></div></section>';
  if(area._last===html)return;
  restaurarInfo29("partido");
  const opened=[...area.querySelectorAll("details[open]")].map(e=>e.dataset.sec);
  area._last=html;area.innerHTML=html;for(const e of area.querySelectorAll("details"))if(opened.includes(e.dataset.sec))e.open=true;
- area.onchange=e=>{const q=e.target.closest("[data-hmp65]");if(q){HM_P65=q.value;area._last=null;pintaDirecto()}};area.onclick=e=>{const ht=e.target.closest("[data-hmt65]");if(ht){HM_T65=ht.dataset.hmt65;HM_P65="";area._last=null;pintaDirecto();return}const jp=e.target.closest("[data-jp65]");if(jp){JUG_P65=jp.dataset.jp65;area._last=null;pintaDirecto();return}const tp=e.target.closest("[data-tp65]");if(tp){TIR_P65=tp.dataset.tp65;TIR_SEL65=-1;area._last=null;pintaDirecto();return}const ti=e.target.closest("[data-tiro65]");if(ti){TIR_SEL65=+ti.dataset.tiro65===TIR_SEL65?-1:+ti.dataset.tiro65;area._last=null;pintaDirecto();return}const j=e.target.closest("[data-jug65]");if(j){JUG_V65=j.dataset.jug65;area._last=null;pintaDirecto();return}const b=e.target.closest("[data-est23]");if(b&&!b.disabled){EST_P23=b.dataset.est23;area._last=null;pintaDirecto()}};
+ area.onchange=e=>{const q=e.target.closest("[data-hmp65]");if(q){HM_P65=q.value;area._last=null;pintaDirecto()}};area.onclick=e=>{const rt=e.target.closest("[data-rt65]");if(rt){RED_T65=rt.dataset.rt65;RED_SEL65="";area._last=null;pintaDirecto();return}const nd=e.target.closest("[data-nodo65]");if(nd){RED_SEL65=nd.dataset.nodo65===RED_SEL65?"":nd.dataset.nodo65;area._last=null;pintaDirecto();return}const ht=e.target.closest("[data-hmt65]");if(ht){HM_T65=ht.dataset.hmt65;HM_P65="";area._last=null;pintaDirecto();return}const jp=e.target.closest("[data-jp65]");if(jp){JUG_P65=jp.dataset.jp65;area._last=null;pintaDirecto();return}const tp=e.target.closest("[data-tp65]");if(tp){TIR_P65=tp.dataset.tp65;TIR_SEL65=-1;area._last=null;pintaDirecto();return}const ti=e.target.closest("[data-tiro65]");if(ti){TIR_SEL65=+ti.dataset.tiro65===TIR_SEL65?-1:+ti.dataset.tiro65;area._last=null;pintaDirecto();return}const j=e.target.closest("[data-jug65]");if(j){JUG_V65=j.dataset.jug65;area._last=null;pintaDirecto();return}const b=e.target.closest("[data-est23]");if(b&&!b.disabled){EST_P23=b.dataset.est23;area._last=null;pintaDirecto()}};
  agruparInfo29("partido");
 }
 async function historico22(m,version){
@@ -5243,6 +5270,9 @@ svg.pitch65{width:100%;height:auto;display:block;margin:4px 0;touch-action:manip
 .pitch65 .p65.t,.pitch65 .p65.g{fill:var(--c);fill-opacity:.78;stroke:var(--c)}.pitch65 .p65.f{fill:var(--c);fill-opacity:.14;stroke:var(--c)}.pitch65 .p65.sel{stroke:var(--ink);stroke-width:1.1}.pitch65 .gc65{fill:#fff;pointer-events:none}
 .sel65{width:100%;min-height:34px;margin:0 0 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;padding:0 8px}
 .hm65 .cel65 rect{fill:light-dark(#2f9e44,#5fd35f)}.hm65.a .cel65 rect{fill:light-dark(#3b5bdb,#7c8cff)}.hm65 .fl65{fill:none;stroke:var(--mute);stroke-width:.6;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.red65 .ar65 line{stroke:light-dark(#2f9e44,#5fd35f);stroke-linecap:round}.red65.a .ar65 line{stroke:light-dark(#3b5bdb,#7c8cff)}
+.red65 .nd65{cursor:pointer}.red65 .nd65 circle{fill:light-dark(#2f9e44,#5fd35f);stroke:#fff;stroke-width:.5}.red65.a .nd65 circle{fill:light-dark(#3b5bdb,#7c8cff)}.red65 .nd65.sel circle{stroke:var(--ink);stroke-width:1}
+.red65 .nd65 text{fill:#fff;font-size:3px;font-weight:700;text-anchor:middle;pointer-events:none}
 .info65{margin:6px 0 0;font-size:12.5px;text-align:center}.info65 b{font-size:13px}
 table.jug65{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0 12px;table-layout:fixed}
 table.jug65 th,table.jug65 td{padding:4px 2px;border-bottom:1px solid color-mix(in srgb,var(--mute) 18%,transparent);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
