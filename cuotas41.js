@@ -96,6 +96,8 @@ function mismosPrecios(a,b){
  const x=entradas(a),y=entradas(b);
  return x.length===y.length&&x.every(([k,v])=>v===b.prices[k]);
 }
+// R64: el presupuesto de cuotas reales (The Odds API, OddsPapi, API-Football...) solo se gasta en las 5 grandes ligas, sus segundas divisiones y las copas europeas
+const CUOTAS_OK=new Set(["SP1","SP2","E0","E1","I1","I2","D1","D2","F1","F2","UCL","UEL","UECL"]);
 class Manager{
  constructor(ctx){this.ctx=ctx;CTX41=ctx;this.busy=false;this.cfg=ls.get("cuotas41.cfg",{});this.keys=ls.get("cuotas41.keys",null);if(!this.keys){const d=ls.get("cuotasdiag.keys.v2",{});this.keys={};for(const p of Object.keys(names))if(p!=="af"&&typeof d[p]==="string")this.keys[p]=d[p];ls.put("cuotas41.keys",this.keys)}this.state=ls.get("cuotas41.state",{ledger:{},coverage:{},matches:{},events:{}});this.state.ledger||={};this.state.coverage||={};this.state.matches||={};this.state.events||={};this.state.af||={};this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};this.meta=SEED.papi||{};this.afKey="";this.dirty=false;}
  enabled(p){return !!this.cfg[p]&&!!(p==="af"?this.afKey:this.keys[p])}
@@ -137,13 +139,14 @@ class Manager{
  }
  due(ms,t){return ms.filter(m=>{const s=this.state.matches[m.key]||{},st=stage(m,s,t);return st&&(s["day"+st]!==madrid(t).date||(s["n"+st]||0)<2)&&(!s["try"+st]||t-s["try"+st]>=(m.kick>t+2*DAY?DAY:6*3600000))})}
  async run(fixtures,{manualKey=null}={}){if(!fixtures.length)return {status:"no_fixture",updated:[]};
+ if(manualKey){const fx=fixtures.find(m=>m.key===manualKey);if(fx&&!CUOTAS_OK.has(fx.code))return {status:"fuera_liga",updated:[]}}
  // R34: un «ocupado» que lleva más de 8 min está atascado (la consulta no responde): se libera. Una consulta manual espera hasta 2 min su turno.
  const ocupado=()=>{const n=this.ctx.now(),lk=ls.get("cuotas41.lock",null);if(this.busy&&n-(this.busyAt||0)>8*MIN){this.busy=false;ls.put("cuotas41.lock",null)}return this.busy||!!(lk&&lk.until>n&&!(lk.at&&n-lk.at>12*MIN))};
  if(manualKey){const w0=this.ctx.now();while(ocupado()&&this.ctx.now()-w0<120000)await this.ctx.sleep(1000)}
  if(ocupado())return {status:"busy",updated:[]};
  const token=String(Math.random())+":"+this.ctx.now(),lock=ls.get("cuotas41.lock",null);
  if(!ls.put("cuotas41.lock",{token,until:this.ctx.now()+10*MIN,at:this.ctx.now()})||ls.get("cuotas41.lock",{}).token!==token)return {status:"busy",updated:[]};
- this.busy=true;this.busyAt=this.ctx.now();const latest=ls.get("cuotas41.state",null);if(latest){this.state=latest;this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};}const t=this.ctx.now(),all=fixtures.filter(m=>m.ok&&m.kick>t&&madrid(m.kick).date>=madrid(t).date&&this.ctx.live(m));for(const m of all){const q=this.ctx.getQuote(m.key),st=this.state.matches[m.key]||(this.state.matches[m.key]={});st.kick=m.kick;if(q&&q.at<m.kick&&Object.keys(q.prices||{}).length){if(q.final)st.final=q.at;else if(!st.first)st.first=q.at;}}const due=manualKey?all.filter(m=>m.key===manualKey):this.due(all,t),want=new Map(),got=new Map(),attempted=new Set(),done=new Set(),updated=[];let calls=0,blocked=false,igual=false;
+ this.busy=true;this.busyAt=this.ctx.now();const latest=ls.get("cuotas41.state",null);if(latest){this.state=latest;this.state.yield||={};this.state.afProduction||={};this.state.extraMiss||={};}const t=this.ctx.now(),all=fixtures.filter(m=>CUOTAS_OK.has(m.code)&&m.ok&&m.kick>t&&madrid(m.kick).date>=madrid(t).date&&this.ctx.live(m));for(const m of all){const q=this.ctx.getQuote(m.key),st=this.state.matches[m.key]||(this.state.matches[m.key]={});st.kick=m.kick;if(q&&q.at<m.kick&&Object.keys(q.prices||{}).length){if(q.final)st.final=q.at;else if(!st.first)st.first=q.at;}}const due=manualKey?all.filter(m=>m.key===manualKey):this.due(all,t),want=new Map(),got=new Map(),attempted=new Set(),done=new Set(),updated=[];let calls=0,blocked=false,igual=false;
  try{
   if(!due.length)return {status:manualKey?"no_fixture":"not_due",updated};
   if(manualKey){const st=this.state.matches[manualKey];if(st.manualAt&&t-st.manualAt<MIN)return {status:"cooldown",updated};st.manualAt=t;if(!this.save())return {status:"sync_failed",updated};}
