@@ -732,7 +732,7 @@ document.addEventListener("click",event=>{
 <script src="identidad21.js?v=4137"></script>
 <script src="cuotas41-seed.js?v=4133"></script>
 <script src="cuotas41-adapt.js?v=4133"></script>
-<script src="cuotas41.js?v=4172"></script>
+<script src="cuotas41.js?v=4174"></script>
 <script src="alineaciones21.js?v=4133"></script>
 <script src="v41.js?v=4137"></script>
 <script src="ajustes35.js"></script>
@@ -3149,7 +3149,7 @@ function cupo(live){
  q.n++;q.ls.push(t);escribe('uso22',q);return true;
 }
 const SINDISCO23=new Set(["live","momentumlive"]);
-const OPS39=new Set(["uefa","temporada","jugadores","alineacion","nuevas","liga","dia"]);
+const OPS39=new Set(["uefa","temporada","jugadores","jugvivo","alineacion","nuevas","liga","dia"]);
 async function api22(op,id,ttl){
  if(!id)return null;await claveLista;const ver=generacion;
  const k=op+"/"+id;
@@ -4188,12 +4188,46 @@ function grafMom23(m,d,vivo){
   (ahora!=null?'<line x1="'+X(xAhora)+'" x2="'+X(xAhora)+'" y1="0" y2="100" stroke="#e03131" stroke-width="1.6"/><circle cx="'+X(xAhora)+'" cy="3" r="3" fill="#e03131"/>':"")+
   '</g></svg></div>'+(rEst!=null?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center">Estimación propia frente al dato oficial: r = '+rEst.toFixed(2).replace(".",",")+(rMet?' ('+rMet+')':'')+'. Cuanto más cerca de 1, mejor.</p>':"")+(est?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center">Estimado con '+(P.terr?"remates, pases en campo rival y toques en el área":"los remates")+' en directo. Lo anterior a abrir el partido se reparte por igual entre esos minutos (PitchAPI no da el detalle). No es dato de PitchAPI.</p>':"")+(sinDatos?'<p class="mute nota23" style="font-size:11.5px;margin:6px 0 0;text-align:center;text-align:left;display:block">Zona rayada: tiempo añadido. PitchAPI no publica impulso de esos minutos; solo se marcan goles y rojas.</p>':"")+'</div>';
 }
+/* R66 · estadísticas por jugador (PitchAPI /players): remates, pases, regates, entradas, faltas… solo partido completo */
+let JUG65=new Map(),JUG_V65="atq";
+const COLS65={
+ atq:{n:"Ataque",c:[["Min","minutes_played"],["G","goals"],["A","assists"],["xG","expected_goals",2],["Rem","total_shots"],["Pta","ShotsOnTarget"],["Reg","dribbles_succeeded"]],l:"Min = minutos · G = goles · A = asistencias · xG = goles esperados · Rem = remates · Pta = a puerta · Reg = regates logrados/intentados"},
+ pas:{n:"Pases",c:[["Pases","accurate_passes"],["Clave","chances_created"],["xA","expected_assists",2],["Cent","accurate_crosses"],["Larg","long_balls_accurate"],["3.º","passes_into_final_third"],["Tq","touches"]],l:"Pases = acertados/total · Clave = ocasiones creadas · xA = asistencias esperadas · Cent = centros · Larg = balones largos · 3.º = pases al último tercio · Tq = toques"},
+ def:{n:"Defensa",c:[["Ent","matchstats.headers.tackles"],["Int","interceptions"],["Desp","clearances"],["Rec","recoveries"],["Blq","shot_blocks"],["Reg-","dribbled_past"],["Par","saves"]],l:"Ent = entradas · Int = intercepciones · Desp = despejes · Rec = recuperaciones · Blq = remates bloqueados · Reg- = regates sufridos · Par = paradas (porteros)"},
+ due:{n:"Duelos",c:[["Gan","duel_won"],["Perd","duel_lost"],["Aér","aerials_won"],["Falt","fouls"],["Recib","was_fouled"],["Pérd","dispossessed"],["Fju","Offsides"]],l:"Gan/Perd = duelos ganados/perdidos · Aér = duelos aéreos ganados/total · Falt = faltas cometidas · Recib = faltas recibidas · Pérd = pérdidas de balón · Fju = fueras de juego"}
+};
+function aplana65(p){const o={};for(const g of p.stats||[])for(const[et,v]of Object.entries(g.stats||{})){const k=v.key||et,s=v.stat;if(!s||o[k]!==undefined)continue;o[k]=s.type==="fractionWithPercentage"?[Number(s.value),Number(s.total)]:Number(s.value)}return o}
+function trae65(m){
+ const k=m.pid,c=JUG65.get(k),ahora=Date.now();
+ const vivo=!!moviles.get(k)?.live,ttl=vivo?30e3:5*MIN; // en directo se vuelve a pedir cada ~30 s (el servidor guarda 25 s)
+ if(c&&(c.pend||ahora-c.at<ttl))return c;
+ const n={...(c||{}),pend:true,at:c?.at||0};JUG65.set(k,n);
+ api22("jugvivo",k,ttl).then(d=>{let a=d;for(let i=0;i<3&&a&&!Array.isArray(a);i++)a=a.data;
+  JUG65.set(k,{pend:false,at:Date.now(),ok:Array.isArray(a),lista:Array.isArray(a)?a.filter(x=>x?.stats?.length).map(x=>({n:x.player?.name||"",t:x.team_id,s:aplana65(x)})):(c?.lista||[])})}).catch(()=>JUG65.set(k,{...n,pend:false,at:Date.now(),ok:false}))
+  .finally(()=>{if(seleccion?.pid===k&&VISTA==="partido"){const a=$("vivo22");if(a){a._last=null;pintaDirecto()}}});
+ return n}
+function jugadores65(m){
+ const c=trae65(m);
+ if(!c.lista)return c.pend||!c.at?'<p class="mute vacio23">Cargando estadísticas de jugadores…</p>':'<p class="mute vacio23">No se han podido cargar las estadísticas de jugadores.</p>';
+ if(!c.lista.length)return '<p class="mute vacio23">PitchAPI aún no ha publicado estadísticas de jugadores de este partido.</p>';
+ const V=COLS65[JUG_V65]||COLS65.atq;
+ const bot=Object.entries(COLS65).map(([k,x])=>'<button type="button" data-jug65="'+k+'" aria-pressed="'+(k===JUG_V65)+'">'+x.n+'</button>').join("");
+ const val=(s,k)=>{const v=s[k];return Array.isArray(v)?v[0]:Number.isFinite(v)?v:null};
+ const ids=[m.hid,m.aid];let eqs=ids.map(id=>c.lista.filter(x=>x.t===id));
+ if(!eqs[0].length&&!eqs[1].length){const t=[...new Set(c.lista.map(x=>x.t))];eqs=[c.lista.filter(x=>x.t===t[0]),c.lista.filter(x=>x.t===t[1])]}
+ const max=V.c.map(([,k])=>Math.max(0,...c.lista.map(x=>val(x.s,k)??0)));
+ const celda=(x,[,k,dec],i)=>{const v=x.s[k];if(v==null||Number.isNaN(v))return'<td class="n">–</td>';const t=Array.isArray(v)?(Number.isFinite(v[1])?v[0]+"/"+v[1]:String(v[0])):dec?v.toFixed(dec).replace(".",","):String(v);const top=k!=="minutes_played"&&max[i]>0&&val(x.s,k)===max[i];return '<td class="n'+(top?" top":"")+'">'+t+'</td>'};
+ const tabla=(lista,nombre)=>lista.length?'<table class="jug65"><thead><tr><th>'+esc(nombre)+'</th>'+V.c.map(([n])=>'<th class="n">'+n+'</th>').join("")+'</tr></thead><tbody>'+lista.slice().sort((a,b)=>(val(b.s,"minutes_played")||0)-(val(a.s,"minutes_played")||0)).map(x=>'<tr><td>'+esc(x.n)+'</td>'+V.c.map((q,i)=>celda(x,q,i)).join("")+'</tr>').join("")+'</tbody></table>':"";
+ return '<div class="per23 sub65" role="group" aria-label="Tipo de estadística">'+bot+'</div>'+tabla(eqs[0],m.h)+tabla(eqs[1],m.a)+'<p class="mute nota23" style="font-size:11.5px;margin:8px 0 0">'+V.l+'. En negrita, el mejor del partido en cada columna. Datos del partido completo (PitchAPI no los da por partes).</p>'}
 function barras23(m,all,stats,r,vivo){
  const per={All:all,FirstHalf:stats?.FirstHalf,SecondHalf:stats?.SecondHalf};
  const tiene=k=>Object.entries(etiquetas22).some(([e])=>per[k]?.[e]?.some(Number.isFinite));
- if(!tiene(EST_P23))EST_P23="All";
+ const esP65=/^m_/.test(String(m.pid||""));
+ const botones65=()=>[["All","Todos"],["Jug","Jugadores"],["FirstHalf","1.ª"],["SecondHalf","2.ª"]].map(([k,n])=>'<button type="button" data-est23="'+k+'" aria-pressed="'+(k===EST_P23)+'"'+((k==="Jug"?esP65:tiene(k))?"":" disabled")+'>'+n+'</button>').join("");
+ if(!(EST_P23==="Jug"?esP65:tiene(EST_P23)))EST_P23="All";
+ if(EST_P23==="Jug")return '<div class="est23"><div class="per23" role="group" aria-label="Periodo">'+botones65()+'</div>'+jugadores65(m)+'</div>';
  const p=per[EST_P23],hay=tiene("All")||tiene("FirstHalf")||tiene("SecondHalf");
- if(!hay)return '<p class="mute vacio23">'+(vivo?"No hay estadísticas en directo para este partido.":r?"Sin estadísticas guardadas de este partido.":"Las estadísticas aparecerán cuando empiece el partido.")+'</p>';
+ if(!hay)return (r||vivo)&&esP65?'<div class="est23"><div class="per23" role="group" aria-label="Periodo">'+botones65()+'</div><p class="mute vacio23">'+(vivo?"No hay estadísticas en directo para este partido.":"Sin estadísticas guardadas de este partido.")+'</p></div>':'<p class="mute vacio23">'+(vivo?"No hay estadísticas en directo para este partido.":r?"Sin estadísticas guardadas de este partido.":"Las estadísticas aparecerán cuando empiece el partido.")+'</p>';
  const num=n=>Number.isFinite(n)?n:null;
  const pos=p?.BallPossesion,rows=Object.entries(etiquetas22).filter(([k])=>k!=="BallPossesion"&&p?.[k]?.some(Number.isFinite));
  const bajoEsMejor=new Set(); // como en la referencia: a todo color el que tiene más
@@ -4204,7 +4238,7 @@ function barras23(m,all,stats,r,vivo){
   return '<div class="fila23b"><div class="v"><b>'+muestra(h)+'</b><span>'+n+'</span><b>'+muestra(a)+'</b></div><div class="b"><div><i style="width:'+ph.toFixed(1)+'%"></i></div><div><i style="width:'+pa.toFixed(1)+'%"></i></div></div></div>';
  };
  const bloquePos=pos&&pos.some(Number.isFinite)?(()=>{const h=num(pos[0])??0,a=num(pos[1])??0,t=h+a||1;return '<div class="pos23"><div class="v"><b>'+muestra(h)+'%</b><span>Posesión</span><b>'+muestra(a)+'%</b></div><div class="b"><i style="width:'+(h/t*100).toFixed(1)+'%"></i><i style="width:'+(a/t*100).toFixed(1)+'%"></i></div></div>'})():"";
- const bot=[["All","Todos"],["FirstHalf","1.ª"],["SecondHalf","2.ª"]].map(([k,n])=>'<button type="button" data-est23="'+k+'" aria-pressed="'+(k===EST_P23)+'"'+(tiene(k)?"":" disabled")+'>'+n+'</button>').join("");
+ const bot=botones65();
  return '<div class="est23"><div class="per23" role="group" aria-label="Periodo">'+bot+'</div><div class="eq23"><span>'+esc(m.h)+'</span><span>'+esc(m.a)+'</span></div>'+bloquePos+rows.map(fila).join("")+'</div>';
 }
 function pintaDirecto(){
@@ -4247,7 +4281,7 @@ function pintaDirecto(){
  restaurarInfo29("partido");
  const opened=[...area.querySelectorAll("details[open]")].map(e=>e.dataset.sec);
  area._last=html;area.innerHTML=html;for(const e of area.querySelectorAll("details"))if(opened.includes(e.dataset.sec))e.open=true;
- area.onclick=e=>{const b=e.target.closest("[data-est23]");if(b&&!b.disabled){EST_P23=b.dataset.est23;area._last=null;pintaDirecto()}};
+ area.onclick=e=>{const j=e.target.closest("[data-jug65]");if(j){JUG_V65=j.dataset.jug65;area._last=null;pintaDirecto();return}const b=e.target.closest("[data-est23]");if(b&&!b.disabled){EST_P23=b.dataset.est23;area._last=null;pintaDirecto()}};
  agruparInfo29("partido");
 }
 async function historico22(m,version){
@@ -5136,6 +5170,13 @@ body.comp65 #fondoComp65{display:block}
 body.comp65 .atras,body.comp65 .tabs{background:transparent!important;box-shadow:none!important}
 body.comp65 .tabs{border-radius:0 0 24px 24px}
 body.comp65 #detalle{background:linear-gradient(180deg,var(--tinte65) 0,transparent 520px)}
+.est23 .sub65{margin:0 0 10px}.est23 .sub65 button{min-height:30px;font-size:12px}
+table.jug65{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0 12px;table-layout:fixed}
+table.jug65 th,table.jug65 td{padding:4px 2px;border-bottom:1px solid color-mix(in srgb,var(--mute) 18%,transparent);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.jug65 th:first-child,table.jug65 td:first-child{width:31%;font-weight:600}
+table.jug65 .n{text-align:center;font-variant-numeric:tabular-nums}
+table.jug65 thead th{color:var(--mute);font-weight:700;font-size:11px}table.jug65 thead th:first-child{color:var(--ink)}
+table.jug65 td.top{font-weight:800;color:var(--ink)}table.jug65 td.n:not(.top){color:var(--mute)}
 </style>
 </body>
 </html>
