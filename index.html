@@ -4120,7 +4120,7 @@ async function traeHist23(m,una){
   if(!F.length){const r2=await fetch("api/hist?id="+encodeURIComponent(id));if(r2.ok){const j=await r2.json();for(const [k,a,b] of j.data||[])if(Number.isFinite(k)&&!h.has(k)){h.set(k,[{total_shots:a},{total_shots:b}]);n++}}}
   if(n){if(guarda){try{localStorage.setItem("viv23|"+id,JSON.stringify([...h]));podaViv23()}catch{}}if(seleccion?.pid===id)pintaDirecto()}}catch{}
 }
-/* R61 · la senal de cada minuto = incremento de (xG, pases en campo rival, toques en el area) de cada equipo; cada una se divide entre su total del partido (igual peso) y se suaviza con memoria de ~3 min. Sin territorio guardado: solo remates como en R50 */
+/* R61 · la senal de cada minuto = incremento de (xG, pases en campo rival, toques en el area) de cada equipo; cada una se divide entre su total del partido (igual peso) y se suaviza con memoria de ~2 min. R71: antes ~3 min; con los 3 partidos que tienen estadisticas minuto a minuto (Chelsea-Villa, Celta B-Eldense, Athletic-Betis) el parecido con el impulso oficial sube de r=0,66/0,41/0,55 a 0,69/0,46/0,56; suavizar mas (6-8 min) lo empeora. Pesos sin tocar: con 3 partidos no se puede calibrar. Sin territorio guardado: solo remates como en R50 */
 function estimado23(id){
  const h=histVivo23(id);let ks=[...h.keys()].sort((a,b)=>a-b);if(!ks.length)return null;
  const tk=ks.filter(k=>h.get(k)?.[0]?.opposition_half_passes!=null),suma=(k,c)=>[0,1].reduce((a,i)=>a+(+h.get(k)[i][c]||0),0),
@@ -4135,7 +4135,7 @@ function estimado23(id){
  if(!raw.length)return null;
  const tot=SIG.map((_,q)=>raw.reduce((a,r)=>a+r[3][q],0)),
   d=raw.map(r=>terr?r[1].reduce((a,x,q)=>a+(tot[q]>0?x/tot[q]:0),0):r[1][0]);
- const sm=raw.map(([t,,f],i)=>{let v=0;for(let j=0;j<=i&&j<20;j++)v+=d[i-j]*Math.exp(-j/3);return [t,v,f]});
+ const sm=raw.map(([t,,f],i)=>{let v=0;for(let j=0;j<=i&&j<20;j++)v+=d[i-j]*Math.exp(-j/2);return [t,v,f]});
  const mx=Math.max(terr?4.5/Math.max(10,raw.length):3,...sm.map(r=>Math.abs(r[1]))),out=sm.map(([t,v,f])=>[t,Math.round(v/mx*100),f]);out.terr=terr;return out;
 }
 function corr23(a,b){const n=a.length;if(n<15)return null;const ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let sa=0,sb=0,sab=0;for(let i=0;i<n;i++){sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2;sab+=(a[i]-ma)*(b[i]-mb)}return sa&&sb?sab/Math.sqrt(sa*sb):null}

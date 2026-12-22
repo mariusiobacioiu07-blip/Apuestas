@@ -1,0 +1,7 @@
+R71 · Impulso del partido (estimacion en directo)
+- El suavizado de la estimacion baja de ~3 a ~2 minutos (index.html, funcion estimado23).
+- Prueba: 3 partidos con estadisticas minuto a minuto guardadas en el servidor (Chelsea-Aston Villa, Celta B-Eldense, Athletic-Betis, 21/12/2026).
+  Parecido con el impulso oficial (r): antes 0,66 / 0,41 / 0,55; ahora 0,69 / 0,46 / 0,56. Mejora en los tres, pero son solo 3 partidos.
+- Los pesos de las senales (xG, pases en campo rival, toques en el area) no se tocan: ajustarlos con 3 partidos no mejora de forma fiable (0,54 -> 0,57-0,59 dejando un partido fuera).
+- Pendiente: repetir con 20-30 partidos cuando el cron de cron-job.org haya guardado mas.
+- sw.js: CACHE pronosticos-v4179.
